@@ -62,8 +62,8 @@ export const DPM_ROLE_CONFIG = {
     label: 'Komisi Pengawasan',
     komisi: 'Komisi I (Pengawasan)',
     description: 'Wewenang pengawasan proker, penambahan & audit LPJ proker (tidak dapat mencetak SP atau menghapus proker).',
-    badgeClass: 'bg-blue-950 text-blue-200 border-blue-800',
-    shortBadge: 'bg-blue-100 text-blue-800',
+    badgeClass: 'bg-red-950 text-red-200 border-red-800',
+    shortBadge: 'bg-red-100 text-red-800',
     canDeleteProker: false,
   },
   komisi_keuangan: {

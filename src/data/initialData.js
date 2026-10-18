@@ -17,13 +17,13 @@ export const INITIAL_ORMAWA = [
     instagram: 'dpmfasilkom.umb',
     color: {
       primary: '#090D16', // Hitam Resmi DPM
-      accent: '#D97706',
-      badgeBg: 'bg-slate-900 text-white border-slate-700',
-      tagBg: 'bg-slate-900 text-white',
-      borderActive: 'border-slate-900',
-      ring: 'ring-slate-900',
-      border: 'border-slate-800',
-      bgLight: 'bg-slate-100 text-slate-900',
+      accent: '#DC2626', // Merah Resmi DPM
+      badgeBg: 'bg-red-50 text-red-700 border-red-200',
+      tagBg: 'bg-red-600 text-white',
+      borderActive: 'border-red-600',
+      ring: 'ring-red-600',
+      border: 'border-red-600',
+      bgLight: 'bg-red-50 text-red-900',
     }
   },
   {

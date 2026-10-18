@@ -119,13 +119,13 @@ export function downloadReceiptAsPng(receipt) {
   const descBoxW = cardW - (48 * scale);
   const descBoxH = 68 * scale;
 
-  drawRoundRect(descBoxX, currentY, descBoxW, descBoxH, 12 * scale, '#eff6ff', '#bfdbfe', 1.5 * scale); // blue-50 border blue-200
+  drawRoundRect(descBoxX, currentY, descBoxW, descBoxH, 12 * scale, '#fef2f2', '#fecaca', 1.5 * scale); // red-50 border red-200
 
-  ctx.fillStyle = '#1e40af'; // blue-800
+  ctx.fillStyle = '#991b1b'; // red-800
   ctx.font = `bold ${12 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
   ctx.fillText('📌 Tentang Nomor Tiket Ini:', descBoxX + (16 * scale), currentY + (24 * scale));
 
-  ctx.fillStyle = '#1e3a8a'; // blue-900
+  ctx.fillStyle = '#7f1d1d'; // red-900
   ctx.font = `${10.5 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
   const line1 = 'Nomor Tiket ini merupakan bukti registrasi sah kepengurusan ormawa di FASILKOM UMB,';
   const line2 = 'sekaligus berfungsi sebagai KUNCI PEMULIHAN RAHASIA jika Anda lupa kata sandi akun.';
@@ -143,7 +143,7 @@ export function downloadReceiptAsPng(receipt) {
   ctx.fillText('KODE TIKET & KUNCI PEMULIHAN AKUN', descBoxX + (20 * scale), currentY + (26 * scale));
 
   // Kode Tiket Besar & Kontras
-  ctx.fillStyle = '#2563eb'; // blue-600
+  ctx.fillStyle = '#dc2626'; // red-600
   ctx.font = `bold ${24 * scale}px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace`;
   ctx.fillText(receipt.ticketNumber || 'REG-ORMAWA-0000', descBoxX + (20 * scale), currentY + (58 * scale));
 

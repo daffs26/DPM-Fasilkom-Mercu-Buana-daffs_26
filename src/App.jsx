@@ -3,43 +3,43 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-
 import { useStore } from './store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { AlertCircle } from 'lucide-react';
-import Sidebar from './components/layout/Sidebar';
-import Header from './components/layout/Header';
-import DashboardView from './components/dashboard/DashboardView';
-import LoginView from './components/auth/LoginView';
-import RegisterView from './components/auth/RegisterView';
+import Sidebar from './components/pengurus/layout/Sidebar';
+import Header from './components/pengurus/layout/Header';
+import DashboardView from './components/pengurus/dashboard/DashboardView';
+import LoginView from './components/pengurus/auth/LoginView';
+import RegisterView from './components/pengurus/auth/RegisterView';
 import { Analytics } from '@vercel/analytics/react';
 import { notificationService } from './services/notificationService';
 import { canPrintSP, useIsMobile, getMobileDirectPathForRole } from './utils/permissions';
 
 // Consolidated primary domain containers loaded on-demand
-const ProkerContainerView = lazy(() => import('./components/proker/ProkerContainerView'));
-const TransparansiContainerView = lazy(() => import('./components/berkas/TransparansiContainerView'));
-const PengawasanContainerView = lazy(() => import('./components/audit/PengawasanContainerView'));
-const KalenderContainerView = lazy(() => import('./components/kalender/KalenderContainerView'));
-const StrukturView = lazy(() => import('./components/struktur/StrukturView'));
-const KomisiKeuanganView = lazy(() => import('./components/komisi/KomisiKeuanganView'));
-const KomisiKominfoView = lazy(() => import('./components/komisi/KomisiKominfoView'));
-const KomisiAdvokasiView = lazy(() => import('./components/komisi/KomisiAdvokasiView'));
-const KomisiBendaharaView = lazy(() => import('./components/komisi/KomisiBendaharaView'));
+const ProkerContainerView = lazy(() => import('./components/pengurus/proker/ProkerContainerView'));
+const TransparansiContainerView = lazy(() => import('./components/pengurus/berkas/TransparansiContainerView'));
+const PengawasanContainerView = lazy(() => import('./components/pengurus/audit/PengawasanContainerView'));
+const KalenderContainerView = lazy(() => import('./components/pengurus/kalender/KalenderContainerView'));
+const StrukturView = lazy(() => import('./components/pengurus/struktur/StrukturView'));
+const KomisiKeuanganView = lazy(() => import('./components/pengurus/komisi/KomisiKeuanganView'));
+const KomisiKominfoView = lazy(() => import('./components/pengurus/komisi/KomisiKominfoView'));
+const KomisiAdvokasiView = lazy(() => import('./components/pengurus/komisi/KomisiAdvokasiView'));
+const KomisiBendaharaView = lazy(() => import('./components/pengurus/komisi/KomisiBendaharaView'));
 
 // Public domain components
-const PublicLayout = lazy(() => import('./components/public/PublicLayout'));
-const PublicLandingPage = lazy(() => import('./components/public/PublicLandingPage'));
-const PublicDashboardView = lazy(() => import('./components/public/PublicDashboardView'));
-const PublicPengawasanView = lazy(() => import('./components/public/PublicPengawasanView'));
-const PublicProkerView = lazy(() => import('./components/public/PublicProkerView'));
-const PublicStrukturView = lazy(() => import('./components/public/PublicStrukturView'));
+const PublicLayout = lazy(() => import('./components/pengunjung/PublicLayout'));
+const PublicLandingPage = lazy(() => import('./components/pengunjung/PublicLandingPage'));
+const PublicDashboardView = lazy(() => import('./components/pengunjung/PublicDashboardView'));
+const PublicPengawasanView = lazy(() => import('./components/pengunjung/PublicPengawasanView'));
+const PublicProkerView = lazy(() => import('./components/pengunjung/PublicProkerView'));
+const PublicStrukturView = lazy(() => import('./components/pengunjung/PublicStrukturView'));
 
 // Modals loaded on-demand (Disederhanakan & Lokasi Per Fitur)
-const AddProkerModal = lazy(() => import('./components/proker/TambahProkerModal'));
-const ReviewProposalModal = lazy(() => import('./components/proker/ReviewProposalModal'));
-const DetailProkerModal = lazy(() => import('./components/proker/DetailProkerModal'));
-const AuditLPJModal = lazy(() => import('./components/audit/AuditLpjModal'));
-const IssueSPModal = lazy(() => import('./components/sp/SuratPeringatanModals'));
-const PrintDocModal = lazy(() => import('./components/print/PrintDocModal'));
-const SetPaguModal = lazy(() => import('./components/anggaran/AturPaguModal'));
-const AddTransactionModal = lazy(() => import('./components/anggaran/TambahTransaksiModal'));
+const AddProkerModal = lazy(() => import('./components/pengurus/proker/TambahProkerModal'));
+const ReviewProposalModal = lazy(() => import('./components/pengurus/proker/ReviewProposalModal'));
+const DetailProkerModal = lazy(() => import('./components/pengurus/proker/DetailProkerModal'));
+const AuditLPJModal = lazy(() => import('./components/pengurus/audit/AuditLpjModal'));
+const IssueSPModal = lazy(() => import('./components/pengurus/sp/SuratPeringatanModals'));
+const PrintDocModal = lazy(() => import('./components/pengurus/print/PrintDocModal'));
+const SetPaguModal = lazy(() => import('./components/pengurus/anggaran/AturPaguModal'));
+const AddTransactionModal = lazy(() => import('./components/pengurus/anggaran/TambahTransaksiModal'));
 
 import {
   DashboardSkeleton,
@@ -116,7 +116,7 @@ class RouteErrorBoundary extends React.Component {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-xs"
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-xs"
             >
               Muat Ulang Halaman
             </button>

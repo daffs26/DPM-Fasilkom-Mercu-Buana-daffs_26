@@ -2,18 +2,20 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ];
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 export default function DatePickerDropdown({
   value,
   onChange,
-  placeholder = 'Select date',
+  placeholder = 'Pilih tanggal',
   highlightDates = [],
   className = '',
+  triggerClassName = '',
+  buttonClassName = '',
   required = false
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -192,9 +194,9 @@ export default function DatePickerDropdown({
       {/* Input Trigger */}
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 flex items-center justify-between cursor-pointer hover:bg-white hover:border-slate-300 focus-within:ring-2 focus-within:ring-red-500/20 focus-within:border-red-500 transition"
+        className={`w-full min-h-[42px] h-10 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold tracking-normal text-slate-800 flex items-center justify-between gap-2 cursor-pointer hover:bg-white hover:border-slate-300 focus-within:ring-2 focus-within:ring-slate-900/10 focus-within:border-slate-400 transition shadow-2xs ${triggerClassName || buttonClassName}`}
       >
-        <span className={value ? 'text-slate-800 font-medium' : 'text-slate-400 font-normal'}>
+        <span className={value ? 'text-slate-800 font-semibold truncate' : 'text-slate-400 font-normal truncate'}>
           {displayFormatted() || placeholder}
         </span>
         <CalendarIcon className="w-4 h-4 text-slate-400 shrink-0" />

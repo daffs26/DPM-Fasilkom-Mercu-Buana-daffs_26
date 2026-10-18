@@ -55,6 +55,7 @@ export default {
         // PDH Resmi Ormawa Fasilkom UMB:
         dpm: {
           base: '#090D16',      // Hitam Resmi DPM
+          red: '#DC2626',       // Merah Resmi DPM
           charcoal: '#1E293B',
           light: '#F8FAFC',
           gold: '#D97706',
