@@ -2,10 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { 
   MapPin, 
-  Building2,
-  Clock,
   ExternalLink,
-  ShieldCheck,
   Globe
 } from 'lucide-react';
 
@@ -89,62 +86,62 @@ export default function PublicFooter() {
             <ul className="space-y-2 text-xs text-slate-500">
               <li>
                 <Link to="/publik" className="hover:text-red-600 transition flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                   <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                   <span>Beranda Publik</span>
                 </Link>
               </li>
               <li>
                 <Link to="/publik/dashboard" className="hover:text-red-600 transition flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                   <span>Dashboard Kinerja</span>
                 </Link>
               </li>
               <li>
                 <Link to="/publik/pengawasan" className="hover:text-red-600 transition flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                  <span>Pengawasan &amp; LPJ</span>
+                   <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                  <span>Pengawasan</span>
                 </Link>
               </li>
               <li>
                 <Link to="/publik/proker" className="hover:text-red-600 transition flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                  <span>Direktori Proker</span>
+                   <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                  <span>Halaman Proker</span>
                 </Link>
               </li>
               <li>
                 <Link to="/publik/struktur" className="hover:text-red-600 transition flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                   <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                   <span>Struktur DPM</span>
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Kolom 3: Komisi Parlemen (2 Kolom Grid) */}
+          {/* Kolom 3: Kepengurusan DPM (2 Kolom Grid) */}
           <div className="lg:col-span-2 space-y-3">
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Komisi Parlemen
+              Pengurus DPM
             </h4>
             <ul className="space-y-2 text-xs text-slate-500">
               <li className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                <span>Komisi 1 (Advokasi)</span>
+                <span>BPH</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                <span>Komisi 2 (Pengawasan)</span>
+                <span>Komisi Pengawasan</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                <span>Komisi 3 (Anggaran)</span>
+                <span>Komisi Keuangan</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                <span>Komisi 4 (Kominfo)</span>
+                <span>Komisi Kominfo</span>
               </li>
               <li className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                <span>Badan Yudikatif DPM</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                <span>Komisi Advokasi</span>
               </li>
             </ul>
           </div>
@@ -179,42 +176,19 @@ export default function PublicFooter() {
                 </span>
               </a>
             </div>
-
-            {/* Quick Location & Secretariat Info */}
-            <div className="space-y-1.5 text-xs text-slate-500 pt-1">
-              <div className="flex items-center gap-2">
-                <Building2 className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                <span>Ruang Ormawa DPM, Gedung Fasilitas Mahasiswa</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                <span>Layanan Sekretariat: Senin - Jumat (09.00 - 17.00 WIB)</span>
-              </div>
-            </div>
           </div>
-
         </div>
 
       </div>
 
-      {/* Bottom Bar Kontras Gelap (Deep Slate) */}
-      <div className="bg-slate-950 text-slate-400 py-4 border-t border-slate-900">
+      {/* Bottom Bar Putih Bersih */}
+      <div className="bg-white text-slate-600 py-4 border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-[11px] text-slate-400">
-            <Link to="/publik" className="hover:text-white transition">Kebijakan Privasi</Link>
-            <span className="text-slate-700 hidden sm:inline">|</span>
-            <Link to="/publik/pengawasan" className="hover:text-white transition">Standar Pengawasan</Link>
-            <span className="text-slate-700 hidden sm:inline">|</span>
-            <Link to="/publik/proker" className="hover:text-white transition">Direktori Ormawa</Link>
-            <span className="text-slate-700 hidden sm:inline">|</span>
-            <span className="flex items-center gap-1 text-emerald-400 font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Sistem Transparansi Aktif</span>
-            </span>
-          </div>
-
-          <p className="text-[11px] text-slate-500 text-center sm:text-right">
-            © 2026 DPM FASILKOM Universitas Mercu Buana. Seluruh hak cipta dilindungi.
+          <p className="text-[11px] text-slate-600 font-medium text-center sm:text-left">
+            Dikembangkan oleh pengurus DPM Fasilkom Universitas Mercu Buana periode 2026/2027.
+          </p>
+          <p className="text-[11px] text-slate-400 text-center sm:text-right">
+            © 2026 DPM FASILKOM UMB.
           </p>
         </div>
       </div>
