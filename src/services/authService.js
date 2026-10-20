@@ -14,6 +14,33 @@ const getVirtualEmail = (username) => {
 
 export const authService = {
   /**
+   * Cek ketersediaan alamat Gmail (1 Mahasiswa/Gmail hanya 1 akun)
+   */
+  async checkGmailAvailability(email) {
+    if (!isSupabaseConfigured || !email || !email.includes('@')) {
+      return { available: true };
+    }
+    const clean = email.toLowerCase().trim();
+    try {
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('check_registration_status', { p_identifier: clean });
+      if (!rpcErr && rpcData) {
+        return { available: !rpcData.found };
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('email', clean)
+        .maybeSingle();
+
+      if (error) return { available: true };
+      return { available: !data };
+    } catch {
+      return { available: true };
+    }
+  },
+
+  /**
    * Cek ketersediaan username (Instagram-style check)
    */
   async checkUsernameAvailability(username) {
@@ -80,9 +107,9 @@ export const authService = {
     }
 
     const cleanInput = (identifier || '').trim();
-    let email = getVirtualEmail(cleanInput);
+    let email = cleanInput.includes('@') ? cleanInput.toLowerCase() : getVirtualEmail(cleanInput);
 
-    // 1. Resolusi Identifier (Username ATAU NIM)
+    // 1. Resolusi Identifier (Gmail, NIM, atau Username)
     try {
       // Prioritas A: Coba melalui RPC resolve_login_identifier
       const { data: rpcRes, error: rpcErr } = await supabase.rpc('resolve_login_identifier', {
@@ -96,11 +123,13 @@ export const authService = {
         const cleanNoAt = cleanInput.replace(/^@/, '').toLowerCase();
         const { data: profileMatch } = await supabase
           .from('profiles')
-          .select('username')
-          .or(`username.ilike.${cleanNoAt},nim.ilike.${cleanNoAt}`)
+          .select('email, username')
+          .or(`email.ilike.${cleanInput.toLowerCase()},username.ilike.${cleanNoAt},nim.ilike.${cleanNoAt}`)
           .maybeSingle();
 
-        if (profileMatch?.username) {
+        if (profileMatch?.email) {
+          email = profileMatch.email;
+        } else if (profileMatch?.username) {
           email = getVirtualEmail(profileMatch.username);
         }
       }
@@ -128,12 +157,12 @@ export const authService = {
 
     if (authError) {
       if (authError.message.includes('Invalid login credentials')) {
-        return { success: false, message: 'Username / NIM atau kata sandi tidak sesuai.' };
+        return { success: false, message: 'Alamat Gmail/NIM atau kata sandi tidak sesuai.' };
       }
       if (authError.message.includes('Email not confirmed')) {
         return { success: false, message: 'Konfirmasi email belum dimatikan di Supabase Dashboard (Authentication -> Providers -> Email -> matikan Confirm Email).' };
       }
-      return { success: false, message: 'Gagal login. Periksa username/NIM dan kata sandi Anda.' };
+      return { success: false, message: 'Gagal login. Periksa alamat Gmail/NIM dan kata sandi Anda.' };
     }
 
     const user = authData.user;
@@ -155,7 +184,7 @@ export const authService = {
       await supabase.auth.signOut();
       return {
         success: false,
-        message: 'Akun Anda masih menunggu verifikasi & persetujuan (ACC) dari pimpinan DPM.',
+        message: 'Akun Anda masih dalam antrean verifikasi dan persetujuan pimpinan DPM. Silakan hubungi Sekretariat DPM untuk aktivasi.',
       };
     }
 
@@ -163,7 +192,7 @@ export const authService = {
       await supabase.auth.signOut();
       return {
         success: false,
-        message: 'Permohonan akun Anda telah ditolak oleh pimpinan DPM.',
+        message: `Pengajuan akun Anda ditolak oleh Pimpinan DPM.${profile.rejection_reason ? ` Alasan: ${profile.rejection_reason}` : ''}`,
       };
     }
 
@@ -188,23 +217,15 @@ export const authService = {
   },
 
   /**
-   * Pendaftaran akun baru pengurus DPM FASILKOM (Wajib Kode Otorisasi DPM)
+   * Pendaftaran akun baru pengurus DPM FASILKOM
    */
-  async register({ name, nim, ormawaId = 'dpm', role, username, password, securityToken }) {
+  async register({ name, nim, ormawaId = 'dpm', role, email, gmail, username, password, securityToken }) {
     if (!isSupabaseConfigured) {
       return { success: false, fallback: true, message: 'Supabase belum terkonfigurasi' };
     }
 
-    // Validasi otorisasi DPM sebelum proses pendaftaran
-    const validDpmToken = (import.meta.env.VITE_DPM_SECURITY_TOKEN || 'DPM-FASILKOM-2026').trim();
-    if (!securityToken || securityToken.trim() !== validDpmToken) {
-      return {
-        success: false,
-        message: 'Kode Otorisasi Keamanan DPM tidak valid. Hanya pengurus resmi DPM yang dapat mendaftar.'
-      };
-    }
-
-    const cleanUsername = username.toLowerCase().trim();
+    const cleanEmail = (email || gmail || '').toLowerCase().trim();
+    const cleanUsername = (username || (cleanEmail ? cleanEmail.split('@')[0] : '')).toLowerCase().trim();
     let normalizedRole = (role || '').toLowerCase().trim();
     if (normalizedRole === 'sekre') normalizedRole = 'sekretaris';
 
@@ -220,7 +241,7 @@ export const authService = {
         p_role: normalizedRole,
         p_username: cleanUsername,
         p_password: password,
-        p_security_token: securityToken.trim(),
+        p_security_token: (securityToken || '').trim(),
       });
 
       rpcRes = res.data;
@@ -233,14 +254,14 @@ export const authService = {
 
         return {
           success: true,
-          status: 'approved',
+          status: 'pending',
           username: cleanUsername,
           name: name.trim(),
           nim: nim.trim(),
           ormawaId: 'dpm',
           role: normalizedRole,
           createdAt: new Date().toISOString(),
-          message: 'Pendaftaran berhasil dan akun Anda langsung aktif sebagai pengurus DPM FASILKOM.',
+          message: 'Pendaftaran berhasil diajukan. Akun Anda sedang menunggu verifikasi dan persetujuan dari Pimpinan DPM FASILKOM.',
         };
       }
       if (rpcErr) {
@@ -269,18 +290,20 @@ export const authService = {
       console.warn('[authService] Pre-check NIM uniqueness warning:', e);
     }
 
-    const email = getVirtualEmail(cleanUsername);
+    const targetEmail = cleanEmail || getVirtualEmail(cleanUsername);
 
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: targetEmail,
       password,
       options: {
         data: {
+          email: targetEmail,
+          gmail: targetEmail,
           username: cleanUsername,
           name: name.trim(),
           nim: nim.trim(),
           ormawa_id: ormawaId,
-          role: role === 'sekre' ? 'sekretaris' : role,
+          role: normalizedRole,
         },
       },
     });
@@ -311,7 +334,7 @@ export const authService = {
 
     return {
       success: true,
-      status: 'approved',
+      status: 'pending',
       username: cleanUsername,
       name: name.trim(),
       nim: nim.trim(),
@@ -319,7 +342,7 @@ export const authService = {
       role,
       createdAt: new Date().toISOString(),
       user: data.user,
-      message: 'Pendaftaran berhasil dan akun Anda langsung aktif sebagai pengurus DPM FASILKOM.',
+      message: 'Pendaftaran berhasil diajukan. Akun Anda sedang menunggu verifikasi dan persetujuan dari Pimpinan DPM FASILKOM.',
     };
   },
 
@@ -418,6 +441,48 @@ export const authService = {
 
     if (error) return { success: false, message: error.message };
     return { success: true };
+  },
+
+  /**
+   * Persetujuan akun pengurus baru oleh Pimpinan DPM dan penetapan jabatan resmi
+   */
+  async approveUser(userId, assignedRole) {
+    if (!isSupabaseConfigured) return { success: true };
+    try {
+      const updateData = { status: 'approved' };
+      if (assignedRole) {
+        let normalized = (assignedRole || '').toLowerCase().trim();
+        if (normalized === 'sekre') normalized = 'sekretaris';
+        updateData.role = normalized;
+      }
+      const { error } = await supabase
+        .from('profiles')
+        .update(updateData)
+        .eq('id', userId);
+
+      if (error) return { success: false, message: error.message };
+      return { success: true };
+    } catch (e) {
+      return { success: false, message: e.message };
+    }
+  },
+
+  /**
+   * Penolakan akun pengurus baru oleh Pimpinan DPM
+   */
+  async rejectUser(userId, reason = 'Tidak memenuhi kriteria keanggotaan DPM') {
+    if (!isSupabaseConfigured) return { success: true };
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ status: 'rejected', rejection_reason: reason })
+        .eq('id', userId);
+
+      if (error) return { success: false, message: error.message };
+      return { success: true };
+    } catch (e) {
+      return { success: false, message: e.message };
+    }
   },
 
   /**

@@ -50,6 +50,9 @@ export const useStore = create(
 
       // Auth Methods
       login: async (identifier, password) => {
+        const clean = (identifier || '').trim().toLowerCase();
+        const rawIdentifier = (identifier || '').trim();
+
         if (isSupabaseConfigured) {
           try {
             const res = await authService.login(identifier, password);
@@ -69,53 +72,64 @@ export const useStore = create(
               set({ currentUser: mappedUser, selectedOrmawaFilter: 'all' });
               return { success: true };
             }
+
+            // Jika ada pesan spesifik dari sistem autentikasi (misal status pending, ditolak, atau sandi salah)
+            if (res?.message && !res.fallback) {
+              return { success: false, message: res.message };
+            }
           } catch (e) {
             console.warn('[useStore] Supabase login error:', e);
           }
+        }
 
-          // Fallback lokal jika Supabase mengembalikan error / schema issue
-          const clean = (identifier || '').trim().toLowerCase();
-          const localUser = get().users.find(u => 
-            (u.username.toLowerCase() === clean || (u.nim && u.nim.trim() === identifier.trim())) && 
-            u.password === password && 
-            u.status === 'approved'
-          );
-          if (localUser) {
-            console.info('[useStore] Berhasil masuk menggunakan fallback akun lokal:', clean);
+        // Validasi Akun Pengurus (Lokal / Fallback)
+        const user = get().users.find(u => 
+          (u.email?.toLowerCase() === clean || 
+           u.gmail?.toLowerCase() === clean || 
+           u.username?.toLowerCase() === clean || 
+           (u.nim && u.nim.trim() === rawIdentifier))
+        );
+
+        if (user) {
+          if (user.password !== password) {
+            return { success: false, message: 'Kata sandi tidak sesuai.' };
+          }
+
+          if (user.status === 'pending') {
+            return { 
+              success: false, 
+              message: 'Akun Anda masih dalam antrean verifikasi dan persetujuan pimpinan DPM. Silakan hubungi Sekretariat DPM untuk aktivasi.' 
+            };
+          }
+
+          if (user.status === 'rejected') {
+            return { 
+              success: false, 
+              message: `Pengajuan akun Anda ditolak oleh Pimpinan DPM.${user.rejectionReason ? ` Catatan: ${user.rejectionReason}` : ''}` 
+            };
+          }
+
+          if (user.status === 'approved') {
             const userWithLogin = {
-              ...localUser,
-              lastLogin: localUser.lastLogin || '27 September 2026'
+              ...user,
+              lastLogin: user.lastLogin || '27 September 2026'
             };
             set({ currentUser: userWithLogin, selectedOrmawaFilter: 'all' });
             return { success: true };
           }
-
-          return { success: false, message: 'Username/NIM atau kata sandi tidak sesuai.' };
         }
 
-        // Fallback lokal jika Supabase belum terkonfigurasi
-        const clean = (identifier || '').trim().toLowerCase();
-        const user = get().users.find(u => 
-          (u.username.toLowerCase() === clean || (u.nim && u.nim.trim() === identifier.trim())) && 
-          u.password === password && 
-          u.status === 'approved'
-        );
-        if (user) {
-          const userWithLogin = {
-            ...user,
-            lastLogin: user.lastLogin || '27 September 2026'
-          };
-          set({ currentUser: userWithLogin, selectedOrmawaFilter: 'all' });
-          return { success: true };
-        }
-        return { success: false, message: 'Username/NIM atau kata sandi tidak sesuai.' };
+        return { success: false, message: 'Gmail atau NIM belum terdaftar sebagai pengurus DPM.' };
       },
 
       // Direct Login khusus akun komisi DPM
       directLogin: (identifier) => {
         const clean = (identifier || '').trim().toLowerCase();
         const user = get().users.find(u => 
-          (u.username.toLowerCase() === clean || (u.nim && u.nim.trim() === identifier.trim())) && 
+          (u.email?.toLowerCase() === clean || 
+           u.gmail?.toLowerCase() === clean || 
+           u.username?.toLowerCase() === clean || 
+           (u.nim && u.nim.trim() === identifier.trim())) && 
           u.status === 'approved'
         );
         if (user) {
@@ -189,11 +203,34 @@ export const useStore = create(
         return { success: true, message: 'Password berhasil diperbarui!' };
       },
 
-      // Registrasi Pengurus DPM Resmi
-      register: async (name, nim, role, username, password, securityToken = null) => {
-        const ormawaId = 'dpm';
+      // Registrasi Pengurus DPM Resmi (Enterprise Approval Workflow via Gmail & NIM)
+      register: async (...args) => {
+        let name, nim, ormawaId = 'dpm', role, email, gmail, username, password, securityToken;
+        if (typeof args[0] === 'object' && args[0] !== null) {
+          ({ name, nim, ormawaId = 'dpm', role, email, gmail, username, password, securityToken } = args[0]);
+        } else if (args.length >= 6) {
+          [name, nim, ormawaId, role, email, password, securityToken] = args;
+        } else if (args.length === 5) {
+          [name, nim, role, email, password] = args;
+        } else {
+          [name, nim, role, username, password, securityToken] = args;
+        }
+
+        const cleanEmail = (email || gmail || username || '').toLowerCase().trim();
+        const cleanNim = (nim || '').trim();
+        const cleanUser = cleanEmail.includes('@') ? cleanEmail.split('@')[0] : (username || cleanNim).toLowerCase();
+
         if (isSupabaseConfigured) {
-          const res = await authService.register({ name, nim, ormawaId, role, username, password, securityToken });
+          const res = await authService.register({ 
+            name, 
+            nim: cleanNim, 
+            ormawaId, 
+            role, 
+            email: cleanEmail, 
+            username: cleanUser, 
+            password, 
+            securityToken 
+          });
           if (!res.success) {
             return { success: false, message: res.message };
           }
@@ -205,42 +242,45 @@ export const useStore = create(
           };
         }
 
-        // Fallback lokal
-        const cleanUser = (username || '').toLowerCase().trim();
-        const exists = get().users.find(u => u.username.toLowerCase() === cleanUser);
-        if (exists) {
-          return { success: false, message: 'Username sudah digunakan oleh akun lain.' };
+        // Fallback lokal (Cek keunikan Gmail & NIM)
+        if (cleanEmail) {
+          const emailExists = get().users.find(u => 
+            (u.email && u.email.toLowerCase() === cleanEmail) || 
+            (u.gmail && u.gmail.toLowerCase() === cleanEmail)
+          );
+          if (emailExists) {
+            return { success: false, message: 'Alamat Gmail ini sudah terdaftar pada akun lain.' };
+          }
         }
 
-        const cleanNim = (nim || '').trim();
-        const nimExists = get().users.find(u => u.nim === cleanNim);
-        if (nimExists) {
-          return { success: false, message: 'NIM ini sudah terdaftar pada akun lain. 1 NIM hanya dapat digunakan untuk 1 akun pengurus.' };
-        }
-
-        const validDpmToken = (import.meta.env.VITE_DPM_SECURITY_TOKEN || 'DPM-FASILKOM-2026').trim();
-        if (securityToken?.trim() !== validDpmToken) {
-          return { success: false, message: 'Kode Otorisasi Keamanan DPM tidak valid. Hubungi Pimpinan Parlemen DPM.' };
+        if (cleanNim) {
+          const nimExists = get().users.find(u => u.nim === cleanNim);
+          if (nimExists) {
+            return { success: false, message: 'NIM ini sudah terdaftar pada akun lain. 1 NIM hanya dapat digunakan untuk 1 akun pengurus.' };
+          }
         }
 
         const newAccount = {
           id: `user-${Date.now()}`,
           name: name.trim(),
           nim: cleanNim,
+          email: cleanEmail,
+          gmail: cleanEmail,
           ormawaId: 'dpm',
-          role,
+          role: role || 'anggota',
           username: cleanUser,
           password,
-          status: 'approved',
+          status: 'pending',
+          createdAt: new Date().toISOString()
         };
 
         const newNotif = {
           id: `notif-${Date.now()}`,
-          title: 'Akun Pengurus DPM Terdaftar',
-          message: `${name} resmi terdaftar sebagai ${role.toUpperCase()} DPM FASILKOM.`,
+          title: 'Pengajuan Akun Pengurus Baru',
+          message: `${name.trim()} (${cleanNim} - ${cleanEmail}) telah mengajukan permohonan akun pengurus DPM. Menunggu verifikasi pimpinan.`,
           time: 'Baru saja',
           date: get().getFormattedDate(),
-          type: 'account_approved',
+          type: 'account_pending',
           targetOrmawaId: 'dpm',
           isRead: false,
           linkTab: 'dashboard'
@@ -253,9 +293,68 @@ export const useStore = create(
 
         return { 
           success: true, 
-          status: 'approved',
-          message: 'Pendaftaran pengurus DPM berhasil. Akun Anda langsung aktif.' 
+          status: 'pending',
+          message: 'Pengajuan pendaftaran berhasil dikirim. Akun Anda sedang menunggu verifikasi dan persetujuan Pimpinan DPM FASILKOM.' 
         };
+      },
+
+      // Persetujuan akun & penetapan jabatan oleh Pimpinan DPM
+      approveUser: async (userId, assignedRole) => {
+        if (isSupabaseConfigured) {
+          await authService.approveUser(userId, assignedRole);
+        }
+        set((state) => ({
+          users: state.users.map((u) => {
+            if (u.id === userId) {
+              return {
+                ...u,
+                status: 'approved',
+                role: assignedRole || u.role
+              };
+            }
+            return u;
+          })
+        }));
+        return { success: true, message: 'Akun berhasil disetujui dan diaktifkan.' };
+      },
+
+      // Penolakan akun oleh Pimpinan DPM
+      rejectUser: async (userId, reason = 'Tidak memenuhi kriteria') => {
+        if (isSupabaseConfigured) {
+          await authService.rejectUser(userId, reason);
+        }
+        set((state) => ({
+          users: state.users.map((u) => {
+            if (u.id === userId) {
+              return {
+                ...u,
+                status: 'rejected',
+                rejectionReason: reason
+              };
+            }
+            return u;
+          })
+        }));
+        return { success: true, message: 'Permohonan akun telah ditolak.' };
+      },
+
+      // Reset password pengurus oleh Pimpinan/Sekretariat DPM
+      adminResetPassword: async (userId, newPassword) => {
+        if (isSupabaseConfigured) {
+          await authService.resetPasswordByAdmin(userId, newPassword);
+        }
+        set((state) => ({
+          users: state.users.map((u) => {
+            if (u.id === userId) {
+              return {
+                ...u,
+                password: newPassword
+              };
+            }
+            return u;
+          })
+        }));
+        return { success: true, message: 'Kata sandi berhasil direset oleh pimpinan.' };
       },
 
       // Helper: Format tanggal lokal
@@ -1463,6 +1562,15 @@ export const useStore = create(
         ...persistedState,
         currentUser: null,
         users: currentState.users,
+        ormawas: currentState.ormawas.map((currentO) => {
+          const persistedO = (persistedState?.ormawas || []).find((p) => p.id === currentO.id);
+          return {
+            ...currentO,
+            ...(persistedO || {}),
+            color: currentO.color,
+            pdhColorName: currentO.pdhColorName
+          };
+        }),
         deletionRequests: (persistedState && Array.isArray(persistedState.deletionRequests))
           ? persistedState.deletionRequests
           : currentState.deletionRequests,

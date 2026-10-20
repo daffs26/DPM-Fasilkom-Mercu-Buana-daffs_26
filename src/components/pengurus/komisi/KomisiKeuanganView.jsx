@@ -6,15 +6,9 @@ import {
   Lightbulb, 
   Plus, 
   CheckCircle2, 
-  Clock, 
-  Building2, 
-  Filter, 
   PieChart,
   Target,
-  Calendar,
-  FileText,
   ChevronDown,
-  ChevronUp,
   UserCheck,
   X,
   Check
@@ -43,32 +37,6 @@ function formatRoleName(role) {
       return 'Komisi Pengawasan';
     default:
       return 'Pengurus DPM';
-  }
-}
-
-function getOrmawaColorConfig(ormawaId) {
-  switch (ormawaId) {
-    case 'bem':
-      return {
-        bar: 'bg-sky-500',
-        badge: 'bg-sky-50 text-sky-800 border-sky-200/90'
-      };
-    case 'himti':
-      return {
-        bar: 'bg-slate-800',
-        badge: 'bg-slate-100 text-slate-800 border-slate-300'
-      };
-    case 'himsisfo':
-      return {
-        bar: 'bg-amber-600',
-        badge: 'bg-amber-50 text-amber-900 border-amber-200'
-      };
-    case 'dpm':
-    default:
-      return {
-        bar: 'bg-red-600',
-        badge: 'bg-red-50 text-red-800 border-red-200/90'
-      };
   }
 }
 
@@ -230,14 +198,6 @@ export default function KomisiKeuanganView() {
     { id: 'Diterapkan', label: 'Diterapkan', count: statusCounts.applied }
   ];
 
-  const ormawaPills = useMemo(() => [
-    { id: 'all', label: 'Semua Ormawa' },
-    ...ormawas.map(o => ({
-      id: o.id,
-      label: o.shortName || o.name
-    }))
-  ], [ormawas]);
-
   const ormawaFilterOptions = useMemo(() => [
     { value: 'all', label: 'Semua Ormawa', badge: String(recommendations.length) },
     ...ormawas.map(o => {
@@ -266,22 +226,6 @@ export default function KomisiKeuanganView() {
   const handleSetStatus = (recId, nextStatus) => {
     setRecommendations(prev => prev.map(item => {
       if (item.id !== recId) return item;
-      const updated = { ...item, status: nextStatus };
-      if (detailRec?.id === recId) {
-        setDetailRec(updated);
-      }
-      return updated;
-    }));
-  };
-
-  const handleCycleStatus = (recId) => {
-    setRecommendations(prev => prev.map(item => {
-      if (item.id !== recId) return item;
-      const nextStatus = item.status === 'Menunggu Tindak Lanjut'
-        ? 'Sedang Berjalan'
-        : item.status === 'Sedang Berjalan'
-          ? 'Diterapkan'
-          : 'Menunggu Tindak Lanjut';
       const updated = { ...item, status: nextStatus };
       if (detailRec?.id === recId) {
         setDetailRec(updated);

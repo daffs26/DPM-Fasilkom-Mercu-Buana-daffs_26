@@ -9,7 +9,6 @@ import {
   DialogDescription 
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
 import { 
   UploadCloud, 
@@ -20,11 +19,7 @@ import {
   Trash2, 
   ArrowRight,
   ArrowLeft,
-  Target,
-  Building2,
-  Calendar,
-  DollarSign,
-  FileText
+  Target
 } from 'lucide-react';
 
 export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {

@@ -22,7 +22,6 @@ export default function PublicLandingPage() {
 
   // Live Metrics
   const totalProkers = prokers.length;
-  const totalPagu = ormawas.reduce((acc, o) => acc + (o.paguAnggaran || 0), 0);
   const totalSerapan = ormawas.reduce((acc, o) => acc + (o.serapanAnggaran || 0), 0);
 
   const featureCards = [

@@ -7,9 +7,8 @@ import {
   DialogDescription,
   DialogFooter 
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { X, UploadCloud, CheckCircle2, FileText, AlertTriangle } from 'lucide-react';
+import { UploadCloud, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import DropdownSelect from '@/components/ui/dropdown-select';

@@ -13,31 +13,17 @@ import {
   DialogDescription 
 } from '@/components/ui/dialog';
 import { 
-  FileText, 
   Download, 
   Eye, 
   Search, 
   Plus, 
   Files, 
   Trash2, 
-  Building, 
-  Scale, 
-  Handshake, 
-  FileSpreadsheet,
-  Calendar,
   Filter,
   RotateCcw,
+  Calendar,
   X
 } from 'lucide-react';
-
-const CATEGORY_ICON_MAP = {
-  all: Files,
-  dispensasi: FileText,
-  persidangan: Scale,
-  sponsorship: Handshake,
-  ruangan: Building,
-  lpj: FileSpreadsheet
-};
 
 export default function TemplateView() {
   const { 
@@ -152,24 +138,6 @@ export default function TemplateView() {
     });
     return counts;
   }, [templates, selectedPeriode]);
-
-  const periodeCounts = useMemo(() => {
-    const catFiltered = templates.filter(tpl => {
-      if (selectedCategory === 'all') return true;
-      return tpl.categorySlug === selectedCategory;
-    });
-
-    const counts = {
-      all: catFiltered.length,
-      '2025/2026': 0,
-      '2026/2027': 0
-    };
-    catFiltered.forEach(tpl => {
-      const p = tpl.periode || '2025/2026';
-      counts[p] = (counts[p] || 0) + 1;
-    });
-    return counts;
-  }, [templates, selectedCategory]);
 
   const categoryOptions = useMemo(() => {
     return TEMPLATE_CATEGORIES.map((cat) => {

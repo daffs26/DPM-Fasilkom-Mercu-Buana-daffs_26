@@ -6,6 +6,11 @@ import React, { useState, useEffect, useRef } from 'react';
  * Animasi huruf dari kiri ke kanan sebagai loading, lalu bertransisi ke beranda.
  */
 const WORDS = ['DPM', 'Fasilkom', 'Universitas', 'Mercu', 'Buana'];
+const WORD_CHAR_OFFSETS = WORDS.reduce((acc, word, idx) => {
+  acc.push(idx === 0 ? 0 : acc[idx - 1] + WORDS[idx - 1].length);
+  return acc;
+}, []);
+const TOTAL_CHARS = WORDS.reduce((acc, word) => acc + word.length, 0);
 
 export default function PublicPreloader() {
   const [shouldRender, setShouldRender] = useState(true);
@@ -13,8 +18,11 @@ export default function PublicPreloader() {
   const [activeCharIndex, setActiveCharIndex] = useState(-1);
   const originalOverflowRef = useRef('');
 
-  // Hitung total karakter untuk kalkulasi progress
-  const totalChars = WORDS.reduce((acc, word) => acc + word.length, 0);
+  const finishImmediately = React.useCallback(() => {
+    setPhase('done');
+    setShouldRender(false);
+    document.body.style.overflow = originalOverflowRef.current;
+  }, []);
 
   useEffect(() => {
     originalOverflowRef.current = document.body.style.overflow;
@@ -26,7 +34,7 @@ export default function PublicPreloader() {
       currentIndex += 1;
       setActiveCharIndex(currentIndex);
 
-      if (currentIndex >= totalChars) {
+      if (currentIndex >= TOTAL_CHARS) {
         clearInterval(charInterval);
         setPhase('completed');
 
@@ -61,20 +69,11 @@ export default function PublicPreloader() {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflowRef.current;
     };
-  }, [totalChars]);
-
-  const finishImmediately = () => {
-    setPhase('done');
-    setShouldRender(false);
-    document.body.style.overflow = originalOverflowRef.current;
-  };
+  }, [finishImmediately]);
 
   if (!shouldRender || phase === 'done') return null;
 
   const isExiting = phase === 'exit';
-
-  // Helper untuk menentukan index global tiap karakter
-  let charCounter = -1;
 
   return (
     <div
@@ -91,9 +90,9 @@ export default function PublicPreloader() {
           {WORDS.map((word, wIdx) => (
             <span key={wIdx} className="inline-flex whitespace-nowrap">
               {word.split('').map((char, cIdx) => {
-                charCounter += 1;
-                const isLit = charCounter <= activeCharIndex;
-                const isCurrent = charCounter === activeCharIndex;
+                const charGlobalIndex = WORD_CHAR_OFFSETS[wIdx] + cIdx;
+                const isLit = charGlobalIndex <= activeCharIndex;
+                const isCurrent = charGlobalIndex === activeCharIndex;
 
                 return (
                   <span
@@ -119,7 +118,7 @@ export default function PublicPreloader() {
             style={{
               width: `${Math.min(
                 100,
-                Math.round(((activeCharIndex + 1) / totalChars) * 100)
+                Math.round(((activeCharIndex + 1) / TOTAL_CHARS) * 100)
               )}%`,
             }}
           />

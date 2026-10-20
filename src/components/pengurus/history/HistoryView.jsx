@@ -7,13 +7,8 @@ import {
   Search, 
   History, 
   X,
-  Building2,
-  Calendar,
-  User,
-  Info,
-  Layers,
-  Plus,
-  Filter,
+  Plus, 
+  Filter, 
   RotateCcw
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -211,11 +206,11 @@ export default function HistoryView({ onOpenAddProker, onOpenDetailProker, hideH
     return counts;
   }, [prokerLogs]);
 
-  const ormawaOrder = ['dpm', 'bem', 'himti', 'himsisfo'];
   const sortedOrmawas = useMemo(() => {
+    const order = ['dpm', 'bem', 'himti', 'himsisfo'];
     return [...ormawas].sort((a, b) => {
-      const idxA = ormawaOrder.indexOf(a.id);
-      const idxB = ormawaOrder.indexOf(b.id);
+      const idxA = order.indexOf(a.id);
+      const idxB = order.indexOf(b.id);
       if (idxA !== -1 && idxB !== -1) return idxA - idxB;
       return 0;
     });

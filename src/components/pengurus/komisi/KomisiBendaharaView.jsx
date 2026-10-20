@@ -9,18 +9,11 @@ import {
   Calendar, 
   Receipt,
   Search,
-  FolderOpen,
   ChevronDown,
-  ChevronUp,
-  AlertCircle,
-  Coins,
   UserCheck,
   Camera,
   ImageIcon,
   Trash2,
-  Eye,
-  CheckCircle2,
-  X,
   Check
 } from 'lucide-react';
 import { canManageInternalBudget } from '@/utils/permissions';

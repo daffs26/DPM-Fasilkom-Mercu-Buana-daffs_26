@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { 
   Search, 
   Plus, 
@@ -29,7 +27,6 @@ import {
   getRoleConfig, 
   canModifyProker, 
   canDeleteProker, 
-  canManageSP, 
   canPrintSP,
   isViewerOnly 
 } from '@/utils/permissions';

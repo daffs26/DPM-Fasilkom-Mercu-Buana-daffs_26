@@ -3,19 +3,10 @@ import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { 
   Plus, 
-  CheckCircle2, 
-  Clock, 
   ChevronDown, 
-  ChevronUp, 
-  Calendar,
-  Building2,
-  FileText,
-  AlertCircle,
-  UserCheck,
-  X,
-  Check,
-  TrendingUp,
-  Tag
+  Building2, 
+  X, 
+  Check 
 } from 'lucide-react';
 import DropdownSelect from '@/components/ui/dropdown-select';
 

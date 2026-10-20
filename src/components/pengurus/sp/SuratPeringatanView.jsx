@@ -6,7 +6,6 @@ import {
   Plus, 
   Printer, 
   CheckCircle2, 
-  Clock,
   MessageSquare
 } from 'lucide-react';
 import { canManageSP, canPrintSP } from '@/utils/permissions';
@@ -112,7 +111,6 @@ export default function SuratPeringatanView({ onOpenIssueSP, onPrintDoc }) {
           const ormawa = ormawas.find(o => o.id === sp.ormawaId);
           const isActive = sp.status === 'active';
           const isClarification = sp.status === 'clarification';
-          const isResolved = sp.status === 'resolved';
 
           return (
             <div

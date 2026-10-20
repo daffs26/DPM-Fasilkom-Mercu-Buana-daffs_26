@@ -14,7 +14,6 @@ import {
   Copy, 
   Check, 
   Printer, 
-  FileText, 
   CheckCircle2, 
   Edit3,
   Save,
@@ -53,7 +52,7 @@ export default function TemplatePreviewModal({ isOpen, onClose, template }) {
 
   // Sinkronisasi data saat template dibuka atau berganti
   useEffect(() => {
-    if (activeTemplate) {
+    if (activeTemplate && isOpen) {
       setEditTitle(activeTemplate.title || '');
       setEditContent(activeTemplate.contentPreview || activeTemplate.description || '');
       setIsEditing(false);
@@ -63,7 +62,7 @@ export default function TemplatePreviewModal({ isOpen, onClose, template }) {
       setIsDragging(false);
       setSaveSuccess(false);
     }
-  }, [activeTemplate?.id, isOpen]);
+  }, [activeTemplate, isOpen]);
 
   if (!isOpen || !activeTemplate) return null;
 

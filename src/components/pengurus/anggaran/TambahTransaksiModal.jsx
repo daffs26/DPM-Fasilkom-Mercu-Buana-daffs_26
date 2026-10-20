@@ -13,14 +13,12 @@ import {
   CheckCircle2, 
   Camera, 
   Trash2, 
-  FileImage,
-  Receipt
+  FileImage
 } from 'lucide-react';
 import DropdownSelect from '@/components/ui/dropdown-select';
 import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
-import { canAddTransaction } from '@/utils/permissions';
 
 export default function AddTransactionModal({ 
   isOpen, 
@@ -65,8 +63,8 @@ export default function AddTransactionModal({
         setSelectedOrmawa('dpm');
       } else if (initialOrmawa) {
         setSelectedOrmawa(initialOrmawa);
-      } else if (!selectedOrmawa) {
-        setSelectedOrmawa(ormawas[0]?.id || 'dpm');
+      } else {
+        setSelectedOrmawa(prev => prev || ormawas[0]?.id || 'dpm');
       }
       setSelectedProkerId('none');
       setTitle('');
@@ -76,7 +74,7 @@ export default function AddTransactionModal({
       setReceiptNumber(`KW-${Date.now().toString().slice(-6)}`);
       setDate(new Date().toISOString().split('T')[0]);
     }
-  }, [isOpen, initialMode, initialOrmawa, isBendaharaOnly]);
+  }, [isOpen, initialMode, initialOrmawa, isBendaharaOnly, ormawas]);
 
   if (!isOpen) return null;
 

@@ -11,8 +11,6 @@ import {
   Link as LinkIcon, 
   ExternalLink,
   Film,
-  Calendar,
-  Tag,
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
@@ -28,7 +26,7 @@ import {
 import DropdownSelect from '@/components/ui/dropdown-select';
 
 // Helper mengekstrak embed URL YouTube
-export function getYouTubeEmbedUrl(url) {
+function getYouTubeEmbedUrl(url) {
   if (!url) return null;
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = String(url).match(regExp);
@@ -36,7 +34,7 @@ export function getYouTubeEmbedUrl(url) {
 }
 
 // Helper mengekstrak thumbnail YouTube
-export function getYouTubeThumbnail(url) {
+function getYouTubeThumbnail(url) {
   if (!url) return null;
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = String(url).match(regExp);
@@ -44,7 +42,7 @@ export function getYouTubeThumbnail(url) {
 }
 
 // Helper mengekstrak Google Drive preview link
-export function getGoogleDriveEmbedUrl(url) {
+function getGoogleDriveEmbedUrl(url) {
   if (!url) return null;
   if (url.includes('drive.google.com/file/d/')) {
     return url.replace(/\/view(\?.*)?$/, '/preview');
@@ -53,7 +51,7 @@ export function getGoogleDriveEmbedUrl(url) {
 }
 
 export default function DetailDokumentasiTab({
-  proker,
+  proker: _proker,
   mediaItems = [],
   onAddMedia,
   onDeleteMedia

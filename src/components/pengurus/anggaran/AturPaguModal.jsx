@@ -4,11 +4,10 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
-  DialogFooter 
+  DialogDescription
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Coins, CheckCircle2, Building2 } from 'lucide-react';
+import { Coins, CheckCircle2 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 

@@ -6,8 +6,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
-  DialogFooter 
+  DialogDescription 
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -57,8 +56,9 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
   }, [isOpen, defaultOrmawaId]);
 
   useEffect(() => {
-    if (availableProkers.length > 0) {
-      setSelectedProkerId(availableProkers[0].id);
+    const matching = prokers.filter(p => p.ormawaId === ormawaId);
+    if (matching.length > 0) {
+      setSelectedProkerId(matching[0].id);
       setTargetMode('existing');
     } else {
       setSelectedProkerId('');

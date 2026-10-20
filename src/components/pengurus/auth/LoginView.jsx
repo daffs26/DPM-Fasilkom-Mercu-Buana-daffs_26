@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { 
   AlertCircle, 
-  Globe, 
   Eye,
-  EyeOff,
-  ArrowLeft
+  EyeOff
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -25,10 +22,9 @@ const DPM_DEMO_ACCOUNTS = [
 ];
 
 export default function LoginView({ onSwitchToRegister, notice, onClearNotice }) {
-  const { login, directLogin, loginAsGuest } = useStore(useShallow(state => ({ 
+  const { login, directLogin } = useStore(useShallow(state => ({ 
     login: state.login, 
-    directLogin: state.directLogin,
-    loginAsGuest: state.loginAsGuest
+    directLogin: state.directLogin
   })));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -40,8 +36,8 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
   const isNumericOnly = /^\d+$/.test(username.trim());
 
   const getUsernameError = (val) => {
-    if (!val && submitted) return 'Mohon masukkan username atau NIM Anda';
-    if (/\s/.test(val)) return 'Username atau NIM tidak boleh mengandung spasi';
+    if (!val && submitted) return 'Mohon masukkan alamat Gmail atau NIM Anda';
+    if (/\s/.test(val)) return 'Gmail atau NIM tidak boleh mengandung spasi';
     return '';
   };
 
@@ -144,21 +140,9 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
 
         {/* Right Side: Login Form */}
         <div className="w-full flex-1 flex flex-col justify-center px-3 sm:px-8 lg:px-12 py-5 sm:py-6">
-          <div className="mb-2">
-            <Link 
-              to="/" 
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-red-600 transition-colors py-1 group"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-              <span>Kembali ke Website Publik</span>
-            </Link>
-          </div>
-
-          <div className="mb-5 sm:mb-6">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5 sm:mb-2">Portal Pengurus</h1>
-            <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
-              Khusus pengurus DPM dan ormawa untuk mengelola proker, audit LPJ, dan administrasi anggaran.
-            </p>
+          
+          <div className="mb-1 sm:mb-2">
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-650 tracking-tight mb-2 sm:mb-3">Portal Pengurus DPM FASILKOM UNIVERSITAS MERCU BUANA</h1>
           </div>
 
           {notice && (
@@ -169,9 +153,19 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
           )}
 
           {error && (
-            <div className="mb-5 p-3.5 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <p className="text-xs font-semibold text-red-800">{error}</p>
+            <div className={cn(
+              "mb-5 p-3.5 rounded-xl flex items-start gap-2.5 border",
+              error.toLowerCase().includes('antrean') || error.toLowerCase().includes('menunggu')
+                ? "bg-amber-50 border-amber-200 text-amber-900"
+                : "bg-red-50 border-red-100 text-red-800"
+            )}>
+              <AlertCircle className={cn(
+                "w-4 h-4 shrink-0 mt-0.5",
+                error.toLowerCase().includes('antrean') || error.toLowerCase().includes('menunggu')
+                  ? "text-amber-600"
+                  : "text-red-600"
+              )} />
+              <p className="text-xs font-semibold leading-snug">{error}</p>
             </div>
           )}
 
@@ -181,7 +175,7 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
                 "text-sm font-semibold block transition-colors",
                 showUsernameError ? "text-rose-500" : "text-slate-800"
               )}>
-                Username atau NIM
+                Gmail atau NIM
               </label>
               <div className="relative flex items-center">
                 <span className={cn(
@@ -191,6 +185,10 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
                   {isNumericOnly ? (
                     <span className="font-bold text-[10px] bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded tracking-wide">
                       NIM
+                    </span>
+                  ) : username.includes('@') ? (
+                    <span className="font-bold text-[10px] bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded tracking-wide">
+                      GMAIL
                     </span>
                   ) : (
                     <span className="font-bold text-sm">@</span>
@@ -202,12 +200,12 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
                   onChange={(e) => setUsername(e.target.value.toLowerCase())}
                   className={cn(
                     "h-12 rounded-xl bg-white text-sm placeholder:text-slate-400 transition-all",
-                    isNumericOnly ? "pl-12" : "pl-8",
+                    isNumericOnly ? "pl-12" : username.includes('@') ? "pl-16" : "pl-8",
                     showUsernameError
                       ? "border-rose-400 ring-2 ring-rose-100 text-rose-950 focus-visible:ring-rose-200 focus-visible:border-rose-500 bg-rose-50/15"
                       : "border-slate-200 focus-visible:ring-red-600 focus-visible:border-red-600 shadow-sm"
                   )}
-                  placeholder="Ketik username atau NIM Anda..."
+                  placeholder="nama.anda@gmail.com atau NIM"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck="false"
@@ -310,25 +308,6 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
             <p className="text-[10px] text-slate-400 text-center mt-2 italic">
               *Klik komisi untuk langsung mencoba wewenang dan batasan fiturnya (sandi demo: 123).
             </p>
-          </div>
-
-          {/* Akses Pengunjung / Publik Tanpa Login */}
-          <div className="mt-4 p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-center space-y-1.5">
-            <p className="text-xs font-bold text-slate-700">
-              Bukan pengurus atau ingin melihat transparansi publik?
-            </p>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Pengunjung umum dapat langsung menjelajahi dashboard, daftar proker, audit, dan struktur organisasi tanpa perlu login.
-            </p>
-            <div className="pt-1">
-              <Link
-                to="/"
-                className="w-full min-h-[40px] py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-red-50 text-slate-800 hover:text-red-700 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-2xs group"
-              >
-                <Globe className="w-3.5 h-3.5 text-slate-500 group-hover:text-red-600 group-hover:scale-110 transition-transform" />
-                <span>Buka Website Publik DPM (Tanpa Login)</span>
-              </Link>
-            </div>
           </div>
 
           <div className="mt-5 text-center">

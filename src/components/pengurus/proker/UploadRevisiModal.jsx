@@ -18,8 +18,7 @@ import {
   Square, 
   ListTodo, 
   Send, 
-  AlertCircle,
-  FileCheck
+  AlertCircle
 } from 'lucide-react';
 
 export default function SubmitRevisionModal({ isOpen, onClose, proker, docType = 'proposal' }) {

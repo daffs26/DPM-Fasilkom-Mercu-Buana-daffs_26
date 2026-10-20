@@ -8,26 +8,25 @@ import {
   ArrowLeft, 
   Loader2,
   CheckCircle2, 
-  KeyRound, 
   AlertCircle, 
   ArrowRight,
   Eye,
   EyeOff,
-  Check
+  Check,
+  Mail
 } from 'lucide-react';
 import DropdownSelect from '@/components/ui/dropdown-select';
 import { cn } from '@/lib/utils';
 import { authService } from '@/services/authService';
 
 const DPM_ROLE_OPTIONS = [
-  { value: 'ketua', label: 'Ketua DPM (Pimpinan Parlemen)' },
-  { value: 'wakil', label: 'Wakil Ketua DPM (Pimpinan Parlemen)' },
-  { value: 'sekretaris', label: 'Sekretaris DPM (Kesekretariatan)' },
-  { value: 'bendahara', label: 'Bendahara DPM (Kebendaharaan)' },
-  { value: 'komisi_pengawasan', label: 'Komisi I (Pengawasan Proker)' },
-  { value: 'komisi_keuangan', label: 'Komisi II (Legislasi Anggaran)' },
-  { value: 'komisi_kominfo', label: 'Komisi III (Kominfo & Media)' },
-  { value: 'komisi_advokasi', label: 'Komisi IV (Aspirasi & Advokasi)' }
+  { value: 'komisi_pengawasan', label: 'Komisi Pengawasan (Komisi I)' },
+  { value: 'komisi_keuangan', label: 'Komisi Keuangan (Komisi II)' },
+  { value: 'komisi_kominfo', label: 'Komisi Kominfo (Komisi III)' },
+  { value: 'komisi_advokasi', label: 'Komisi Advokasi (Komisi IV)' },
+  { value: 'sekretaris', label: 'Sekretariat DPM' },
+  { value: 'bendahara', label: 'Kebendaharaan DPM' },
+  { value: 'anggota', label: 'Anggota DPM' }
 ];
 
 export default function RegisterView({ onSwitchToLogin }) {
@@ -42,13 +41,14 @@ export default function RegisterView({ onSwitchToLogin }) {
     }
   };
   
+  // 6 Field Utama Registrasi
   const [name, setName] = useState('');
   const [nim, setNim] = useState('');
-  const [role, setRole] = useState('komisi_pengawasan');
-  const [username, setUsername] = useState('');
+  const [gmail, setGmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [securityToken, setSecurityToken] = useState('DPM-FASILKOM-2026');
+  const [role, setRole] = useState('komisi_pengawasan');
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
@@ -58,49 +58,70 @@ export default function RegisterView({ onSwitchToLogin }) {
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
-  const [isUsernameTaken, setIsUsernameTaken] = useState(false);
+  // Debounced Availability State
+  const [isCheckingGmail, setIsCheckingGmail] = useState(false);
+  const [isGmailTaken, setIsGmailTaken] = useState(false);
   const [isCheckingNim, setIsCheckingNim] = useState(false);
   const [isNimTaken, setIsNimTaken] = useState(false);
 
-  // Aturan Validasi Username
-  const getUsernameFormatError = (val) => {
+  // Aturan Validasi Gmail
+  const getGmailFormatError = (val) => {
     if (!val) return '';
-    if (/\s/.test(val)) return 'Username tidak boleh mengandung spasi';
-    if (/[^a-z0-9_.]/.test(val)) return 'Hanya boleh huruf kecil (a-z), angka (0-9), garis bawah (_), dan titik (.)';
-    if (/^\./.test(val)) return 'Username tidak boleh diawali titik (.)';
-    if (/\.$/.test(val)) return 'Username tidak boleh diakhiri titik (.)';
-    if (/\.{2,}/.test(val)) return 'Username tidak boleh berisi titik berurutan';
-    if (val.length < 3) return 'Username minimal 3 karakter';
-    if (val.length > 30) return 'Username maksimal 30 karakter';
+    if (/\s/.test(val)) return 'Alamat Gmail tidak boleh mengandung spasi';
+    if (val.includes('+')) return 'Alamat Gmail tidak boleh menggunakan tanda plus (+)';
+    
+    // Pola format email dasar
+    const emailPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailPattern.test(val)) return 'Format alamat email tidak valid';
+
+    // Penegasan domain @gmail.com
+    if (!val.toLowerCase().endsWith('@gmail.com')) {
+      return 'Wajib menggunakan alamat Gmail resmi (@gmail.com)';
+    }
+
+    const localPart = val.split('@')[0];
+    if (localPart.length < 3) return 'Nama akun Gmail minimal 3 karakter';
     return '';
   };
 
-  // Cek ketersediaan username di database (Debounce 350ms)
+  // Cek ketersediaan Gmail di database (Debounce 350ms)
   useEffect(() => {
-    const clean = username.trim().toLowerCase();
-    const formatErr = getUsernameFormatError(clean);
+    const clean = gmail.trim().toLowerCase();
+    const formatErr = getGmailFormatError(clean);
     
-    if (!clean || clean.length < 3 || formatErr) {
-      setIsUsernameTaken(false);
-      setIsCheckingUsername(false);
+    if (!clean || clean.length < 6 || formatErr) {
+      setIsGmailTaken(false);
+      setIsCheckingGmail(false);
       return;
     }
 
     const timer = setTimeout(async () => {
-      setIsCheckingUsername(true);
+      setIsCheckingGmail(true);
       try {
-        const { available } = await authService.checkUsernameAvailability(clean);
-        setIsUsernameTaken(!available);
+        // Cek ketersediaan lokal di store terlebih dahulu
+        const usersInStore = useStore.getState().users || [];
+        const localTaken = usersInStore.some(u => 
+          (u.email && u.email.toLowerCase() === clean) || 
+          (u.gmail && u.gmail.toLowerCase() === clean)
+        );
+
+        if (localTaken) {
+          setIsGmailTaken(true);
+          setIsCheckingGmail(false);
+          return;
+        }
+
+        const { available } = await authService.checkGmailAvailability(clean);
+        setIsGmailTaken(!available);
       } catch {
-        setIsUsernameTaken(false);
+        setIsGmailTaken(false);
       } finally {
-        setIsCheckingUsername(false);
+        setIsCheckingGmail(false);
       }
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [username]);
+  }, [gmail]);
 
   // Cek ketersediaan NIM di database (Debounce 350ms)
   useEffect(() => {
@@ -114,6 +135,15 @@ export default function RegisterView({ onSwitchToLogin }) {
     const timer = setTimeout(async () => {
       setIsCheckingNim(true);
       try {
+        // Cek ketersediaan lokal di store terlebih dahulu
+        const usersInStore = useStore.getState().users || [];
+        const localTaken = usersInStore.some(u => u.nim === clean);
+        if (localTaken) {
+          setIsNimTaken(true);
+          setIsCheckingNim(false);
+          return;
+        }
+
         const { available } = await authService.checkNimAvailability(clean);
         setIsNimTaken(!available);
       } catch {
@@ -126,7 +156,7 @@ export default function RegisterView({ onSwitchToLogin }) {
     return () => clearTimeout(timer);
   }, [nim]);
 
-  // Validasi tiap field
+  // Validasi field individu
   const getNameError = (val) => {
     if (!val) return submitted ? 'Mohon masukkan nama lengkap Anda' : '';
     if (/[0-9]/.test(val)) return 'Nama harus berupa huruf saja (tanpa angka)';
@@ -143,23 +173,16 @@ export default function RegisterView({ onSwitchToLogin }) {
     return '';
   };
 
+  const getGmailError = (val) => {
+    if (!val) return submitted ? 'Mohon masukkan alamat Gmail Anda' : '';
+    const formatError = getGmailFormatError(val);
+    if (formatError) return formatError;
+    if (isGmailTaken) return 'Alamat Gmail ini sudah terdaftar pada akun lain';
+    return '';
+  };
+
   const getRoleError = (val) => {
     if (!val && submitted) return 'Silakan pilih Komisi / Jabatan DPM Anda';
-    return '';
-  };
-
-  const getSecurityTokenError = (val) => {
-    if (!val && submitted) {
-      return 'Kode Otorisasi Keamanan DPM wajib diisi';
-    }
-    return '';
-  };
-
-  const getUsernameError = (val) => {
-    if (!val) return submitted ? 'Mohon buat username akun Anda' : '';
-    const formatError = getUsernameFormatError(val);
-    if (formatError) return formatError;
-    if (isUsernameTaken) return 'Username ini sudah digunakan oleh akun lain';
     return '';
   };
 
@@ -177,30 +200,28 @@ export default function RegisterView({ onSwitchToLogin }) {
 
   const nameError = getNameError(name);
   const nimError = getNimError(nim);
+  const gmailError = getGmailError(gmail);
   const roleError = getRoleError(role);
-  const securityTokenError = getSecurityTokenError(securityToken);
-  const usernameError = getUsernameError(username);
   const passwordError = getPasswordError(password);
   const confirmPasswordError = getConfirmPasswordError(confirmPassword, password);
 
   const showNameError = (name.length > 0 && Boolean(nameError)) || (submitted && Boolean(nameError));
   const showNimError = (nim.length > 0 && Boolean(nimError)) || (submitted && Boolean(nimError));
+  const showGmailError = (gmail.length > 0 && Boolean(gmailError)) || (submitted && Boolean(gmailError));
   const showRoleError = submitted && Boolean(roleError);
-  const showSecurityTokenError = submitted && Boolean(securityTokenError);
-  const showUsernameError = (username.length > 0 && Boolean(usernameError)) || (submitted && Boolean(usernameError));
   const showPasswordError = (password.length > 0 && Boolean(passwordError)) || (submitted && Boolean(passwordError));
   const showConfirmPasswordError = (confirmPassword.length > 0 && Boolean(confirmPasswordError)) || (submitted && Boolean(confirmPasswordError));
 
-  const isUsernameValid = username.length >= 3 && !usernameError && !isCheckingUsername && !isUsernameTaken;
+  const isGmailValid = gmail.length >= 6 && !gmailError && !isCheckingGmail && !isGmailTaken;
   const isNimValid = nim.length >= 8 && !nimError && !isCheckingNim && !isNimTaken;
-  const hasValidationError = Boolean(nameError || nimError || roleError || securityTokenError || usernameError || passwordError || confirmPasswordError || isCheckingNim || isCheckingUsername);
+  const hasValidationError = Boolean(nameError || nimError || gmailError || roleError || passwordError || confirmPasswordError || isCheckingNim || isCheckingGmail);
 
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitted(true);
 
-    if (!name || !nim || !role || !username || !password || !confirmPassword || !securityToken) {
+    if (!name || !nim || !gmail || !password || !confirmPassword || !role) {
       setError('Mohon lengkapi semua data pendaftaran yang masih kosong.');
       return;
     }
@@ -217,22 +238,22 @@ export default function RegisterView({ onSwitchToLogin }) {
 
     setLoading(true);
     try {
-      const result = await register(
-        name.trim(), 
-        nim.trim(), 
-        'dpm', 
-        role, 
-        username.trim().toLowerCase(), 
-        password, 
-        securityToken.trim()
-      );
+      const cleanEmail = gmail.trim().toLowerCase();
+      const result = await register({
+        name: name.trim(),
+        nim: nim.trim(),
+        email: cleanEmail,
+        gmail: cleanEmail,
+        role,
+        password
+      });
 
       if (result.success) {
         setRegisteredData({
           name: name.trim(),
           nim: nim.trim(),
+          gmail: cleanEmail,
           roleName: DPM_ROLE_OPTIONS.find(r => r.value === role)?.label || role,
-          username: username.toLowerCase().trim(),
           createdAt: new Date().toLocaleString('id-ID', {
             day: 'numeric',
             month: 'long',
@@ -260,12 +281,12 @@ export default function RegisterView({ onSwitchToLogin }) {
 
         <div className="relative z-10 w-full max-w-lg bg-white rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl border border-slate-200/80 p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-200">
           <div className="text-center mb-6">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-sm ring-8 ring-emerald-50">
+            <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 shadow-sm ring-8 ring-amber-50">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Akun Berhasil Didaftarkan!</h2>
+            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Pengajuan Akun Terkirim!</h2>
             <p className="text-xs text-slate-500 mt-1">
-              Akun pengurus DPM FASILKOM Anda telah terverifikasi dengan Kode Otorisasi yang sah dan berstatus aktif.
+              Data pendaftaran akun pengurus DPM FASILKOM Anda telah tersimpan dan saat ini dalam antrean verifikasi Pimpinan DPM.
             </p>
           </div>
 
@@ -279,21 +300,31 @@ export default function RegisterView({ onSwitchToLogin }) {
               <span className="font-mono font-semibold text-slate-800">{registeredData.nim}</span>
             </div>
             <div className="flex justify-between py-1.5">
+              <span className="text-slate-500">Alamat Gmail</span>
+              <span className="font-mono font-semibold text-slate-900">{registeredData.gmail}</span>
+            </div>
+            <div className="flex justify-between py-1.5">
               <span className="text-slate-500">Lembaga</span>
               <span className="font-bold text-red-600">DPM FASILKOM UMB</span>
             </div>
             <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Komisi / Jabatan</span>
+              <span className="text-slate-500">Pengajuan Bagian</span>
               <span className="font-semibold text-slate-800">{registeredData.roleName}</span>
             </div>
-            <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Username Akun</span>
-              <span className="font-mono font-bold text-slate-900">@{registeredData.username}</span>
+            <div className="flex justify-between py-1.5 items-center">
+              <span className="text-slate-500">Status Akun</span>
+              <span className="font-bold text-amber-700 bg-amber-100/80 border border-amber-200 px-2 py-0.5 rounded-full text-[11px]">
+                Menunggu Persetujuan
+              </span>
             </div>
             <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Waktu Pendaftaran</span>
+              <span className="text-slate-500">Waktu Pengajuan</span>
               <span className="text-slate-700">{registeredData.createdAt} WIB</span>
             </div>
+          </div>
+
+          <div className="p-3 bg-amber-50/80 border border-amber-200/70 rounded-xl text-amber-900 text-[11px] leading-relaxed mb-6">
+            <strong>Catatan Otorisasi:</strong> Akun Anda baru dapat digunakan untuk login setelah disetujui dan diberikan penugasan definitif oleh Pimpinan DPM FASILKOM.
           </div>
 
           <Button
@@ -331,9 +362,6 @@ export default function RegisterView({ onSwitchToLogin }) {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             Buat Akun Pengurus DPM
           </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed">
-            Daftarkan akun pengurus DPM untuk mulai mengelola program kerja &amp; administrasi sistem pengawasan FASILKOM UMB.
-          </p>
         </div>
 
         {error && (
@@ -380,81 +408,45 @@ export default function RegisterView({ onSwitchToLogin }) {
                 type="text"
                 value={nim}
                 onChange={(e) => setNim(e.target.value.replace(/\D/g, ''))}
-                placeholder="Contoh: 41522010045"
+                placeholder="Contoh: 41822010001"
                 className={cn("h-11 rounded-xl text-xs", showNimError && "border-rose-400 ring-2 ring-rose-100")}
               />
               {showNimError && <p className="text-[11px] text-rose-500">{nimError}</p>}
             </div>
           </div>
 
-          {/* Baris 2: Komisi / Jabatan DPM */}
-          <div className="space-y-1">
-            <label className={cn("text-xs font-semibold block", showRoleError ? "text-rose-500" : "text-slate-700")}>
-              Komisi / Jabatan DPM FASILKOM
-            </label>
-            <DropdownSelect
-              value={role}
-              onChange={setRole}
-              options={DPM_ROLE_OPTIONS}
-              placeholder="Pilih Komisi / Jabatan DPM"
-              triggerClassName="h-11 rounded-xl text-xs bg-white border-slate-200"
-            />
-            {showRoleError && <p className="text-[11px] text-rose-500">{roleError}</p>}
-          </div>
-
-          {/* Baris 3: Kode Otorisasi DPM */}
+          {/* Baris 2: Alamat Gmail Resmi */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className={cn("text-xs font-semibold block", showSecurityTokenError ? "text-rose-500" : "text-slate-700")}>
-                Kode Otorisasi Keamanan DPM
+              <label className={cn("text-xs font-semibold block", showGmailError ? "text-rose-500" : "text-slate-700")}>
+                Alamat Gmail Resmi
               </label>
-              <span className="text-[10px] text-slate-400 font-mono">Default: DPM-FASILKOM-2026</span>
-            </div>
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <Input
-                type="text"
-                value={securityToken}
-                onChange={(e) => setSecurityToken(e.target.value)}
-                placeholder="Ketik kode otorisasi DPM..."
-                className={cn("h-11 rounded-xl text-xs pl-10 font-mono", showSecurityTokenError && "border-rose-400 ring-2 ring-rose-100")}
-              />
-            </div>
-            {showSecurityTokenError && <p className="text-[11px] text-rose-500">{securityTokenError}</p>}
-          </div>
-
-          {/* Baris 4: Username Akun */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <label className={cn("text-xs font-semibold block", showUsernameError ? "text-rose-500" : "text-slate-700")}>
-                Username Akun
-              </label>
-              {isCheckingUsername && (
+              {isCheckingGmail && (
                 <span className="text-[10px] text-red-600 flex items-center gap-1 font-medium">
                   <Loader2 className="w-2.5 h-2.5 animate-spin" /> Memeriksa...
                 </span>
               )}
-              {isUsernameValid && (
+              {isGmailValid && (
                 <span className="text-[10px] text-emerald-600 flex items-center gap-0.5 font-bold">
                   <Check className="w-3 h-3" /> Tersedia
                 </span>
               )}
             </div>
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">@</span>
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <Input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                placeholder="nama.pengguna"
-                className={cn("h-11 rounded-xl text-xs pl-8", showUsernameError && "border-rose-400 ring-2 ring-rose-100")}
+                type="email"
+                value={gmail}
+                onChange={(e) => setGmail(e.target.value.toLowerCase())}
+                placeholder="nama.anda@gmail.com"
+                className={cn("h-11 rounded-xl text-xs pl-10", showGmailError && "border-rose-400 ring-2 ring-rose-100")}
                 autoCapitalize="none"
               />
             </div>
-            {showUsernameError && <p className="text-[11px] text-rose-500">{usernameError}</p>}
+            {showGmailError && <p className="text-[11px] text-rose-500">{gmailError}</p>}
           </div>
 
-          {/* Baris 5: Kata Sandi & Konfirmasi */}
+          {/* Baris 3: Kata Sandi & Konfirmasi */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1">
               <label className={cn("text-xs font-semibold block", showPasswordError ? "text-rose-500" : "text-slate-700")}>
@@ -501,6 +493,24 @@ export default function RegisterView({ onSwitchToLogin }) {
               </div>
               {showConfirmPasswordError && <p className="text-[11px] text-rose-500">{confirmPasswordError}</p>}
             </div>
+          </div>
+
+          {/* Baris 4: Pengajuan Komisi / Jabatan DPM */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label className={cn("text-xs font-semibold block", showRoleError ? "text-rose-500" : "text-slate-700")}>
+                Pengajuan Komisi / Bagian DPM
+              </label>
+              <span className="text-[10px] text-slate-400">Ditetapkan oleh Pimpinan</span>
+            </div>
+            <DropdownSelect
+              value={role}
+              onChange={setRole}
+              options={DPM_ROLE_OPTIONS}
+              placeholder="Pilih Komisi / Bagian DPM"
+              triggerClassName="h-11 rounded-xl text-xs bg-white border-slate-200"
+            />
+            {showRoleError && <p className="text-[11px] text-rose-500">{roleError}</p>}
           </div>
 
           <Button

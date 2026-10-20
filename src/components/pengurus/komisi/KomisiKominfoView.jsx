@@ -8,12 +8,9 @@ import {
   Plus, 
   CheckCircle2, 
   ExternalLink,
-  Users,
-  Video,
   UploadCloud,
   X,
   Play,
-  AlertCircle,
   ChevronDown,
   ChevronUp
 } from 'lucide-react';

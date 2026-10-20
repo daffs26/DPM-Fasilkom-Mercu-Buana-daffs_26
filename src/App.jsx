@@ -157,7 +157,7 @@ export default function App() {
   const isMobile = useIsMobile();
   const directPath = (isMobile && isDpm) ? getMobileDirectPathForRole(currentUser?.role) : null;
   const [idleNotice, setIdleNotice] = useState('');
-  const lastActivityRef = useRef(Date.now());
+  const lastActivityRef = useRef(0);
 
   // Sinkronkan URL path saat ini ke activeTab di Zustand store agar backward-compatible
   const rawPathTab = location.pathname.replace(/^\//, '') || 'dashboard';
@@ -205,6 +205,7 @@ export default function App() {
   // 15-Minute Inactivity Auto-Logout (15 * 60 * 1000 ms)
   useEffect(() => {
     if (!currentUser) return;
+    lastActivityRef.current = Date.now();
 
     // Reset activity timer on any user action
     const resetTimer = () => {

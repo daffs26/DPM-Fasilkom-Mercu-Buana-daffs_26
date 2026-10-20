@@ -68,6 +68,7 @@ export function getOrmawaMetadata(ormawaId) {
       type: 'Badan Legislatif Mahasiswa',
       category: 'Legislatif',
       color: 'red',
+      hexColor: '#DC2626',
       badgeClass: 'bg-red-50 text-red-700 border-red-200',
       tagClass: 'bg-red-100 text-red-700'
     },
@@ -76,18 +77,20 @@ export function getOrmawaMetadata(ormawaId) {
       shortName: 'BEM',
       type: 'Badan Eksekutif Mahasiswa',
       category: 'Eksekutif',
-      color: 'emerald',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      tagClass: 'bg-emerald-100 text-emerald-700'
+      color: 'sky',
+      hexColor: '#0284C7',
+      badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+      tagClass: 'bg-sky-100 text-sky-700'
     },
     himti: {
       name: 'HIMTI FASILKOM',
       shortName: 'HIMTI',
       type: 'Himpunan Teknik Informatika',
       category: 'Himpunan Jurusan',
-      color: 'purple',
-      badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
-      tagClass: 'bg-purple-100 text-purple-700'
+      color: 'blue',
+      hexColor: '#172554',
+      badgeClass: 'bg-blue-50 text-blue-900 border-blue-200',
+      tagClass: 'bg-blue-100 text-blue-900'
     },
     himsisfo: {
       name: 'HIMSISFO FASILKOM',
@@ -95,8 +98,9 @@ export function getOrmawaMetadata(ormawaId) {
       type: 'Himpunan Sistem Informasi',
       category: 'Himpunan Jurusan',
       color: 'amber',
-      badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-      tagClass: 'bg-amber-100 text-amber-700'
+      hexColor: '#9A7B56',
+      badgeClass: 'bg-[#FBF9F5] text-[#785E43] border-[#E8DEC8]',
+      tagClass: 'bg-[#F5EFEB] text-[#785E43]'
     }
   };
   return map[ormawaId?.toLowerCase()] || {

@@ -10,13 +10,14 @@ export const INITIAL_ORMAWA = [
     shortName: 'DPM',
     type: 'Lembaga Legislatif Fasilkom',
     logo: '/logos/logo-dpm.png',
-    pdhColorName: 'Hitam (DPM)',
+    pdhColorName: 'Merah (DPM)',
     paguAnggaran: 0,
     serapanAnggaran: 0,
     ketua: 'Nama Ketua',
     instagram: 'dpmfasilkom.umb',
     color: {
-      primary: '#090D16', // Hitam Resmi DPM
+      primary: '#DC2626', // Merah Resmi DPM FASILKOM
+      dark: '#7F1D1D', // Merah Gelap DPM
       accent: '#DC2626', // Merah Resmi DPM
       badgeBg: 'bg-red-50 text-red-700 border-red-200',
       tagBg: 'bg-red-600 text-white',

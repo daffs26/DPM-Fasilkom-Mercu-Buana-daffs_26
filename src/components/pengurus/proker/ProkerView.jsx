@@ -30,6 +30,7 @@ import DropdownSelect from '@/components/ui/dropdown-select';
 import { AjukanHapusProkerModal, KelolaHapusProkerModal } from './ProkerHapusModal';
 import UploadRevisiModal from './UploadRevisiModal';
 import KalenderView from '@/components/pengurus/kalender/KalenderView';
+import PublicKalenderView from '@/components/pengunjung/PublicKalenderView';
 import { formatDateIndo, formatDateRange } from '@/utils/formatters';
 import { canModifyProker, canDeleteProker } from '@/utils/permissions';
 
@@ -456,19 +457,28 @@ export default function ProkerView({ onOpenAddProker, onReviewProposal, onOpenDe
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                Kalender Jadwal Program Kerja Ormawa
+                {isGuest ? 'Kalender Agenda & Kegiatan Kampus' : 'Kalender Jadwal Program Kerja Ormawa'}
               </h2>
               <p className="text-xs text-slate-500 font-medium">
-                Sinkronisasi kalender kegiatan ormawa, hari libur nasional resmi, dan deteksi jadwal bentrok.
+                {isGuest 
+                  ? 'Eksplorasi agenda terpadu seminar, workshop, dan kegiatan mahasiswa di lingkungan Fasilkom.'
+                  : 'Sinkronisasi kalender kegiatan ormawa, hari libur nasional resmi, dan deteksi jadwal bentrok.'}
               </p>
             </div>
           </div>
         </div>
 
-        <KalenderView 
-          onOpenAddProker={isGuest ? undefined : onOpenAddProker}
-          onReviewProposal={(p) => onOpenDetailProker ? onOpenDetailProker(p) : onReviewProposal?.(p)}
-        />
+        {isGuest ? (
+          <PublicKalenderView 
+            onOpenDetailProker={onOpenDetailProker}
+            onReviewProposal={onReviewProposal}
+          />
+        ) : (
+          <KalenderView 
+            onOpenAddProker={onOpenAddProker}
+            onReviewProposal={(p) => onOpenDetailProker ? onOpenDetailProker(p) : onReviewProposal?.(p)}
+          />
+        )}
       </div>
 
       {/* Modal Dialog Konfirmasi Hapus Langsung (DPM) */}

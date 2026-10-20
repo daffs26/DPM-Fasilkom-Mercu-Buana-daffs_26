@@ -55,9 +55,4 @@ export function TamuGuard({ children, fallback = null }) {
   return <>{children}</>;
 }
 
-export function useIsGuest() {
-  const currentUser = useStore(state => state.currentUser);
-  return currentUser?.role === 'guest';
-}
-
 export default TamuGuideCard;
