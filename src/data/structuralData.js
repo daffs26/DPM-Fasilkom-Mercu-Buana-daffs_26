@@ -1,15 +1,14 @@
 /**
  * Data Struktur Organisasi DPM FASILKOM Universitas Mercu Buana
- * Periode 2025/2026
+ * Periode 2026/2027
  * 
- * Berdasarkan Tupoksi Resmi DPM FASILKOM:
+ * Formasi Struktural Resmi DPM FASILKOM:
  * - Ketua Umum & Wakil Ketua Umum
- * - Sekretaris DPM (Administrasi, Notulen, Persuratan, Arsip)
- * - Bendahara DPM (Keuangan, Arus Kas, Bukti Transaksi, Laporan Keuangan)
- * - Komisi Pengawasan (Monitoring Proker Ormawa, Evaluasi Kegiatan/Kebijakan, LPJ, Rekomendasi)
- * - Komisi Keuangan (Kajian RAB, Pengawasan Anggaran, Verifikasi LPJ Keuangan, Transparansi)
- * - Komisi Advokasi (Penjaringan Aspirasi, Identifikasi Masalah Mahasiswa, Pengawalan Dekanat)
- * - Komisi Kominfo (Publikasi, Dokumentasi, Penyebaran Informasi, Komunikasi Mahasiswa)
+ * - Sekretaris 1 & Sekretaris 2 (Administrasi, Notulen, Persuratan, Arsip)
+ * - Bendahara (Keuangan, Arus Kas, Bukti Transaksi, Laporan Keuangan)
+ * - Komisi Keuangan: Kepala & 1 Anggota (Kajian RAB, Pengawasan Anggaran, Verifikasi LPJ Keuangan)
+ * - Komisi Pengawasan: Kepala & 2 Anggota (Monitoring Proker Ormawa, Evaluasi Kegiatan/Kebijakan, LPJ)
+ * - Komisi Kominfo: Kepala & 2 Anggota (Publikasi, Dokumentasi, Penyebaran Informasi, Media)
  */
 
 export const structuralCategories = [
@@ -19,7 +18,6 @@ export const structuralCategories = [
   { key: 'keuangan', label: 'Komisi Keuangan' },
   { key: 'pengawasan', label: 'Komisi Pengawasan' },
   { key: 'kominfo', label: 'Komisi Kominfo' },
-  { key: 'advokasi', label: 'Komisi Advokasi' },
 ];
 
 export const structuralMembers = [
@@ -44,7 +42,7 @@ export const structuralMembers = [
     deskripsi: 'Ketua Umum bertanggung jawab memimpin DPM FASILKOM secara menyeluruh, menetapkan arah kebijakan parlemen, dan memegang tanggung jawab tertinggi lembaga.',
     tupoksi: [
       'Memegang mandat kepemimpinan tertinggi dan tanggung jawab umum DPM FASILKOM UMB.',
-      'Mengoordinasikan perumusan kebijakan legislasi, pengawasan, penganggaran, dan advokasi ormawa.',
+      'Mengoordinasikan perumusan kebijakan legislasi, pengawasan, dan penganggaran ormawa.',
       'Mewakili DPM FASILKOM dalam forum resmi pimpinan Dekanat, Rektorat, maupun Kongres Mahasiswa.',
       'Mengesahkan Surat Keputusan (SK) hasil audit LPJ, Surat Peringatan (SP), dan alokasi Pagu Anggaran.',
       'Memastikan seluruh komisi dan organ kesekretariatan/kebendaharaan bekerja secara sinergis dan terukur.'
@@ -82,30 +80,31 @@ export const structuralMembers = [
     motto: 'Aksi nyata dalam mengawal tata kelola organisasi yang adaptif dan akuntabel.'
   },
 
-  // ── LEVEL 3: SEKRETARIS DPM (SETARA) ────────────────────────────────
+  // ── LEVEL 3: SEKRETARIS 1 & 2 DPM (SETARA) ─────────────────────────
   {
     id: 'sekretaris',
     name: 'Nama',
     nim: '-',
     prodi: 'Sistem Informasi',
-    role: 'Sekretaris DPM',
+    role: 'Sekretaris 1 DPM FASILKOM',
     tier: 'pelaksana',
     category: 'admin',
     unit: 'Kesekretariatan',
-    badgeText: 'Sekretaris DPM',
+    isLead: true,
+    badgeText: 'Sekretaris 1',
     badgeColor: 'bg-red-600 text-white border-red-400/40',
-    watermark: 'SECRETARIAT',
+    watermark: 'SECRETARY 1',
     cardGradient: 'from-red-950 via-slate-900 to-slate-950',
     image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Sekretaris bertanggung jawab terhadap administrasi, dokumentasi, dan pengelolaan surat-menyurat organisasi.',
+    deskripsi: 'Sekretaris 1 memimpin tata kelola administrasi umum, legalitas persuratan resmi, dan repositori kearsipan DPM FASILKOM.',
     tupoksi: [
-      'Membuat surat resmi dan undangan kelembagaan.',
-      'Menyusun notulen rapat sidang pleno, dengar pendapat, dan rapat koordinasi.',
-      'Mengelola arsip dan dokumen organisasi secara tertib dan digital.',
-      'Menyusun jadwal rapat dan agenda kegiatan rutin DPM.',
+      'Membuat surat resmi dan undangan kelembagaan dewan perwakilan.',
+      'Mengkoordinasikan penyusunan notulen resmi sidang pleno, hearing, dan rapat koordinasi.',
+      'Mengelola arsip dokumen organisasi secara tertib, digital, dan terstruktur.',
+      'Menyusun jadwal rapat kelembagaan dan kalender agenda kegiatan dewan.',
       'Membantu menyusun laporan administrasi kelembagaan DPM FASILKOM.'
     ],
     fokusInti: 'Menjamin ketertiban arsip, legalitas korespondensi, dan kelancaran sirkulasi administrasi organisasi DPM.',
@@ -116,25 +115,27 @@ export const structuralMembers = [
     name: 'Nama',
     nim: '-',
     prodi: 'Sistem Informasi',
-    role: 'Sekretaris DPM',
+    role: 'Sekretaris 2 DPM FASILKOM',
     tier: 'pelaksana',
     category: 'admin',
     unit: 'Kesekretariatan',
-    badgeText: 'Sekretaris DPM',
+    isLead: false,
+    badgeText: 'Sekretaris 2',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
-    watermark: 'SECRETARIAT',
+    watermark: 'SECRETARY 2',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
     image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=600&q=80',
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Sekretaris tambahan bertanggung jawab mendukung administrasi kelembagaan, pencatatan risalah rapat, dan pengelolaan arsip berkas dewan.',
+    deskripsi: 'Sekretaris 2 bertanggung jawab mendukung administrasi operasional, pencatatan risalah rapat pleno, dan sirkulasi surat masuk/keluar.',
     tupoksi: [
-      'Membantu penyusunan surat resmi kelembagaan dan notulensi rapat dewan.',
+      'Membantu penyusunan surat operasional dan notulensi risalah rapat internal dewan.',
       'Mengelola pencatatan administrasi surat masuk dan keluar secara digital.',
-      'Mendukung pendokumentasian berkas persuratan dan arsip pengawasan DPM.'
+      'Mendokumentasikan absensi persidangan dan memfasilitasi kebutuhan administrasi sidang.',
+      'Mendukung pendokumentasian berkas persuratan dan pengarsipan evaluasi proker.'
     ],
-    fokusInti: 'Mendukung kelancaran operasional kesekretariatan dan ketertiban tata kelola dokumen parlemen.',
+    fokusInti: 'Mendukung kelancaran operasional kesekretariatan harian dan ketertiban tata kelola dokumen parlemen.',
     motto: 'Administrasi yang tertib adalah pilar utama keteraturan organisasi mahasiswa.'
   },
 
@@ -203,12 +204,12 @@ export const structuralMembers = [
     name: 'Nama',
     nim: '-',
     prodi: 'Teknik Informatika',
-    role: 'Anggota Komisi Keuangan',
+    role: 'Anggota 1 Komisi Keuangan',
     tier: 'pelaksana',
     category: 'keuangan',
     unit: 'Komisi Keuangan',
     isLead: false,
-    badgeText: 'Anggota Komisi Keuangan',
+    badgeText: 'Anggota 1 Komisi Keuangan',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'FINANCE',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -224,33 +225,6 @@ export const structuralMembers = [
     ],
     fokusInti: 'Mendukung pemeriksaan akuntansi dan kelengkapan bukti fisik penggunaan dana kegiatan ormawa.',
     motto: 'Presisi numerik menjamin kejujuran dalam setiap laporan pertanggungjawaban.'
-  },
-  {
-    id: 'keu-member-2',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Sistem Informasi',
-    role: 'Anggota Komisi Keuangan',
-    tier: 'pelaksana',
-    category: 'keuangan',
-    unit: 'Komisi Keuangan',
-    isLead: false,
-    badgeText: 'Anggota Komisi Keuangan',
-    badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
-    watermark: 'FINANCE',
-    cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
-    image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=600&q=80',
-    email: '',
-    linkedin: '',
-    instagram: '',
-    deskripsi: 'Membantu pemantauan serapan pagu anggaran dan rekonsiliasi sisa dana ormawa di sistem AUDITMAWA.',
-    tupoksi: [
-      'Memantau kepatuhan batasan pagu anggaran tiap ormawa (BEM, HIMTI, HIMSISFO).',
-      'Memverifikasi pos biaya konsumsi, pengadaan banner, dan honorarium narasumber.',
-      'Memberikan rekomendasi teknis perbaikan administrasi keuangan kepada ormawa.'
-    ],
-    fokusInti: 'Mengawal kepatuhan penyerapan anggaran agar efisien dan bebas dari markup pengeluaran.',
-    motto: 'Efisiensi dan akuntabilitas adalah standar mutlak anggaran kemahasiswaan.'
   },
 
   // ── LEVEL 3: KOMISI PENGAWASAN (SETARA) ──────────────────────────────
@@ -288,12 +262,12 @@ export const structuralMembers = [
     name: 'Nama',
     nim: '-',
     prodi: 'Teknik Informatika',
-    role: 'Anggota Komisi Pengawasan',
+    role: 'Anggota 1 Komisi Pengawasan',
     tier: 'pelaksana',
     category: 'pengawasan',
     unit: 'Komisi Pengawasan',
     isLead: false,
-    badgeText: 'Anggota Komisi Pengawasan',
+    badgeText: 'Anggota 1 Komisi Pengawasan',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'AUDIT',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -315,12 +289,12 @@ export const structuralMembers = [
     name: 'Nama',
     nim: '-',
     prodi: 'Sistem Informasi',
-    role: 'Anggota Komisi Pengawasan',
+    role: 'Anggota 2 Komisi Pengawasan',
     tier: 'pelaksana',
     category: 'pengawasan',
     unit: 'Komisi Pengawasan',
     isLead: false,
-    badgeText: 'Anggota Komisi Pengawasan',
+    badgeText: 'Anggota 2 Komisi Pengawasan',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'AUDIT',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -373,12 +347,12 @@ export const structuralMembers = [
     name: 'Nama',
     nim: '-',
     prodi: 'Teknik Informatika',
-    role: 'Anggota Komisi Kominfo',
+    role: 'Anggota 1 Komisi Kominfo',
     tier: 'pelaksana',
     category: 'kominfo',
     unit: 'Komisi Kominfo',
     isLead: false,
-    badgeText: 'Anggota Komisi Kominfo',
+    badgeText: 'Anggota 1 Komisi Kominfo',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'CREATIVE',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -400,12 +374,12 @@ export const structuralMembers = [
     name: 'Nama',
     nim: '-',
     prodi: 'Sistem Informasi',
-    role: 'Anggota Komisi Kominfo',
+    role: 'Anggota 2 Komisi Kominfo',
     tier: 'pelaksana',
     category: 'kominfo',
     unit: 'Komisi Kominfo',
     isLead: false,
-    badgeText: 'Anggota Komisi Kominfo',
+    badgeText: 'Anggota 2 Komisi Kominfo',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'MEDIA',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -421,91 +395,6 @@ export const structuralMembers = [
     ],
     fokusInti: 'Memastikan pesan dan siaran informasi parlemen mahasiswa tersampaikan secara humanis dan responsif.',
     motto: 'Menghadirkan informasi parlemen yang ramah, cepat, dan mudah diakses oleh mahasiswa.'
-  },
-
-  // ── LEVEL 3: KOMISI ADVOKASI (SETARA) ────────────────────────────────
-  {
-    id: 'adv-lead',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Sistem Informasi',
-    role: 'Kepala Komisi Advokasi',
-    tier: 'pelaksana',
-    category: 'advokasi',
-    unit: 'Komisi Advokasi',
-    isLead: true,
-    badgeText: 'Kepala Komisi Advokasi',
-    badgeColor: 'bg-red-600 text-white border-red-400/40',
-    watermark: 'ADVOCACY',
-    cardGradient: 'from-red-950 via-slate-900 to-slate-950',
-    image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
-    email: '',
-    linkedin: '',
-    instagram: '',
-    deskripsi: 'Komisi Advokasi fokus pada penerimaan, penyaluran, dan pengawalan aspirasi mahasiswa.',
-    tupoksi: [
-      'Menampung keluhan, kritik, dan saran konstruktif dari seluruh mahasiswa FASILKOM.',
-      'Mengidentifikasi permasalahan yang dihadapi mahasiswa terkait akademik, fasilitas, dan biaya kuliah.',
-      'Menyalurkan aspirasi secara formal kepada pihak yang berwenang (Dekanat / Rektorat).',
-      'Mengawal tindak lanjut penyelesaian aspirasi mahasiswa hingga tuntas.',
-      'Memberikan informasi transparan kepada mahasiswa mengenai proses penanganan aspirasi.'
-    ],
-    fokusInti: 'Komisi Advokasi menjadi penghubung antara mahasiswa dan pihak terkait dalam memperjuangkan aspirasi serta kepentingan mahasiswa.',
-    motto: 'Suara mahasiswa adalah amanah tertinggi yang pantang untuk dikompromikan.'
-  },
-  {
-    id: 'adv-member-1',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Teknik Informatika',
-    role: 'Anggota Komisi Advokasi',
-    tier: 'pelaksana',
-    category: 'advokasi',
-    unit: 'Komisi Advokasi',
-    isLead: false,
-    badgeText: 'Anggota Komisi Advokasi',
-    badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
-    watermark: 'ADVOCACY',
-    cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
-    image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80',
-    email: '',
-    linkedin: '',
-    instagram: '',
-    deskripsi: 'Membantu penjaringan aspirasi mahasiswa melalui survei berkala dan kotak aduan aspirasi online.',
-    tupoksi: [
-      'Menampung keluhan dan saran mahasiswa melalui formulir aspirasi.',
-      'Merekap dan mengelompokkan data aduan fasilitas lab, wifi, dan ruang kelas.',
-      'Membantu menyusun laporan berkala penyerapan aspirasi mahasiswa.'
-    ],
-    fokusInti: 'Mengumpulkan data empiris permasalahan mahasiswa agar advokasi memiliki bukti kuat di hadapan dekanat.',
-    motto: 'Setiap aspirasi mahasiswa layak didengar dan diperjuangkan hingga tuntas.'
-  },
-  {
-    id: 'adv-member-2',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Sistem Informasi',
-    role: 'Anggota Komisi Advokasi',
-    tier: 'pelaksana',
-    category: 'advokasi',
-    unit: 'Komisi Advokasi',
-    isLead: false,
-    badgeText: 'Anggota Komisi Advokasi',
-    badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
-    watermark: 'ADVOCACY',
-    cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
-    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
-    email: '',
-    linkedin: '',
-    instagram: '',
-    deskripsi: 'Mendampingi audiensi hearing dekanat dan memantau status penyelesaian aduan mahasiswa.',
-    tupoksi: [
-      'Menyiapkan dokumen bahan audiensi advokasi dengan pimpinan dekanat.',
-      'Mengawal tindak lanjut perbaikan sarana perkuliahan yang telah disepakati.',
-      'Menyusun infografis update status penyelesaian masalah mahasiswa.'
-    ],
-    fokusInti: 'Memastikan tidak ada aduan mahasiswa yang terhenti tanpa kejelasan progres dan solusi konkret.',
-    motto: 'Advokasi berbasis data dan fakta menghasilkan solusi yang bermartabat.'
   }
 ];
 
@@ -525,7 +414,7 @@ export const structuralRoleMatrix = [
   },
   {
     id: 'sekretaris',
-    role: 'Sekretaris DPM',
+    role: 'Sekretaris 1 & Sekretaris 2',
     group: 'bph',
     tag: 'Kesekretariatan',
     deskripsi: 'Mengelola tata administrasi umum, legalitas korespondensi, dan kearsipan kelembagaan.',
@@ -548,22 +437,10 @@ export const structuralRoleMatrix = [
     ]
   },
   {
-    id: 'pengawasan',
-    role: 'Komisi Pengawasan',
-    group: 'komisi',
-    tag: 'Monitoring Proker',
-    deskripsi: 'Memantau dan mengevaluasi kepatuhan pelaksanaan program kerja ormawa Fasilkom.',
-    responsibilities: [
-      'Memantau pelaksanaan program kerja seluruh ormawa (BEM, HIMTI, HIMSISFO).',
-      'Mengevaluasi kepatuhan kegiatan ormawa terhadap standar dan linimasa.',
-      'Memeriksa laporan pertanggungjawaban (LPJ) dan menerbitkan rekomendasi perbaikan.'
-    ]
-  },
-  {
     id: 'keuangan',
     role: 'Komisi Keuangan',
     group: 'komisi',
-    tag: 'Penganggaran & Audit',
+    tag: 'Kepala & 1 Anggota',
     deskripsi: 'Mengkaji kelayakan anggaran kegiatan dan mengaudit akuntabilitas finansial ormawa.',
     responsibilities: [
       'Menelaah dan mengkaji Rencana Anggaran Biaya (RAB) kegiatan ormawa.',
@@ -572,22 +449,22 @@ export const structuralRoleMatrix = [
     ]
   },
   {
-    id: 'advokasi',
-    role: 'Komisi Advokasi',
+    id: 'pengawasan',
+    role: 'Komisi Pengawasan',
     group: 'komisi',
-    tag: 'Aspirasi Mahasiswa',
-    deskripsi: 'Menjaring keluhan, mengkaji isu kampus, dan mengawal aspirasi mahasiswa ke pihak dekanat.',
+    tag: 'Kepala & 2 Anggota',
+    deskripsi: 'Memantau dan mengevaluasi kepatuhan pelaksanaan program kerja ormawa Fasilkom.',
     responsibilities: [
-      'Menampung kritik, saran, dan keluhan mahasiswa FASILKOM UMB.',
-      'Mengkaji isu strategis fasilitas, akademik, dan pelayanan perkuliahan.',
-      'Mengawal audiensi bersama pihak Dekanat hingga tercapai solusi nyata.'
+      'Memantau pelaksanaan program kerja seluruh ormawa (BEM, HIMTI, HIMSISFO).',
+      'Mengevaluasi kepatuhan kegiatan ormawa terhadap standar dan linimasa.',
+      'Memeriksa laporan pertanggungjawaban (LPJ) dan menerbitkan rekomendasi perbaikan.'
     ]
   },
   {
     id: 'kominfo',
     role: 'Komisi Kominfo',
     group: 'komisi',
-    tag: 'Komunikasi & Publikasi',
+    tag: 'Kepala & 2 Anggota',
     deskripsi: 'Mengelola publikasi kebijakan, media komunikasi, dan penyebaran informasi parlemen.',
     responsibilities: [
       'Mempublikasikan informasi kegiatan, hasil rapat, dan kebijakan DPM.',

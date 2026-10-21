@@ -6,7 +6,12 @@ import { Input } from '@/components/ui/input';
 import { 
   AlertCircle, 
   Eye,
-  EyeOff
+  EyeOff,
+  Clock,
+  UserX,
+  X,
+  RotateCcw,
+  ShieldAlert
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -17,8 +22,7 @@ const DPM_DEMO_ACCOUNTS = [
   { username: 'bendahara', title: 'Bendahara', sub: 'Kebendaharaan', badge: 'BD', badgeBg: 'bg-amber-800 text-white' },
   { username: 'pengawasan', title: 'Pengawasan', sub: 'Komisi I', badge: 'K1', badgeBg: 'bg-red-800 text-white' },
   { username: 'keuangan', title: 'Keuangan', sub: 'Komisi II', badge: 'K2', badgeBg: 'bg-slate-700 text-white' },
-  { username: 'kominfo', title: 'Kominfo', sub: 'Komisi III', badge: 'K3', badgeBg: 'bg-purple-800 text-white' },
-  { username: 'advokasi', title: 'Advokasi', sub: 'Komisi IV', badge: 'K4', badgeBg: 'bg-teal-800 text-white' }
+  { username: 'kominfo', title: 'Kominfo', sub: 'Komisi III', badge: 'K3', badgeBg: 'bg-purple-800 text-white' }
 ];
 
 export default function LoginView({ onSwitchToRegister, notice, onClearNotice }) {
@@ -32,6 +36,7 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [approvalModal, setApprovalModal] = useState(null); // null | { type: 'pending' | 'rejected', reason?: string, message?: string }
 
   const isNumericOnly = /^\d+$/.test(username.trim());
 
@@ -67,7 +72,20 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
     try {
       const result = await login(cleanIdentifier, password);
       if (!result.success) {
-        setError(result.message);
+        if (result.status === 'pending') {
+          setApprovalModal({
+            type: 'pending',
+            message: result.message
+          });
+        } else if (result.status === 'rejected') {
+          setApprovalModal({
+            type: 'rejected',
+            reason: result.reason || 'Berkas atau kualifikasi pendaftaran belum memenuhi formasi periode ini.',
+            message: result.message
+          });
+        } else {
+          setError(result.message);
+        }
       }
     } catch (err) {
       console.error('[LoginView] Error:', err);
@@ -324,6 +342,113 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
           </div>
         </div>
       </div>
+
+      {/* Modal Status Persetujuan Pimpinan (Pending & Rejected) */}
+      {approvalModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200/90 overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-slate-50/70">
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border",
+                  approvalModal.type === 'pending'
+                    ? "bg-amber-50 text-amber-600 border-amber-200/80"
+                    : "bg-red-50 text-red-600 border-red-200/80"
+                )}>
+                  {approvalModal.type === 'pending' ? (
+                    <Clock className="w-5 h-5 stroke-[2.2]" />
+                  ) : (
+                    <UserX className="w-5 h-5 stroke-[2.2]" />
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-sm sm:text-base leading-tight">
+                    {approvalModal.type === 'pending' ? 'Menunggu Verifikasi Pimpinan' : 'Permohonan Belum Disetujui'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                    DPM FASILKOM Universitas Mercu Buana
+                  </p>
+                </div>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setApprovalModal(null)} 
+                className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
+                title="Tutup dialog"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 sm:p-6 space-y-4 text-xs text-slate-600 leading-relaxed">
+              {approvalModal.type === 'pending' ? (
+                <>
+                  <p>
+                    Pendaftaran akun calon pengurus Anda telah tersimpan dengan aman di sistem. Saat ini berkas dan akun Anda berada dalam antrean persetujuan oleh <strong className="text-slate-900 font-bold">Ketua Umum</strong> atau <strong className="text-slate-900 font-bold">Wakil Ketua DPM</strong>.
+                  </p>
+                  
+                  <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-2 text-amber-950">
+                    <div className="flex items-center gap-2 font-bold text-[11px] text-amber-900">
+                      <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Prosedur Aktivasi Akun</span>
+                    </div>
+                    <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-900/90 pl-1">
+                      <li>Pimpinan akan meninjau kualifikasi dan ketersediaan kuota komisi.</li>
+                      <li>Setelah disetujui, Anda dapat langsung masuk dengan Gmail dan sandi ini.</li>
+                      <li>Silakan konfirmasi ke pengurus DPM jika membutuhkan proses mendesak.</li>
+                    </ul>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Mohon maaf, permohonan pendaftaran kepengurusan Anda saat ini belum dapat disetujui oleh pimpinan DPM FASILKOM UMB.
+                  </p>
+
+                  <div className="p-3.5 rounded-2xl bg-red-50/70 border border-red-200/70 space-y-1.5 text-red-950">
+                    <span className="text-[10px] uppercase font-bold text-red-800 tracking-wider block">
+                      Catatan Resmi dari Pimpinan:
+                    </span>
+                    <p className="font-semibold text-xs text-red-900 bg-white/80 p-2.5 rounded-xl border border-red-100">
+                      {approvalModal.reason || 'Berkas atau kuota komisi belum memenuhi kriteria penerimaan kepengurusan.'}
+                    </p>
+                  </div>
+
+                  <p className="text-[11px] text-slate-500">
+                    Anda dapat memperbarui data atau memilih komisi lain dengan melakukan pendaftaran ulang menggunakan formulir registrasi pengurus.
+                  </p>
+                </>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-end gap-2.5">
+              {approvalModal.type === 'rejected' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApprovalModal(null);
+                    onSwitchToRegister?.();
+                  }}
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#8B1015] hover:bg-red-800 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Daftar Ulang Sekarang</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setApprovalModal(null)}
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-slate-50 transition active:scale-95 cursor-pointer flex items-center justify-center"
+              >
+                {approvalModal.type === 'pending' ? 'Saya Mengerti' : 'Tutup'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

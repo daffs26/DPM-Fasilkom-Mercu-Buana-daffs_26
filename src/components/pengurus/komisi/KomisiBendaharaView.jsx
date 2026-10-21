@@ -20,7 +20,6 @@ import { canManageInternalBudget } from '@/utils/permissions';
 import { formatRupiah, formatCurrencyInput, parseCurrencyInput, formatDateRange, formatDateIndo } from '@/utils/formatters';
 import DropdownSelect from '@/components/ui/dropdown-select';
 import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
-import { DEFAULT_PROKER_FINANCE } from '@/data/komisiBendaharaData';
 
 function getProkerStatusStyle(status) {
   switch (status) {
@@ -59,10 +58,10 @@ export default function KomisiBendaharaView() {
 
   const canManage = canManageInternalBudget(currentUser?.role);
 
-  // Inisialisasi data dari localStorage atau default
+  // Inisialisasi data dari localStorage atau default bersih
   const [prokerData, setProkerData] = useState(() => {
     try {
-      const saved = localStorage.getItem('dpm-bendahara-proker-finance-v2');
+      const saved = localStorage.getItem('dpm-bendahara-proker-finance-v3');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -70,12 +69,12 @@ export default function KomisiBendaharaView() {
     } catch (e) {
       console.warn('Gagal memuat cache kas bendahara proker:', e);
     }
-    return DEFAULT_PROKER_FINANCE;
+    return [];
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('dpm-bendahara-proker-finance-v2', JSON.stringify(prokerData));
+      localStorage.setItem('dpm-bendahara-proker-finance-v3', JSON.stringify(prokerData));
     } catch (e) {
       console.warn('Gagal menyimpan cache kas bendahara proker:', e);
     }
@@ -108,7 +107,7 @@ export default function KomisiBendaharaView() {
 
   // State Proker Terpilih (Sistem: Input/Pilih Proker Terlebih Dahulu)
   const [selectedProkerId, setSelectedProkerId] = useState(() => {
-    return calculatedProkers[0]?.id || 'proker-sidang-umum';
+    return calculatedProkers[0]?.id || '';
   });
 
   // Pastikan selectedProkerId selalu valid jika daftar berubah

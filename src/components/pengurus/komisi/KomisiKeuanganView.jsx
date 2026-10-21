@@ -29,8 +29,6 @@ function formatRoleName(role) {
       return 'Bendahara DPM';
     case 'sekretaris':
       return 'Sekretaris DPM';
-    case 'komisi_advokasi':
-      return 'Komisi Advokasi';
     case 'komisi_kominfo':
       return 'Komisi Kominfo';
     case 'komisi_pengawasan':
@@ -94,50 +92,7 @@ export default function KomisiKeuanganView() {
   }, [activeStatusDropdownId]);
 
   // Rekomendasi Anggaran
-  const [recommendations, setRecommendations] = useState([
-    {
-      id: 'rec-1',
-      ormawaId: 'bem',
-      ormawaName: 'BEM FASILKOM UMB',
-      title: 'Optimalisasi Pos Konsumsi Proker Seminar',
-      category: 'Efisiensi Anggaran',
-      priority: 'Tinggi',
-      status: 'Menunggu Tindak Lanjut',
-      date: '05 Okt 2026',
-      author: 'Fikri Haikal',
-      authorRole: 'Komisi Keuangan',
-      content: 'Berdasarkan telaah RAB proker mendatang, estimasi alokasi konsumsi mencapai 45% dari total anggaran. Disarankan melakukan negosiasi katering paket mahasiswa atau mencari sponsor konsumsi agar dana dapat dialihkan ke publikasi dan sertifikasi peserta.',
-      impact: 'Potensi penghematan dana hingga Rp 2.500.000 untuk dialokasikan ke pos proker prioritas.'
-    },
-    {
-      id: 'rec-2',
-      ormawaId: 'himti',
-      ormawaName: 'HIMTI UMB',
-      title: 'Realisasi Serapan Dana Triwulan Pertama',
-      category: 'Percepatan Realisasi',
-      priority: 'Sedang',
-      status: 'Diterapkan',
-      date: '02 Okt 2026',
-      author: 'Siti Nurhaliza',
-      authorRole: 'Bendahara DPM',
-      content: 'Tingkat serapan dana HIMTI baru mencapai 18% dari pagu semester. Direkomendasikan segera mengajukan proposal proker Workshop Tech agar pencairan termin 2 tidak tertunda.',
-      impact: 'Menjaga kelancaran siklus pendanaan dan kepatuhan timeline kalender kegiatan.'
-    },
-    {
-      id: 'rec-3',
-      ormawaId: 'himsisfo',
-      ormawaName: 'HIMSISFO UMB',
-      title: 'Standardisasi Format Nota & Bukti Kas Fisik',
-      category: 'Kepatuhan SPJ',
-      priority: 'Penting',
-      status: 'Sedang Berjalan',
-      date: '28 Sep 2026',
-      author: 'Muhammad Daffa Aulia Syahrul',
-      authorRole: 'Ketua DPM',
-      content: 'Penggunaan bukti struk digital disarankan dicetak dan ditempelkan pada lembar rekap kas fisik disertai stempel toko resmi untuk mempermudah validasi audit LPJ akhir periode.',
-      impact: 'Mencegah potensi temuan administratif saat verifikasi LPJ bersama Dekanat.'
-    }
-  ]);
+  const [recommendations, setRecommendations] = useState([]);
 
   // Form input state
   const [newRec, setNewRec] = useState({

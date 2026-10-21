@@ -242,6 +242,7 @@ export const authService = {
         p_username: cleanUsername,
         p_password: password,
         p_security_token: (securityToken || '').trim(),
+        p_email: cleanEmail,
       });
 
       rpcRes = res.data;
@@ -480,6 +481,50 @@ export const authService = {
 
       if (error) return { success: false, message: error.message };
       return { success: true };
+    } catch (e) {
+      return { success: false, message: e.message };
+    }
+  },
+
+  /**
+   * Persetujuan akun dan penetapan role oleh pimpinan DPM
+   */
+  async approveUser(userId, assignedRole) {
+    if (!isSupabaseConfigured || !userId) return { success: true };
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({
+          status: 'approved',
+          role: assignedRole,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', userId);
+
+      if (error) return { success: false, message: error.message };
+      return { success: true, data };
+    } catch (e) {
+      return { success: false, message: e.message };
+    }
+  },
+
+  /**
+   * Penolakan akun dengan alasan resmi oleh pimpinan DPM
+   */
+  async rejectUser(userId, reason) {
+    if (!isSupabaseConfigured || !userId) return { success: true };
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({
+          status: 'rejected',
+          rejection_reason: reason,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', userId);
+
+      if (error) return { success: false, message: error.message };
+      return { success: true, data };
     } catch (e) {
       return { success: false, message: e.message };
     }

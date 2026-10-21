@@ -527,7 +527,6 @@ BEGIN
   PERFORM public.register_member('Bintang Perkasa', '41822010005', 'dpm', 'komisi_pengawasan', 'pengawasan', '123', v_token);
   PERFORM public.register_member('Fikri Haikal', '41822010006', 'dpm', 'komisi_keuangan', 'keuangan', '123', v_token);
   PERFORM public.register_member('Salma Putri', '41822010007', 'dpm', 'komisi_kominfo', 'kominfo', '123', v_token);
-  PERFORM public.register_member('Dimas Wicaksono', '41822010008', 'dpm', 'komisi_advokasi', 'advokasi', '123', v_token);
 END $$;
 
 -- Normalisasi token auth agar GoTrue (Supabase Auth) tidak mengalami error NULL scan

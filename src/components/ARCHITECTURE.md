@@ -46,7 +46,6 @@ src/components/
 │   │   └── PreviewTemplateModal.jsx    # Pratinjau isi dokumen template
 │   │
 │   ├── komisi/                         # [FITUR: PORTAL INTERNAL KOMISI DPM]
-│   │   ├── KomisiAdvokasiView.jsx      # Panel aspirasi, kanal advokasi & audiensi
 │   │   ├── KomisiBendaharaView.jsx     # Panel rekonsiliasi kas internal DPM
 │   │   ├── KomisiKeuanganView.jsx      # Panel audit kepatuhan keuangan ormawa
 │   │   └── KomisiKominfoView.jsx       # Panel rilis media & publikasi DPM

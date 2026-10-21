@@ -13,7 +13,6 @@ export const DPM_ROLES = {
   KOMISI_PENGAWASAN: 'komisi_pengawasan',
   KOMISI_KEUANGAN: 'komisi_keuangan',
   KOMISI_KOMINFO: 'komisi_kominfo',
-  KOMISI_ADVOKASI: 'komisi_advokasi',
   CIVITAS: 'civitas',
 };
 
@@ -80,14 +79,6 @@ export const DPM_ROLE_CONFIG = {
     description: 'Pengelolaan publikasi & media partner (read-only untuk proker dan anggaran).',
     badgeClass: 'bg-purple-950 text-purple-200 border-purple-800',
     shortBadge: 'bg-purple-100 text-purple-800',
-    canDeleteProker: false,
-  },
-  komisi_advokasi: {
-    label: 'Komisi Advokasi',
-    komisi: 'Komisi IV (Aspirasi & Advokasi)',
-    description: 'Penjaringan aspirasi & advokasi kebijakan (read-only untuk proker dan anggaran).',
-    badgeClass: 'bg-teal-950 text-teal-200 border-teal-800',
-    shortBadge: 'bg-teal-100 text-teal-800',
     canDeleteProker: false,
   },
   civitas: {
@@ -264,9 +255,6 @@ export function getMobileDirectPathForRole(role) {
     case 'komisi_keuangan':
     case 'keuangan':
       return '/komisi/keuangan';
-    case 'komisi_advokasi':
-    case 'advokasi':
-      return '/komisi/advokasi';
     case 'bendahara':
     case 'komisi_bendahara':
       return '/komisi/bendahara';

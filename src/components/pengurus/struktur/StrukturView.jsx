@@ -116,39 +116,42 @@ const ROLE_ICONS = {
   bendahara: Wallet,
   pengawasan: CheckCircle2,
   keuangan: Coins,
-  advokasi: Scale,
   kominfo: Megaphone
 };
 
 function KomisiColumn({ komisi, onSelect }) {
   if (!komisi?.lead) return null;
   return (
-    <div className="flex flex-col items-center pt-3">
+    <div className="flex flex-col items-center pt-3 w-[236px]">
       <InfographicNode 
         member={komisi.lead} 
         onClick={onSelect} 
         variant="lead"
       />
-      <div className="w-0.5 h-6 bg-red-300 relative" />
-      <div className="pt-3 flex flex-col items-center w-full">
-        <InfographicNode 
-          member={komisi.members[0]} 
-          onClick={onSelect} 
-          variant="member"
-        />
-        {komisi.members[1] && (
-          <>
-            <div className="w-0.5 h-6 bg-red-300 relative" />
-            <div className="pt-3 flex flex-col items-center w-full">
-              <InfographicNode 
-                member={komisi.members[1]} 
-                onClick={onSelect} 
-                variant="member"
-              />
-            </div>
-          </>
-        )}
-      </div>
+      {komisi.members && komisi.members.length > 0 && (
+        <>
+          <div className="w-0.5 h-8 bg-red-300 relative" />
+          <div className="pt-3 flex flex-col items-center w-full">
+            <InfographicNode 
+              member={komisi.members[0]} 
+              onClick={onSelect} 
+              variant="member"
+            />
+            {komisi.members[1] && (
+              <>
+                <div className="w-0.5 h-8 bg-red-300 relative" />
+                <div className="pt-3 flex flex-col items-center w-full">
+                  <InfographicNode 
+                    member={komisi.members[1]} 
+                    onClick={onSelect} 
+                    variant="member"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -214,24 +217,26 @@ export default function StrukturView() {
   const sekretaris2 = useMemo(() => structuralMembers.find(m => m.id === 'sekretaris-2'), []);
   const bendahara = useMemo(() => structuralMembers.find(m => m.id === 'bendahara'), []);
 
-  const komisiList = useMemo(() => [
-    {
-      lead: structuralMembers.find(m => m.id === 'keu-lead'),
-      members: structuralMembers.filter(m => m.category === 'keuangan' && !m.isLead)
-    },
-    {
-      lead: structuralMembers.find(m => m.id === 'was-lead'),
-      members: structuralMembers.filter(m => m.category === 'pengawasan' && !m.isLead)
-    },
-    {
-      lead: structuralMembers.find(m => m.id === 'kom-lead'),
-      members: structuralMembers.filter(m => m.category === 'kominfo' && !m.isLead)
-    },
-    {
-      lead: structuralMembers.find(m => m.id === 'adv-lead'),
-      members: structuralMembers.filter(m => m.category === 'advokasi' && !m.isLead)
-    }
-  ], []);
+  const komisiPengawasan = useMemo(() => ({
+    id: 'pengawasan',
+    label: 'Komisi Pengawasan',
+    lead: structuralMembers.find(m => m.id === 'was-lead'),
+    members: structuralMembers.filter(m => m.category === 'pengawasan' && !m.isLead)
+  }), []);
+
+  const komisiKeuangan = useMemo(() => ({
+    id: 'keuangan',
+    label: 'Komisi Keuangan',
+    lead: structuralMembers.find(m => m.id === 'keu-lead'),
+    members: structuralMembers.filter(m => m.category === 'keuangan' && !m.isLead)
+  }), []);
+
+  const komisiKominfo = useMemo(() => ({
+    id: 'kominfo',
+    label: 'Komisi Kominfo',
+    lead: structuralMembers.find(m => m.id === 'kom-lead'),
+    members: structuralMembers.filter(m => m.category === 'kominfo' && !m.isLead)
+  }), []);
 
   // Filtered members for Grid view
   const filteredGridMembers = useMemo(() => {
@@ -240,7 +245,7 @@ export default function StrukturView() {
     });
   }, [activeCategory]);
 
-  // Fit scale calculation for 0 scrollbar viewing (fits 1080px chart into viewport width)
+  // Fit scale calculation for 0 scrollbar viewing (fits 840px chart into viewport width)
   const calculateFitScale = useCallback(() => {
     if (!canvasContainerRef.current) return 1;
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
@@ -249,7 +254,7 @@ export default function StrukturView() {
       return 0.75;
     }
     const containerWidth = canvasContainerRef.current.clientWidth - 48; // padding buffer
-    const baseWidth = 1080;
+    const baseWidth = 840;
     if (containerWidth <= 0) return 1;
     return Math.min(1.0, Math.max(0.4, containerWidth / baseWidth));
   }, []);
@@ -435,85 +440,67 @@ export default function StrukturView() {
                 style={{ 
                   zoom: zoomLevel,
                 }}
-                className="w-[1080px] shrink-0 flex flex-col items-center select-none pt-2 pb-6 transition-all duration-200"
+                className="w-[840px] shrink-0 flex flex-col items-center select-none pt-2 pb-6 transition-all duration-200"
               >
                   
-                {/* ── LEVEL 1: KETUA UMUM (PRIMARY RED) ──── */}
+                {/* ── LEVEL 1: KETUA UMUM (PRIMARY) ──── */}
                 <div className="flex flex-col items-center relative pt-4">
                   <InfographicNode 
                     member={ketum} 
                     onClick={setSelectedMember} 
                     variant="primary"
+                    widthClass="w-[236px]"
                   />
 
                   {/* Vertical Connector Line 1 -> 2 */}
-                  <div className="w-0.5 h-7 bg-red-300 relative" />
+                  <div className="w-0.5 h-12 bg-red-300 relative" />
                 </div>
 
-                {/* ── LEVEL 2: WAKIL KETUA UMUM (PRIMARY RED) ─── */}
-                <div className="flex flex-col items-center relative w-full pt-4">
+                {/* ── LEVEL 2: WAKIL KETUA UMUM (PRIMARY) ─── */}
+                <div className="flex flex-col items-center relative w-full">
                   <InfographicNode 
                     member={waketum} 
                     onClick={setSelectedMember} 
                     variant="primary"
+                    widthClass="w-[236px]"
                   />
 
-                  {/* Vertical Connector Line 2 -> Horizontal Distribution Spine */}
-                  <div className="w-0.5 h-6 bg-red-300 relative" />
-
-                  {/* ── HORIZONTAL DISTRIBUTION SPINE (LEVEL 3 PARALLEL) ── */}
-                  <div className="relative w-full h-6 flex items-center justify-center mb-1">
-                    {/* Horizontal connecting bar between Col 1 center (8.333%) and Col 6 center (91.667%) */}
-                    <div className="absolute top-0 left-[8.333%] right-[8.333%] h-0.5 bg-red-300" />
-                    
-                    {/* Center stem from Waketum arriving at the spine */}
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-red-300" />
-
-                    {/* 6 Downward Vertical Stems to the 6 parallel columns */}
-                    <div className="absolute top-0 left-[8.333%] w-0.5 h-3 bg-red-300 -translate-x-1/2" />
-                    <div className="absolute top-0 left-[25%] w-0.5 h-3 bg-red-300 -translate-x-1/2" />
-                    <div className="absolute top-0 left-[41.667%] w-0.5 h-3 bg-red-300 -translate-x-1/2" />
-                    <div className="absolute top-0 left-[58.333%] w-0.5 h-3 bg-red-300 -translate-x-1/2" />
-                    <div className="absolute top-0 left-[75%] w-0.5 h-3 bg-red-300 -translate-x-1/2" />
-                    <div className="absolute top-0 left-[91.667%] w-0.5 h-3 bg-red-300 -translate-x-1/2" />
-                  </div>
+                  {/* Vertical Connector Line 2 -> BPH Wing Spine */}
+                  <div className="w-0.5 h-8 bg-red-300 relative" />
                 </div>
 
-                {/* ── LEVEL 3: 6 PARALLEL EQUAL COLUMNS ───────────────── */}
-                <div className="grid grid-cols-6 gap-3.5 w-full items-start">
+                {/* ── LEVEL 3: BPH 3 KOLOM SEJAJAR (SEKRETARIS 1, BENDAHARA, SEKRETARIS 2) ── */}
+                {/* 1. BPH Horizontal Distribution Spine */}
+                <div className="relative w-[840px] h-8 flex items-center justify-center">
+                  {/* Horizontal bar from Col 1 center (118px) to Col 3 center (722px) */}
+                  <div className="absolute top-0 left-[118px] right-[118px] h-0.5 bg-red-300" />
                   
-                  {/* COLUMN 1: SEKRETARIS (PALING KIRI) */}
-                  <div className="flex flex-col items-center pt-3">
+                  {/* Center stem from Waketum arriving at the spine (420px) */}
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-red-300" />
+
+                  {/* Downward stem to Col 1 (Sekretaris 1) */}
+                  <div className="absolute top-0 left-[118px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+
+                  {/* Downward stem to Col 2 (Bendahara) */}
+                  <div className="absolute top-0 left-1/2 w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+
+                  {/* Downward stem to Col 3 (Sekretaris 2) */}
+                  <div className="absolute top-0 left-[722px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+                </div>
+
+                {/* 2. BPH 3-Column Grid Row */}
+                <div className="grid grid-cols-3 gap-[66px] w-[840px] items-start">
+                  {/* KOLOM 1: SEKRETARIS 1 (KIRI) */}
+                  <div className="flex flex-col items-center pt-3 w-[236px]">
                     <InfographicNode 
                       member={sekretaris} 
                       onClick={setSelectedMember} 
                       variant="lead"
                     />
-                    {sekretaris2 && (
-                      <>
-                        <div className="w-0.5 h-6 bg-red-300 relative" />
-                        <div className="pt-3 flex flex-col items-center w-full">
-                          <InfographicNode 
-                            member={sekretaris2} 
-                            onClick={setSelectedMember} 
-                            variant="member"
-                          />
-                        </div>
-                      </>
-                    )}
                   </div>
 
-                  {/* COLUMNS 2 - 5: KOMISI-KOMISI */}
-                  {komisiList.map((komisi, idx) => (
-                    <KomisiColumn 
-                      key={idx} 
-                      komisi={komisi} 
-                      onSelect={setSelectedMember} 
-                    />
-                  ))}
-
-                  {/* COLUMN 6: BENDAHARA (PALING KANAN) */}
-                  <div className="flex flex-col items-center pt-3">
+                  {/* KOLOM 2: BENDAHARA (TENGAH) */}
+                  <div className="flex flex-col items-center pt-3 w-[236px]">
                     <InfographicNode 
                       member={bendahara} 
                       onClick={setSelectedMember} 
@@ -521,6 +508,57 @@ export default function StrukturView() {
                     />
                   </div>
 
+                  {/* KOLOM 3: SEKRETARIS 2 (KANAN) */}
+                  <div className="flex flex-col items-center pt-3 w-[236px]">
+                    <InfographicNode 
+                      member={sekretaris2} 
+                      onClick={setSelectedMember} 
+                      variant="lead"
+                    />
+                  </div>
+                </div>
+
+                {/* Connector from Center BPH (Bendahara) down to Komisi Spine */}
+                <div className="w-0.5 h-8 bg-red-300 relative" />
+
+                {/* ── LEVEL 4: KOMISI PARLEMEN (3 KOLOM SIMETRIS) ── */}
+                {/* 1. Komisi Horizontal Distribution Spine */}
+                <div className="relative w-[840px] h-8 flex items-center justify-center">
+                  {/* Horizontal connecting bar between Col 1 center (118px) and Col 3 center (722px) */}
+                  <div className="absolute top-0 left-[118px] right-[118px] h-0.5 bg-red-300" />
+                  
+                  {/* Center stem from central trunk arriving at the spine (420px) */}
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-red-300" />
+
+                  {/* Downward stem to Col 1 (Komisi Pengawasan) */}
+                  <div className="absolute top-0 left-[118px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+
+                  {/* Downward stem to Col 2 (Komisi Keuangan) */}
+                  <div className="absolute top-0 left-1/2 w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+
+                  {/* Downward stem to Col 3 (Komisi Kominfo) */}
+                  <div className="absolute top-0 left-[722px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+                </div>
+
+                {/* 2. Komisi 3-Column Grid */}
+                <div className="grid grid-cols-3 gap-[66px] w-[840px] items-start">
+                  {/* KOLOM 1: KOMISI PENGAWASAN (3 KARTU) */}
+                  <KomisiColumn 
+                    komisi={komisiPengawasan} 
+                    onSelect={setSelectedMember} 
+                  />
+
+                  {/* KOLOM 2: KOMISI KEUANGAN (2 KARTU) */}
+                  <KomisiColumn 
+                    komisi={komisiKeuangan} 
+                    onSelect={setSelectedMember} 
+                  />
+
+                  {/* KOLOM 3: KOMISI KOMINFO (3 KARTU) */}
+                  <KomisiColumn 
+                    komisi={komisiKominfo} 
+                    onSelect={setSelectedMember} 
+                  />
                 </div>
 
               </div>
@@ -648,12 +686,12 @@ export default function StrukturView() {
           </div>
         </div>
 
-        {/* 2. Komisi Parlemen (4 Kolom Seimbang) */}
+        {/* 2. Komisi Parlemen (3 Kolom Seimbang) */}
         <div className="space-y-3 pt-2">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
             Komisi Parlemen
           </span>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {structuralRoleMatrix.filter(m => m.group === 'komisi').map((item) => (
               <RoleCard key={item.id} item={item} />
             ))}

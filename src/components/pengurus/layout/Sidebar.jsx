@@ -9,6 +9,7 @@ import {
   Award, 
   Network, 
   CalendarDays,
+  UserCheck,
   X, 
   LogOut,
   ChevronDown,
@@ -27,6 +28,7 @@ function getActiveMenuId(path) {
   const clean = path.replace(/^\//, '') || 'dashboard';
   if (['proker', 'history'].includes(clean)) return 'proker';
   if (clean === 'kalender') return 'kalender';
+  if (clean === 'persetujuan') return 'persetujuan';
   if (['transparansi', 'berkas', 'anggaran', 'template'].includes(clean)) return 'transparansi';
   if (['audit', 'sp'].includes(clean)) return 'audit';
   return clean;
@@ -49,7 +51,6 @@ function SidebarNavList({
   const allKomisiItems = [
     { id: 'komisi/keuangan', label: 'Keuangan', path: '/komisi/keuangan' },
     { id: 'komisi/kominfo', label: 'Kominfo', path: '/komisi/kominfo' },
-    { id: 'komisi/advokasi', label: 'Advokasi', path: '/komisi/advokasi' },
     { id: 'komisi/bendahara', label: 'Bendahara', path: '/komisi/bendahara' },
     { id: 'audit', label: 'Pengawasan', path: '/audit' }
   ];
@@ -183,7 +184,7 @@ function SidebarFooter({ currentUser, onLogout, onReset }) {
       <button
         type="button"
         onClick={onLogout}
-        className="w-full min-h-[40px] flex items-center justify-center gap-1.5 text-xs text-red-600 hover:text-red-700 py-2 font-bold transition bg-red-50 hover:bg-red-100 rounded-xl cursor-pointer active:scale-98"
+        className="w-full min-h-[44px] flex items-center justify-center gap-2 text-xs text-red-600 hover:text-red-700 py-2.5 font-bold transition bg-red-50 hover:bg-red-100 rounded-xl cursor-pointer active:scale-98 touch-manipulation"
       >
         <LogOut className="w-3.5 h-3.5" />
         <span>{isViewer ? 'Keluar Mode Pelihat' : 'Keluar Akun'}</span>
@@ -193,7 +194,7 @@ function SidebarFooter({ currentUser, onLogout, onReset }) {
         <button
           type="button"
           onClick={onReset}
-          className="w-full min-h-[36px] flex items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 py-1.5 font-medium transition cursor-pointer active:scale-98"
+          className="w-full min-h-[38px] flex items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 py-1.5 font-medium transition cursor-pointer active:scale-98 touch-manipulation"
         >
           <RotateCcw className="w-3 h-3 text-slate-400" />
           <span>Reset Data Demo</span>
@@ -215,6 +216,7 @@ export default function Sidebar({ isOpen, onClose }) {
     suratPeringatan,
     activityLogs = [],
     currentUser,
+    users = [],
     logout,
     resetToDefaultData,
     lastReadHistoryCount = 0,
@@ -228,6 +230,7 @@ export default function Sidebar({ isOpen, onClose }) {
     suratPeringatan: state.suratPeringatan,
     activityLogs: state.activityLogs,
     currentUser: state.currentUser,
+    users: state.users,
     logout: state.logout,
     resetToDefaultData: state.resetToDefaultData,
     lastReadHistoryCount: state.lastReadHistoryCount,
@@ -236,6 +239,7 @@ export default function Sidebar({ isOpen, onClose }) {
     markTemplateTabAsSeen: state.markTemplateTabAsSeen
   })));
 
+  const pendingUsersCount = (users || []).filter(u => u.status === 'pending').length;
   const pendingProposalCount = prokers.filter(p => p.status === 'proposal_pending').length;
   const overdueLPJCount = prokers.filter(p => p.status === 'lpj_overdue').length;
   const activeSPCount = suratPeringatan.filter(s => s.status === 'active').length;
@@ -326,13 +330,24 @@ export default function Sidebar({ isOpen, onClose }) {
       label: 'Struktur DPM', 
       icon: Network, 
       badge: null 
-    }
+    },
+    ...((currentUser?.role === 'ketua' || currentUser?.role === 'wakil') ? [{
+      id: 'persetujuan',
+      label: 'Persetujuan Anggota',
+      icon: UserCheck,
+      badge: pendingUsersCount > 0 
+        ? { text: `${pendingUsersCount} Baru`, color: 'bg-red-50 text-red-700 border border-red-200/80' } 
+        : null
+    }] : [])
   ];
 
   const filteredMenuItems = menuItems.filter(item => {
     if (!currentUser) return false;
     if (item.id === 'struktur') {
       return isDpm;
+    }
+    if (item.id === 'persetujuan') {
+      return currentUser?.role === 'ketua' || currentUser?.role === 'wakil';
     }
     return true;
   });

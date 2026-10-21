@@ -14,11 +14,6 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { 
-  DEFAULT_CONTENT_SCHEDULES, 
-  DEFAULT_DESIGN_TASKS, 
-  DEFAULT_MEDIA_PARTNER_NOTES 
-} from '@/data/komisiKominfoData';
 import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
 import { formatDateIndo } from '@/utils/formatters';
 
@@ -38,11 +33,11 @@ export default function KomisiKominfoView() {
   const [activeTab, setActiveTab] = useState('konten'); // 'konten' | 'desain' | 'mediapartner'
 
   // 1. Data Jadwal Konten
-  const [contentSchedules, setContentSchedules] = useState(DEFAULT_CONTENT_SCHEDULES);
+  const [contentSchedules, setContentSchedules] = useState([]);
   // 2. Data Progress Desain Media & Sosmed
-  const [designTasks, setDesignTasks] = useState(DEFAULT_DESIGN_TASKS);
+  const [designTasks, setDesignTasks] = useState([]);
   // 3. Bukti Kehadiran & Liputan Media Partner
-  const [mediaPartnerNotes, setMediaPartnerNotes] = useState(DEFAULT_MEDIA_PARTNER_NOTES);
+  const [mediaPartnerNotes, setMediaPartnerNotes] = useState([]);
 
   // Progressive Disclosure State for Konten Cards
   const [expandedContentId, setExpandedContentId] = useState(null);
@@ -307,210 +302,231 @@ export default function KomisiKominfoView() {
 
       {/* 3. Tab 1: Jadwal Konten dengan Progressive Disclosure */}
       {activeTab === 'konten' && (
-        <div className="space-y-3">
-          {contentSchedules.map((c) => {
-            const isExpanded = expandedContentId === c.id;
-            return (
-              <div 
-                key={c.id} 
-                className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden transition hover:border-purple-200"
-              >
+        contentSchedules.length === 0 ? (
+          <div className="bg-slate-50/70 rounded-2xl border border-slate-200/80 p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-slate-700">Belum ada jadwal publikasi konten</p>
+            <p className="text-xs text-slate-400">Silakan klik tombol "Jadwalkan Konten" di atas untuk menambahkan agenda baru.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {contentSchedules.map((c) => {
+              const isExpanded = expandedContentId === c.id;
+              return (
                 <div 
-                  onClick={() => setExpandedContentId(prev => (prev === c.id ? null : c.id))}
-                  className="p-4 sm:p-5 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none"
+                  key={c.id} 
+                  className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden transition hover:border-purple-200"
                 >
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap text-xs">
-                      <span className="font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70 text-[11px]">
-                        {c.platform}
-                      </span>
-                      <span className="text-slate-400 text-xs flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-purple-500" />
-                        {c.publishDate}
-                      </span>
-                      <span className="text-slate-300">•</span>
-                      <span className="text-slate-500 font-medium text-xs">
-                        PIC: {c.pic}
-                      </span>
+                  <div 
+                    onClick={() => setExpandedContentId(prev => (prev === c.id ? null : c.id))}
+                    className="p-4 sm:p-5 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none"
+                  >
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap text-xs">
+                        <span className="font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70 text-[11px]">
+                          {c.platform}
+                        </span>
+                        <span className="text-slate-400 text-xs flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-purple-500" />
+                          {c.publishDate}
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="text-slate-500 font-medium text-xs">
+                          PIC: {c.pic}
+                        </span>
+                      </div>
+
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                        {c.title}
+                      </h3>
                     </div>
 
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
-                      {c.title}
-                    </h3>
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                      <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                        c.status === 'Tayang' 
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' 
+                          : c.status === 'Proses Review' 
+                            ? 'bg-purple-50 text-purple-700 border-purple-200/80' 
+                            : 'bg-amber-50 text-amber-700 border-amber-200/80'
+                      }`}>
+                        {c.status}
+                      </span>
+
+                      <button 
+                        type="button" 
+                        aria-label={isExpanded ? 'Tutup rincian' : 'Buka rincian'}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-purple-700 hover:bg-purple-50 transition"
+                      >
+                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
-                      c.status === 'Tayang' 
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' 
-                        : c.status === 'Proses Review' 
-                          ? 'bg-purple-50 text-purple-700 border-purple-200/80' 
-                          : 'bg-amber-50 text-amber-700 border-amber-200/80'
-                    }`}>
-                      {c.status}
-                    </span>
-
-                    <button 
-                      type="button"
-                      aria-label={isExpanded ? 'Tutup rincian' : 'Buka rincian'}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-purple-700 hover:bg-purple-50 transition"
-                    >
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                    </button>
-                  </div>
+                  {isExpanded && c.copywriting && (
+                    <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 border-t border-slate-100/80 bg-slate-50/50 space-y-2">
+                      <div className="pt-3.5">
+                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                          Draf Copywriting &amp; Pesan Kunci
+                        </span>
+                        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-white p-3.5 rounded-xl border border-slate-200/80 whitespace-pre-line">
+                          {c.copywriting}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
-
-                {isExpanded && c.copywriting && (
-                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 border-t border-slate-100/80 bg-slate-50/50 space-y-2">
-                    <div className="pt-3.5">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                        Draf Copywriting &amp; Pesan Kunci
-                      </span>
-                      <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-white p-3.5 rounded-xl border border-slate-200/80 whitespace-pre-line">
-                        {c.copywriting}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )
       )}
 
       {/* 4. Tab 2: Progres Desain Medsos (Grid Ringkas) */}
       {activeTab === 'desain' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-          {designTasks.map((d) => (
-            <div key={d.id} className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs space-y-3.5 flex flex-col justify-between hover:border-purple-200 transition">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70">
-                    {d.format}
-                  </span>
-                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                    d.status === 'Selesai & ACC' 
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' 
-                      : 'bg-purple-50 text-purple-700 border-purple-200/80'
-                  }`}>
-                    {d.status}
-                  </span>
+        designTasks.length === 0 ? (
+          <div className="bg-slate-50/70 rounded-2xl border border-slate-200/80 p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-slate-700">Belum ada tugas desain media sosial</p>
+            <p className="text-xs text-slate-400">Silakan klik tombol "Tambah Tugas Desain" di atas untuk menugaskan pengerjaan visual.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+            {designTasks.map((d) => (
+              <div key={d.id} className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs space-y-3.5 flex flex-col justify-between hover:border-purple-200 transition">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70">
+                      {d.format}
+                    </span>
+                    <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                      d.status === 'Selesai & ACC' 
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' 
+                        : 'bg-purple-50 text-purple-700 border-purple-200/80'
+                    }`}>
+                      {d.status}
+                    </span>
+                  </div>
+
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 leading-snug">{d.title}</h3>
+                  <p className="text-xs text-slate-400">Desainer: <strong className="text-slate-700">{d.designer}</strong></p>
                 </div>
 
-                <h3 className="font-bold text-sm sm:text-base text-slate-900 leading-snug">{d.title}</h3>
-                <p className="text-xs text-slate-400">Desainer: <strong className="text-slate-700">{d.designer}</strong></p>
-              </div>
-
-              {/* Progress Bar Ungu */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-slate-500 text-[11px]">Progres</span>
-                  <span className="text-purple-700">{d.progress}%</span>
+                {/* Progress Bar Ungu */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-500 text-[11px]">Progres</span>
+                    <span className="text-purple-700">{d.progress}%</span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div 
+                      className="h-full rounded-full bg-purple-600 transition-all duration-300"
+                      style={{ width: `${d.progress}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                  <div 
-                    className="h-full rounded-full bg-purple-600 transition-all duration-300"
-                    style={{ width: `${d.progress}%` }}
-                  />
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span>Tenggat: <strong className="text-slate-700">{d.deadline}</strong></span>
+                  {d.linkFigma && d.linkFigma !== '#' ? (
+                    <a 
+                      href={d.linkFigma} 
+                      target="_blank" 
+                      rel="noreferrer" 
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold border border-purple-200 transition text-xs"
+                    >
+                      <span>Buka File</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <span className="text-slate-400 text-[11px]">Belum ada tautan</span>
+                  )}
                 </div>
               </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Tenggat: <strong className="text-slate-700">{d.deadline}</strong></span>
-                {d.linkFigma && d.linkFigma !== '#' ? (
-                  <a 
-                    href={d.linkFigma} 
-                    target="_blank" 
-                    rel="noreferrer" 
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold border border-purple-200 transition text-xs"
-                  >
-                    <span>Buka File</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                ) : (
-                  <span className="text-slate-400 text-[11px]">Belum ada tautan</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )
       )}
 
       {/* 5. Tab 3: Media Partner Ringkas */}
       {activeTab === 'mediapartner' && (
-        <div className="space-y-3.5">
-          {mediaPartnerNotes.map((mp) => (
-            <div key={mp.id} className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs space-y-3 hover:border-purple-200 transition">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                <div>
-                  <h3 className="font-bold text-sm sm:text-base text-slate-900">{mp.eventTitle}</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">{mp.location} • {mp.eventDate}</p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold self-start sm:self-auto">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Hadir Resmi</span>
-                </span>
-              </div>
-
-              <div className="text-xs text-slate-600 leading-relaxed bg-slate-50/70 p-3 rounded-xl border border-slate-200/60">
-                <p>{mp.coverageNote}</p>
-              </div>
-
-              {/* Thumbnails Galeri */}
-              {mp.mediaFiles && mp.mediaFiles.length > 0 && (
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-[11px] font-bold text-purple-900 flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-purple-600" />
-                    <span>Dokumentasi Terlampir ({mp.mediaFiles.length})</span>
-                  </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {mp.mediaFiles.map((media) => {
-                      const isVid = media.type === 'video';
-                      return (
-                        <div 
-                          key={media.id}
-                          onClick={() => setPreviewMedia({ ...media, eventTitle: mp.eventTitle })}
-                          className="group relative aspect-video bg-slate-900 rounded-xl overflow-hidden cursor-pointer border border-slate-200 hover:border-purple-400 transition flex items-center justify-center"
-                        >
-                          {isVid ? (
-                            <video src={media.url} className="w-full h-full object-cover opacity-80" preload="metadata" />
-                          ) : (
-                            <img src={media.url} alt={media.name} className="w-full h-full object-cover" />
-                          )}
-                          {isVid && (
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="w-7 h-7 rounded-full bg-purple-600/90 text-white flex items-center justify-center">
-                                <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
-                              </div>
-                            </div>
-                          )}
-                          <div className="absolute bottom-1 inset-x-1 text-white text-[9px] truncate px-1 font-medium bg-black/60 rounded">
-                            {media.name}
-                          </div>
-                        </div>
-                      );
-                    })}
+        mediaPartnerNotes.length === 0 ? (
+          <div className="bg-slate-50/70 rounded-2xl border border-slate-200/80 p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-slate-700">Belum ada catatan liputan media partner</p>
+            <p className="text-xs text-slate-400">Silakan klik tombol "Catat Media Partner" di atas untuk mendokumentasikan delegasi liputan.</p>
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {mediaPartnerNotes.map((mp) => (
+              <div key={mp.id} className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs space-y-3 hover:border-purple-200 transition">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                  <div>
+                    <h3 className="font-bold text-sm sm:text-base text-slate-900">{mp.eventTitle}</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">{mp.location} • {mp.eventDate}</p>
                   </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold self-start sm:self-auto">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Hadir Resmi</span>
+                  </span>
                 </div>
-              )}
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-400 gap-1.5 pt-2 border-t border-slate-100">
-                <span>Delegasi DPM: <strong className="text-slate-700">{mp.repsAttended}</strong></span>
-                {mp.documentationLink && mp.documentationLink !== '#' && (
-                  <a
-                    href={mp.documentationLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-bold text-purple-700 hover:text-purple-900"
-                  >
-                    <span>Folder Drive</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                <div className="text-xs text-slate-600 leading-relaxed bg-slate-50/70 p-3 rounded-xl border border-slate-200/60">
+                  <p>{mp.coverageNote}</p>
+                </div>
+
+                {/* Thumbnails Galeri */}
+                {mp.mediaFiles && mp.mediaFiles.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <span className="text-[11px] font-bold text-purple-900 flex items-center gap-1.5">
+                      <Camera className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Dokumentasi Terlampir ({mp.mediaFiles.length})</span>
+                    </span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {mp.mediaFiles.map((media) => {
+                        const isVid = media.type === 'video';
+                        return (
+                          <div 
+                            key={media.id}
+                            onClick={() => setPreviewMedia({ ...media, eventTitle: mp.eventTitle })}
+                            className="group relative aspect-video bg-slate-900 rounded-xl overflow-hidden cursor-pointer border border-slate-200 hover:border-purple-400 transition flex items-center justify-center"
+                          >
+                            {isVid ? (
+                              <video src={media.url} className="w-full h-full object-cover opacity-80" preload="metadata" />
+                            ) : (
+                              <img src={media.url} alt={media.name} className="w-full h-full object-cover" />
+                            )}
+                            {isVid && (
+                              <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="w-7 h-7 rounded-full bg-purple-600/90 text-white flex items-center justify-center">
+                                  <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                                </div>
+                              </div>
+                            )}
+                            <div className="absolute bottom-1 inset-x-1 text-white text-[9px] truncate px-1 font-medium bg-black/60 rounded">
+                              {media.name}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-400 gap-1.5 pt-2 border-t border-slate-100">
+                  <span>Delegasi DPM: <strong className="text-slate-700">{mp.repsAttended}</strong></span>
+                  {mp.documentationLink && mp.documentationLink !== '#' && (
+                    <a
+                      href={mp.documentationLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-purple-700 hover:text-purple-900"
+                    >
+                      <span>Folder Drive</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )
       )}
       </div>
 

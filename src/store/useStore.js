@@ -17,7 +17,7 @@ import {
   createDefaultLpj
 } from './storeHelpers';
 import { authService } from '../services/authService';
-import { isSupabaseConfigured } from '../lib/supabaseClient';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 export const useStore = create(
   persist(
@@ -220,6 +220,7 @@ export const useStore = create(
         const cleanNim = (nim || '').trim();
         const cleanUser = cleanEmail.includes('@') ? cleanEmail.split('@')[0] : (username || cleanNim).toLowerCase();
 
+        let supabaseAccount = null;
         if (isSupabaseConfigured) {
           const res = await authService.register({ 
             name, 
@@ -234,34 +235,31 @@ export const useStore = create(
           if (!res.success) {
             return { success: false, message: res.message };
           }
-          return {
-            success: true,
-            status: res.status,
-            data: res,
-            message: res.message,
-          };
+          supabaseAccount = res;
         }
 
-        // Fallback lokal (Cek keunikan Gmail & NIM)
-        if (cleanEmail) {
-          const emailExists = get().users.find(u => 
-            (u.email && u.email.toLowerCase() === cleanEmail) || 
-            (u.gmail && u.gmail.toLowerCase() === cleanEmail)
-          );
-          if (emailExists) {
-            return { success: false, message: 'Alamat Gmail ini sudah terdaftar pada akun lain.' };
+        // Fallback lokal & validasi keunikan
+        if (!isSupabaseConfigured) {
+          if (cleanEmail) {
+            const emailExists = get().users.find(u => 
+              (u.email && u.email.toLowerCase() === cleanEmail) || 
+              (u.gmail && u.gmail.toLowerCase() === cleanEmail)
+            );
+            if (emailExists) {
+              return { success: false, message: 'Alamat Gmail ini sudah terdaftar pada akun lain.' };
+            }
           }
-        }
 
-        if (cleanNim) {
-          const nimExists = get().users.find(u => u.nim === cleanNim);
-          if (nimExists) {
-            return { success: false, message: 'NIM ini sudah terdaftar pada akun lain. 1 NIM hanya dapat digunakan untuk 1 akun pengurus.' };
+          if (cleanNim) {
+            const nimExists = get().users.find(u => u.nim === cleanNim);
+            if (nimExists) {
+              return { success: false, message: 'NIM ini sudah terdaftar pada akun lain. 1 NIM hanya dapat digunakan untuk 1 akun pengurus.' };
+            }
           }
         }
 
         const newAccount = {
-          id: `user-${Date.now()}`,
+          id: supabaseAccount?.id || `user-${Date.now()}`,
           name: name.trim(),
           nim: cleanNim,
           email: cleanEmail,
@@ -279,30 +277,52 @@ export const useStore = create(
           title: 'Pengajuan Akun Pengurus Baru',
           message: `${name.trim()} (${cleanNim} - ${cleanEmail}) telah mengajukan permohonan akun pengurus DPM. Menunggu verifikasi pimpinan.`,
           time: 'Baru saja',
-          date: get().getFormattedDate(),
+          date: get().getFormattedDate ? get().getFormattedDate() : new Date().toLocaleDateString('id-ID'),
           type: 'account_pending',
           targetOrmawaId: 'dpm',
           isRead: false,
-          linkTab: 'dashboard'
+          linkTab: 'persetujuan'
         };
 
         set((state) => ({
-          users: [...state.users, newAccount],
-          notifications: [newNotif, ...state.notifications]
+          users: [
+            ...(state.users || []).filter(u => 
+              (cleanEmail ? (u.email?.toLowerCase() !== cleanEmail && u.gmail?.toLowerCase() !== cleanEmail) : true) &&
+              (cleanNim ? (u.nim !== cleanNim) : true)
+            ),
+            newAccount
+          ],
+          notifications: [newNotif, ...(state.notifications || [])]
         }));
 
         return { 
           success: true, 
           status: 'pending',
+          data: supabaseAccount || newAccount,
           message: 'Pengajuan pendaftaran berhasil dikirim. Akun Anda sedang menunggu verifikasi dan persetujuan Pimpinan DPM FASILKOM.' 
         };
       },
 
       // Persetujuan akun & penetapan jabatan oleh Pimpinan DPM
       approveUser: async (userId, assignedRole) => {
+        const targetUser = get().users.find(u => u.id === userId);
+        const pimpinanName = get().currentUser?.name || 'Pimpinan DPM';
+
         if (isSupabaseConfigured) {
           await authService.approveUser(userId, assignedRole);
         }
+
+        const logEntry = {
+          id: `log-${Date.now()}`,
+          title: 'Verifikasi & Aktivasi Akun Pengurus',
+          message: `${pimpinanName} menyetujui akun ${targetUser?.name || 'Anggota'} dan menetapkan formasi ke ${(assignedRole || targetUser?.role || '').replace('_', ' ')}.`,
+          date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+          time: 'Baru saja',
+          type: 'user_approved',
+          actor: pimpinanName,
+          targetOrmawaId: 'dpm'
+        };
+
         set((state) => ({
           users: state.users.map((u) => {
             if (u.id === userId) {
@@ -313,16 +333,32 @@ export const useStore = create(
               };
             }
             return u;
-          })
+          }),
+          activityLogs: [logEntry, ...(state.activityLogs || [])]
         }));
         return { success: true, message: 'Akun berhasil disetujui dan diaktifkan.' };
       },
 
       // Penolakan akun oleh Pimpinan DPM
       rejectUser: async (userId, reason = 'Tidak memenuhi kriteria') => {
+        const targetUser = get().users.find(u => u.id === userId);
+        const pimpinanName = get().currentUser?.name || 'Pimpinan DPM';
+
         if (isSupabaseConfigured) {
           await authService.rejectUser(userId, reason);
         }
+
+        const logEntry = {
+          id: `log-${Date.now()}`,
+          title: 'Penolakan Permohonan Akun Pengurus',
+          message: `${pimpinanName} menolak permohonan akun ${targetUser?.name || 'Pendaftar'}. Alasan: ${reason}.`,
+          date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+          time: 'Baru saja',
+          type: 'user_rejected',
+          actor: pimpinanName,
+          targetOrmawaId: 'dpm'
+        };
+
         set((state) => ({
           users: state.users.map((u) => {
             if (u.id === userId) {
@@ -333,9 +369,81 @@ export const useStore = create(
               };
             }
             return u;
-          })
+          }),
+          activityLogs: [logEntry, ...(state.activityLogs || [])]
         }));
         return { success: true, message: 'Permohonan akun telah ditolak.' };
+      },
+
+      // Mutasi Komisi Pengurus Aktif oleh Pimpinan DPM
+      mutateUserRole: async (userId, newRole) => {
+        const targetUser = get().users.find(u => u.id === userId);
+        const pimpinanName = get().currentUser?.name || 'Pimpinan DPM';
+
+        if (isSupabaseConfigured) {
+          await authService.approveUser(userId, newRole);
+        }
+
+        const logEntry = {
+          id: `log-${Date.now()}`,
+          title: 'Mutasi Penempatan Komisi DPM',
+          message: `${pimpinanName} memutasi jabatan ${targetUser?.name || 'Pengurus'} menjadi ${(newRole || '').replace('_', ' ')}.`,
+          date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+          time: 'Baru saja',
+          type: 'user_mutated',
+          actor: pimpinanName,
+          targetOrmawaId: 'dpm'
+        };
+
+        set((state) => ({
+          users: state.users.map((u) => {
+            if (u.id === userId) {
+              return {
+                ...u,
+                role: newRole
+              };
+            }
+            return u;
+          }),
+          activityLogs: [logEntry, ...(state.activityLogs || [])]
+        }));
+        return { success: true, message: 'Jabatan pengurus berhasil dimutasi.' };
+      },
+
+      // Nonaktifkan Akun Pengurus Aktif (Demisioner / Cuti)
+      deactivateUser: async (userId, reason = 'Demisioner akhir masa jabatan') => {
+        const targetUser = get().users.find(u => u.id === userId);
+        const pimpinanName = get().currentUser?.name || 'Pimpinan DPM';
+
+        if (isSupabaseConfigured) {
+          await authService.rejectUser(userId, reason);
+        }
+
+        const logEntry = {
+          id: `log-${Date.now()}`,
+          title: 'Penonaktifan Akun Pengurus DPM',
+          message: `${pimpinanName} menonaktifkan akun ${targetUser?.name || 'Pengurus'}. Catatan: ${reason}.`,
+          date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+          time: 'Baru saja',
+          type: 'user_deactivated',
+          actor: pimpinanName,
+          targetOrmawaId: 'dpm'
+        };
+
+        set((state) => ({
+          users: state.users.map((u) => {
+            if (u.id === userId) {
+              return {
+                ...u,
+                status: 'rejected',
+                rejectionReason: reason
+              };
+            }
+            return u;
+          }),
+          activityLogs: [logEntry, ...(state.activityLogs || [])]
+        }));
+        return { success: true, message: 'Akun pengurus telah dinonaktifkan.' };
       },
 
       // Reset password pengurus oleh Pimpinan/Sekretariat DPM
@@ -355,6 +463,90 @@ export const useStore = create(
           })
         }));
         return { success: true, message: 'Kata sandi berhasil direset oleh pimpinan.' };
+      },
+
+      // Sinkronisasi data pengguna dari Supabase profiles ke store
+      syncUsers: async () => {
+        if (!isSupabaseConfigured || !supabase) return;
+        try {
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+          if (!error && Array.isArray(data) && data.length > 0) {
+            set((state) => {
+              const userMap = new Map();
+              (state.users || []).forEach(u => userMap.set(u.id, u));
+              data.forEach(p => {
+                const existing = userMap.get(p.id) || Array.from(userMap.values()).find(u => (u.nim && u.nim === p.nim) || (u.email && u.email.toLowerCase() === p.email?.toLowerCase()));
+                const mappedUser = {
+                  id: p.id,
+                  name: p.name || existing?.name || p.username,
+                  nim: p.nim || existing?.nim,
+                  email: p.email || existing?.email,
+                  gmail: p.email || existing?.gmail,
+                  username: p.username || existing?.username,
+                  role: p.role || existing?.role || 'anggota',
+                  commission_choice: p.role || existing?.role,
+                  prodi: p.prodi || existing?.prodi || 'Fakultas Ilmu Komputer',
+                  ormawaId: p.ormawa_id || 'dpm',
+                  status: p.status || 'pending',
+                  rejectionReason: p.rejection_reason || existing?.rejectionReason,
+                  createdAt: p.created_at || existing?.createdAt,
+                  lastLogin: p.last_login || existing?.lastLogin
+                };
+                if (existing) {
+                  userMap.set(existing.id, { ...existing, ...mappedUser });
+                } else {
+                  userMap.set(p.id, mappedUser);
+                }
+              });
+              return { users: Array.from(userMap.values()) };
+            });
+          }
+        } catch (err) {
+          console.warn('[useStore] syncUsers error:', err);
+        }
+      },
+
+      // Helper Uji Coba: Buat data calon pengurus uji coba untuk testing approval di localhost
+      addMockPendingUser: (customData = {}) => {
+        const id = `test-user-${Date.now()}`;
+        const mockNum = Math.floor(1000 + Math.random() * 9000);
+        const mockAccount = {
+          id,
+          name: customData.name || `Calon Pengurus Uji Coba ${mockNum}`,
+          nim: customData.nim || `4182201${mockNum}`,
+          email: customData.email || `calon.dpm${mockNum}@gmail.com`,
+          gmail: customData.email || `calon.dpm${mockNum}@gmail.com`,
+          ormawaId: 'dpm',
+          role: customData.role || 'komisi_pengawasan',
+          commission_choice: customData.role || 'komisi_pengawasan',
+          prodi: 'Teknik Informatika',
+          username: `calon${mockNum}`,
+          password: '123',
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        };
+
+        const newNotif = {
+          id: `notif-${Date.now()}`,
+          title: 'Pengajuan Akun Pengurus Baru (Testing)',
+          message: `${mockAccount.name} (${mockAccount.nim} - ${mockAccount.email}) mendaftar sebagai calon pengurus DPM.`,
+          time: 'Baru saja',
+          date: get().getFormattedDate ? get().getFormattedDate() : new Date().toLocaleDateString('id-ID'),
+          type: 'account_pending',
+          targetOrmawaId: 'dpm',
+          isRead: false,
+          linkTab: 'persetujuan'
+        };
+
+        set((state) => ({
+          users: [mockAccount, ...(state.users || [])],
+          notifications: [newNotif, ...(state.notifications || [])]
+        }));
+        return { success: true, user: mockAccount };
       },
 
       // Helper: Format tanggal lokal
@@ -1524,18 +1716,11 @@ export const useStore = create(
       }
     }),
     {
-      name: 'auditmawa-dpm-fasilkom-storage-v1',
+      name: 'auditmawa-dpm-fasilkom-storage-v2',
       storage: createJSONStorage(() => ({
         getItem: (key) => {
           if (typeof window === 'undefined') return null;
-          const val = localStorage.getItem(key);
-          if (val) return val;
-          const legacy = localStorage.getItem('siwasma-dpm-fasilkom-storage-v3');
-          if (legacy) {
-            localStorage.setItem(key, legacy);
-            return legacy;
-          }
-          return null;
+          return localStorage.getItem(key);
         },
         setItem: (key, val) => {
           if (typeof window !== 'undefined') localStorage.setItem(key, val);
@@ -1561,7 +1746,21 @@ export const useStore = create(
         ...currentState,
         ...persistedState,
         currentUser: null,
-        users: currentState.users,
+        users: (() => {
+          const persistedUsers = (persistedState && Array.isArray(persistedState.users) && persistedState.users.length > 0)
+            ? persistedState.users
+            : currentState.users;
+
+          const userMap = new Map();
+          // Masukkan default users terlebih dahulu
+          (currentState.users || []).forEach(u => userMap.set(u.id, u));
+          // Gabungkan akun-akun yang terdaftar di localStorage
+          persistedUsers.forEach(u => {
+            const existing = userMap.get(u.id);
+            userMap.set(u.id, existing ? { ...existing, ...u } : u);
+          });
+          return Array.from(userMap.values());
+        })(),
         ormawas: currentState.ormawas.map((currentO) => {
           const persistedO = (persistedState?.ormawas || []).find((p) => p.id === currentO.id);
           return {

@@ -20,8 +20,8 @@ const KalenderContainerView = lazy(() => import('./components/pengurus/kalender/
 const StrukturView = lazy(() => import('./components/pengurus/struktur/StrukturView'));
 const KomisiKeuanganView = lazy(() => import('./components/pengurus/komisi/KomisiKeuanganView'));
 const KomisiKominfoView = lazy(() => import('./components/pengurus/komisi/KomisiKominfoView'));
-const KomisiAdvokasiView = lazy(() => import('./components/pengurus/komisi/KomisiAdvokasiView'));
 const KomisiBendaharaView = lazy(() => import('./components/pengurus/komisi/KomisiBendaharaView'));
+const PersetujuanAnggotaView = lazy(() => import('./components/pengurus/persetujuan/PersetujuanAnggotaView'));
 
 // Public domain components
 const PublicLayout = lazy(() => import('./components/pengunjung/PublicLayout'));
@@ -65,7 +65,8 @@ const SKELETON_MAP = {
   template: TemplateSkeleton,
   sp: SuratPeringatanSkeleton,
   history: HistorySkeleton,
-  struktur: GenericPageSkeleton
+  struktur: GenericPageSkeleton,
+  persetujuan: GenericPageSkeleton
 };
 
 function ViewLoadingFallback({ tab }) {
@@ -180,7 +181,6 @@ export default function App() {
       'struktur',
       'komisi/keuangan',
       'komisi/kominfo',
-      'komisi/advokasi',
       'komisi/bendahara'
     ];
     if (validTabs.includes(currentPathTab) && currentPathTab !== activeTab) {
@@ -444,8 +444,17 @@ export default function App() {
                 {/* Sub-menu Khusus Per-Komisi DPM (Workspace Tree) */}
                 <Route path="/komisi/keuangan" element={isDpm ? <KomisiKeuanganView /> : <Navigate to="/dashboard" replace />} />
                 <Route path="/komisi/kominfo" element={isDpm ? <KomisiKominfoView /> : <Navigate to="/dashboard" replace />} />
-                <Route path="/komisi/advokasi" element={isDpm ? <KomisiAdvokasiView /> : <Navigate to="/dashboard" replace />} />
                 <Route path="/komisi/bendahara" element={isDpm ? <KomisiBendaharaView /> : <Navigate to="/dashboard" replace />} />
+
+                {/* Panel Persetujuan Anggota Pengurus (Khusus Ketua & Wakil DPM) */}
+                <Route 
+                  path="/persetujuan" 
+                  element={
+                    (currentUser?.role === 'ketua' || currentUser?.role === 'wakil') 
+                      ? <PersetujuanAnggotaView /> 
+                      : <Navigate to="/dashboard" replace />
+                  } 
+                />
 
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Routes>

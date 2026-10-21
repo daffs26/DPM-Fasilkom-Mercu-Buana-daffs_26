@@ -23,7 +23,6 @@ const DPM_ROLE_OPTIONS = [
   { value: 'komisi_pengawasan', label: 'Komisi Pengawasan (Komisi I)' },
   { value: 'komisi_keuangan', label: 'Komisi Keuangan (Komisi II)' },
   { value: 'komisi_kominfo', label: 'Komisi Kominfo (Komisi III)' },
-  { value: 'komisi_advokasi', label: 'Komisi Advokasi (Komisi IV)' },
   { value: 'sekretaris', label: 'Sekretariat DPM' },
   { value: 'bendahara', label: 'Kebendaharaan DPM' },
   { value: 'anggota', label: 'Anggota DPM' }

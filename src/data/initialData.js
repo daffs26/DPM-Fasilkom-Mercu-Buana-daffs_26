@@ -195,16 +195,5 @@ export const INITIAL_USERS = [
     password: '123',
     status: 'approved',
     lastLogin: '06 Oktober 2026'
-  },
-  {
-    id: 'user-dpm-advokasi',
-    name: 'Dimas Wicaksono',
-    nim: '41822010008',
-    ormawaId: 'dpm',
-    role: 'komisi_advokasi',
-    username: 'advokasi',
-    password: '123',
-    status: 'approved',
-    lastLogin: '02 Oktober 2026'
   }
 ];

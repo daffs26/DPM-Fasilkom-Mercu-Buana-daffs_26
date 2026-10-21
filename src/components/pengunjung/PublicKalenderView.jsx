@@ -57,97 +57,6 @@ const ORMAWA_CALENDAR_COLORS = {
   }
 };
 
-// Data demonstrasi agenda kegiatan kampus jika store belum memiliki proker
-const FALLBACK_EVENTS = [
-  {
-    id: 'fb-1',
-    title: 'Startups & Technopreneurship Bootcamp Fasilkom',
-    ormawaId: 'bem',
-    startDate: '2026-10-18',
-    endDate: '2026-10-18',
-    time: '09:00 WIB',
-    location: 'Auditorium Gedung Teater Lt. 3, Kampus Meruya',
-    tag: 'Free / Kas',
-    description: 'Pelatihan intensif pengembangan ide startup teknologi, validasi pasar, dan penyusunan pitch deck mahasiswa Fakultas Ilmu Komputer.',
-    status: 'disetujui'
-  },
-  {
-    id: 'fb-2',
-    title: 'Cloud Architecture & Kubernetes Workshop',
-    ormawaId: 'himti',
-    startDate: '2026-10-24',
-    endDate: '2026-10-24',
-    time: '13:00 WIB',
-    location: 'Lab Riset Rekayasa Perangkat Lunak, Fasilkom',
-    tag: 'Kas Ormawa',
-    description: 'Hands-on deployment arsitektur microservices berbasis container menggunakan Google Kubernetes Engine dan CI/CD automation.',
-    status: 'disetujui'
-  },
-  {
-    id: 'fb-3',
-    title: 'Design System & UI/UX Masterclass with Figma',
-    ormawaId: 'himsisfo',
-    startDate: '2026-10-28',
-    endDate: '2026-10-28',
-    time: '10:00 WIB',
-    location: 'Ruang Seminar Fasilkom B-201',
-    tag: 'Free',
-    description: 'Penyusunan standar antarmuka enterprise, tokenisasi warna, varian komponen atomik, dan prototipe interaktif modern.',
-    status: 'disetujui'
-  },
-  {
-    id: 'fb-4',
-    title: 'Sidang Pleno Evaluasi Kinerja Ormawa Tengah Periode',
-    ormawaId: 'dpm',
-    startDate: '2026-11-05',
-    endDate: '2026-11-05',
-    time: '13:30 WIB',
-    location: 'Ruang Rapat Pimpinan DPM FASILKOM',
-    tag: 'DPM Resmi',
-    description: 'Agenda pengawasan triwulanan kepatuhan regulasi, pelaporan serapan pagu anggaran kas, dan evaluasi capaian target organisasi.',
-    status: 'disetujui'
-  },
-  {
-    id: 'fb-5',
-    title: 'Fasilkom Cyber Security Challenge & Capture The Flag (CTF)',
-    ormawaId: 'himti',
-    startDate: '2026-11-12',
-    endDate: '2026-11-13',
-    time: '08:30 WIB',
-    location: 'Lab Jaringan & Keamanan Sistem Komputer',
-    tag: 'Kas Ormawa',
-    description: 'Kompetisi peretasan etis, kriptografi, reverse engineering, dan forensik digital terbuka bagi seluruh mahasiswa Fasilkom.',
-    status: 'disetujui'
-  },
-  {
-    id: 'fb-6',
-    title: 'National Seminar: Artificial Intelligence in Modern Healthcare',
-    ormawaId: 'bem',
-    startDate: '2026-11-20',
-    endDate: '2026-11-20',
-    time: '09:00 WIB',
-    location: 'Auditorium Utama Universitas Mercu Buana',
-    tag: 'Free / Kas',
-    description: 'Diskusi panel pemanfaatan Large Multimodal Models untuk diagnosis medis bersama pakar industri teknologi dan akademisi.',
-    status: 'disetujui'
-  }
-];
-
-const FALLBACK_PAST_EVENTS = [
-  {
-    id: 'past-1',
-    title: 'Latihan Keterampilan Manajemen Mahasiswa (LKMM-TD)',
-    description: 'Pelatihan kepemimpinan dan manajemen organisasi bagi fungsionaris baru ormawa.',
-    date: '15 Sep 2026'
-  },
-  {
-    id: 'past-2',
-    title: 'Webinar Karier IT: Software Engineering Roadmap',
-    description: 'Bimbingan persiapan portofolio dan standar rekrutmen engineer di tech company.',
-    date: '28 Agu 2026'
-  }
-];
-
 export default function PublicKalenderView({ onOpenDetailProker, onReviewProposal, onDateChange }) {
   const { prokers, ormawas } = useStore(useShallow(state => ({
     prokers: state.prokers,
@@ -164,15 +73,12 @@ export default function PublicKalenderView({ onOpenDetailProker, onReviewProposa
   const [selectedOrmawaFilter, setSelectedOrmawaFilter] = useState('all');
   const [isDateFiltered, setIsDateFiltered] = useState(false);
 
-  // Ambil proker publik atau fallback demonstrasi
+  // Ambil proker publik resmi yang telah disetujui atau selesai
   const allEvents = useMemo(() => {
-    if (prokers && prokers.length > 0) {
-      // Untuk publik, prioritaskan proker yang disetujui atau selesai
-      const publicApproved = prokers.filter(p => p.status === 'disetujui' || p.status === 'completed');
-      if (publicApproved.length > 0) return publicApproved;
-      return prokers;
-    }
-    return FALLBACK_EVENTS;
+    if (!prokers || prokers.length === 0) return [];
+    const publicApproved = prokers.filter(p => p.status === 'disetujui' || p.status === 'completed');
+    if (publicApproved.length > 0) return publicApproved;
+    return prokers;
   }, [prokers]);
 
   useEffect(() => {
@@ -491,29 +397,35 @@ export default function PublicKalenderView({ onOpenDetailProker, onReviewProposa
                 Past Event
               </h4>
 
-              <div className="space-y-3.5">
-                {(pastEvents.length > 0 ? pastEvents.slice(0, 2) : FALLBACK_PAST_EVENTS).map((pe, pIdx) => {
-                  const eventDateStr = pe.endDate || pe.startDate || pe.date;
-                  return (
-                    <div key={pe.id || pIdx} className="group">
-                      <h5
-                        onClick={() => handleViewDetail(pe)}
-                        className="text-xs font-bold text-red-600 hover:text-red-700 hover:underline cursor-pointer leading-snug line-clamp-1 transition-colors"
-                      >
-                        {pe.title}
-                      </h5>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-relaxed">
-                        {pe.description || 'Program kerja telah selesai dilaksanakan oleh ormawa.'}
-                      </p>
-                      <span className="text-[10px] text-slate-400 font-medium mt-1 block">
-                        {typeof eventDateStr === 'string' && eventDateStr.includes('-')
-                          ? formatDateIndo(eventDateStr, { day: 'numeric', month: 'short', year: 'numeric' })
-                          : eventDateStr}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              {pastEvents.length > 0 ? (
+                <div className="space-y-3.5">
+                  {pastEvents.slice(0, 2).map((pe, pIdx) => {
+                    const eventDateStr = pe.endDate || pe.startDate || pe.date;
+                    return (
+                      <div key={pe.id || pIdx} className="group">
+                        <h5
+                          onClick={() => handleViewDetail(pe)}
+                          className="text-xs font-bold text-red-600 hover:text-red-700 hover:underline cursor-pointer leading-snug line-clamp-1 transition-colors"
+                        >
+                          {pe.title}
+                        </h5>
+                        <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-relaxed">
+                          {pe.description || 'Program kerja telah selesai dilaksanakan oleh ormawa.'}
+                        </p>
+                        <span className="text-[10px] text-slate-400 font-medium mt-1 block">
+                          {typeof eventDateStr === 'string' && eventDateStr.includes('-')
+                            ? formatDateIndo(eventDateStr, { day: 'numeric', month: 'short', year: 'numeric' })
+                            : eventDateStr}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Belum ada riwayat kegiatan terdahulu.
+                </p>
+              )}
             </div>
           </div>
 
