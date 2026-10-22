@@ -18,4 +18,4 @@ Disallow: /persetujuan
 Disallow: /login
 Disallow: /register
 
-Sitemap: https://dpm-fasilkom.vercel.app/sitemap.xml
+Sitemap: https://dpm-fasilkom-mercubuana.vercel.app/sitemap.xml

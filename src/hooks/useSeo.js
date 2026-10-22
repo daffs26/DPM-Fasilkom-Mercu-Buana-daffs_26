@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const BASE_URL = 'https://dpm-fasilkom.vercel.app';
+const BASE_URL = 'https://dpm-fasilkom-mercubuana.vercel.app';
 const DEFAULT_TITLE = 'DPM Fasilkom Universitas Mercu Buana | Portal Transparansi & Pengawasan Ormawa';
 const DEFAULT_DESCRIPTION = 'Portal Resmi Dewan Perwakilan Mahasiswa Fasilkom Universitas Mercu Buana. Akselerasi transparansi anggaran kas, audit kepatuhan berkas LPJ, dan tata kelola program kerja ormawa.';
 
