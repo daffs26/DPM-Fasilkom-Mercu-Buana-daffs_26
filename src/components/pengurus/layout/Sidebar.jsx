@@ -14,7 +14,8 @@ import {
   LogOut,
   ChevronDown,
   SlidersHorizontal,
-  RotateCcw
+  RotateCcw,
+  Globe
 } from 'lucide-react';
 import { 
   isViewerOnly, 
@@ -180,6 +181,14 @@ function SidebarFooter({ currentUser, onLogout, onReset }) {
           </p>
         </div>
       </div>
+
+      <Link
+        to="/"
+        className="w-full min-h-[40px] flex items-center justify-center gap-2 text-xs text-slate-700 hover:text-slate-900 py-2 font-bold transition bg-slate-100 hover:bg-slate-200/90 rounded-xl cursor-pointer active:scale-98 touch-manipulation"
+      >
+        <Globe className="w-3.5 h-3.5 text-slate-500" />
+        <span>Buka Portal Publik</span>
+      </Link>
 
       <button
         type="button"

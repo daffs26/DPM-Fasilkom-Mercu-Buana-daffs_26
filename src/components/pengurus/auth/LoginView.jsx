@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,8 @@ import {
   UserX,
   X,
   RotateCcw,
-  ShieldAlert
+  ShieldAlert,
+  ArrowLeft
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -328,7 +330,7 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
             </p>
           </div>
 
-          <div className="mt-5 text-center">
+          <div className="mt-5 text-center space-y-3">
             <p className="text-sm text-slate-500 font-medium">
               Belum memiliki akun pengurus?{' '}
               <button 
@@ -339,6 +341,16 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
                 Daftar sekarang
               </button>
             </p>
+
+            <div className="pt-1">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-slate-800 transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali ke Beranda Publik</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -448,57 +448,20 @@ export const authService = {
    * Persetujuan akun pengurus baru oleh Pimpinan DPM dan penetapan jabatan resmi
    */
   async approveUser(userId, assignedRole) {
-    if (!isSupabaseConfigured) return { success: true };
+    if (!isSupabaseConfigured || !userId) return { success: true };
     try {
-      const updateData = { status: 'approved' };
+      const updateData = { 
+        status: 'approved',
+        updated_at: new Date().toISOString()
+      };
       if (assignedRole) {
         let normalized = (assignedRole || '').toLowerCase().trim();
         if (normalized === 'sekre') normalized = 'sekretaris';
         updateData.role = normalized;
       }
-      const { error } = await supabase
-        .from('profiles')
-        .update(updateData)
-        .eq('id', userId);
-
-      if (error) return { success: false, message: error.message };
-      return { success: true };
-    } catch (e) {
-      return { success: false, message: e.message };
-    }
-  },
-
-  /**
-   * Penolakan akun pengurus baru oleh Pimpinan DPM
-   */
-  async rejectUser(userId, reason = 'Tidak memenuhi kriteria keanggotaan DPM') {
-    if (!isSupabaseConfigured) return { success: true };
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ status: 'rejected', rejection_reason: reason })
-        .eq('id', userId);
-
-      if (error) return { success: false, message: error.message };
-      return { success: true };
-    } catch (e) {
-      return { success: false, message: e.message };
-    }
-  },
-
-  /**
-   * Persetujuan akun dan penetapan role oleh pimpinan DPM
-   */
-  async approveUser(userId, assignedRole) {
-    if (!isSupabaseConfigured || !userId) return { success: true };
-    try {
       const { data, error } = await supabase
         .from('profiles')
-        .update({
-          status: 'approved',
-          role: assignedRole,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', userId);
 
       if (error) return { success: false, message: error.message };
@@ -509,15 +472,15 @@ export const authService = {
   },
 
   /**
-   * Penolakan akun dengan alasan resmi oleh pimpinan DPM
+   * Penolakan akun pengurus baru oleh Pimpinan DPM dengan alasan resmi
    */
-  async rejectUser(userId, reason) {
+  async rejectUser(userId, reason = 'Tidak memenuhi kriteria keanggotaan DPM') {
     if (!isSupabaseConfigured || !userId) return { success: true };
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .update({
-          status: 'rejected',
+        .update({ 
+          status: 'rejected', 
           rejection_reason: reason,
           updated_at: new Date().toISOString()
         })

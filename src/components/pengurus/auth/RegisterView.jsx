@@ -528,7 +528,7 @@ export default function RegisterView({ onSwitchToLogin }) {
           </Button>
         </form>
 
-        <div className="mt-6 text-center">
+        <div className="mt-6 text-center space-y-3">
           <p className="text-sm text-slate-500 font-medium">
             Sudah memiliki akun pengurus?{' '}
             <button
@@ -539,6 +539,17 @@ export default function RegisterView({ onSwitchToLogin }) {
               Masuk sekarang
             </button>
           </p>
+
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-slate-800 transition cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Kembali ke Beranda Publik</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
