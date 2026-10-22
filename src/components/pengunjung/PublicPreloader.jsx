@@ -13,26 +13,18 @@ const WORD_CHAR_OFFSETS = WORDS.reduce((acc, word, idx) => {
 const TOTAL_CHARS = WORDS.reduce((acc, word) => acc + word.length, 0);
 
 export default function PublicPreloader() {
-  const isAlreadyShown = typeof window !== 'undefined' && window.sessionStorage.getItem('dpm_preloader_seen') === 'true';
-  const [shouldRender, setShouldRender] = useState(!isAlreadyShown);
-  const [phase, setPhase] = useState(isAlreadyShown ? 'done' : 'loading');
+  const [shouldRender, setShouldRender] = useState(true);
+  const [phase, setPhase] = useState('loading'); // 'loading' | 'completed' | 'exit' | 'done'
   const [activeCharIndex, setActiveCharIndex] = useState(-1);
   const originalOverflowRef = useRef('');
 
   const finishImmediately = React.useCallback(() => {
-    try {
-      window.sessionStorage.setItem('dpm_preloader_seen', 'true');
-    } catch {
-      // safe fallback
-    }
     setPhase('done');
     setShouldRender(false);
     document.body.style.overflow = originalOverflowRef.current;
   }, []);
 
   useEffect(() => {
-    if (isAlreadyShown) return;
-
     originalOverflowRef.current = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -53,11 +45,6 @@ export default function PublicPreloader() {
 
         // Selesai dan unmount layar preloader
         const tDone = setTimeout(() => {
-          try {
-            window.sessionStorage.setItem('dpm_preloader_seen', 'true');
-          } catch {
-            // safe fallback
-          }
           setPhase('done');
           setShouldRender(false);
           document.body.style.overflow = originalOverflowRef.current;
