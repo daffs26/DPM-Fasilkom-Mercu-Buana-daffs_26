@@ -13,8 +13,15 @@ import {
 } from 'lucide-react';
 import { formatRupiah } from '@/utils/formatters';
 import logoDpm from '@/assets/logos/logo-dpm.png';
+import { useSeo } from '@/hooks/useSeo';
 
 export default function PublicLandingPage() {
+  useSeo({
+    title: 'Portal Transparansi & Pengawasan Ormawa | DPM Fasilkom Universitas Mercu Buana',
+    description: 'Portal resmi Dewan Perwakilan Mahasiswa Fasilkom Universitas Mercu Buana. Akselerasi transparansi anggaran kas, audit kepatuhan berkas LPJ, dan tata kelola program kerja ormawa.',
+    path: '/'
+  });
+
   const { ormawas = [], prokers = [] } = useStore(useShallow(state => ({
     ormawas: state.ormawas,
     prokers: state.prokers
@@ -111,7 +118,7 @@ export default function PublicLandingPage() {
             </h1>
 
             <p className="text-xs xs:text-sm sm:text-base lg:text-[16.5px] xl:text-[17px] text-slate-700 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
-              DPM FASILKOM UMB mengintegrasikan pengawasan kinerja, keterbukaan realisasi anggaran kemahasiswaan, dan penjaminan mutu program kerja untuk menghadirkan tata kelola ormawa yang akuntabel, inklusif, dan berdaya guna bagi mahasiswa.
+              DPM Fasilkom Universitas Mercu Buana (DPM Fasilkom UMB) mengintegrasikan pengawasan kinerja, keterbukaan realisasi anggaran kemahasiswaan, dan penjaminan mutu program kerja untuk menghadirkan tata kelola ormawa yang akuntabel, inklusif, dan berdaya guna bagi mahasiswa.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-1.5 sm:pt-2.5 w-full">
@@ -150,7 +157,7 @@ export default function PublicLandingPage() {
               >
                 <img
                   src={logoDpm}
-                  alt="DPM FASILKOM UMB Official Logo"
+                  alt="Logo Resmi DPM Fasilkom Universitas Mercu Buana"
                   className="w-36 h-36 xs:w-44 xs:h-44 sm:w-52 sm:h-52 object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.08)] select-none"
                 />
               </div>

@@ -1,4 +1,21 @@
+# Robots.txt - DPM Fasilkom Universitas Mercu Buana
 User-agent: *
 Allow: /
+Allow: /publik/
+Allow: /robots.txt
+Allow: /sitemap.xml
+Allow: /images/
+Allow: /logos/
+
+# Proteksi perayapan rute internal pengurus & autentikasi
+Disallow: /dashboard
+Disallow: /proker
+Disallow: /transparansi
+Disallow: /audit
+Disallow: /kalender
+Disallow: /komisi/
+Disallow: /persetujuan
+Disallow: /login
+Disallow: /register
 
 Sitemap: https://dpm-fasilkom.vercel.app/sitemap.xml

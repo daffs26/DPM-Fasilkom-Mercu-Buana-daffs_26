@@ -22,7 +22,7 @@ export default function PublicFooter() {
               <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white border border-slate-200/90 p-1.5 flex items-center justify-center shadow-2xs shrink-0">
                 <img 
                   src="/logos/logo-dpm.png" 
-                  alt="DPM FASILKOM UMB" 
+                  alt="Logo DPM Fasilkom Universitas Mercu Buana" 
                   className="w-full h-full object-contain" 
                 />
               </div>

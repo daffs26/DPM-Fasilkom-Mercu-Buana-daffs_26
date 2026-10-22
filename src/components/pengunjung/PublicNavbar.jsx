@@ -42,7 +42,7 @@ export default function PublicNavbar() {
             <div className="w-10 h-10 rounded-2xl bg-white border border-slate-200/90 p-1 flex items-center justify-center shadow-2xs group-hover:border-red-500 transition-colors">
               <img 
                 src="/logos/logo-dpm.png" 
-                alt="Logo DPM FASILKOM UMB" 
+                alt="Logo DPM Fasilkom Universitas Mercu Buana" 
                 className="w-full h-full object-contain" 
               />
             </div>
