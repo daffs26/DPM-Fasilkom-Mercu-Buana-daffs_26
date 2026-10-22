@@ -73,7 +73,7 @@ export default function PublicLandingPage() {
     },
     {
       num: '02',
-      badgeCls: 'bg-slate-950 text-white border-slate-900',
+      badgeCls: 'bg-red-50 text-red-600 border-red-200/60',
       hoverCls: 'hover:border-slate-300',
       title: 'Pengawasan Ormawa',
       desc: 'Melaksanakan monitoring dan evaluasi berkala yang objektif terhadap kinerja BEM, HIMTI, dan HIMSISFO.'
