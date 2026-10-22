@@ -299,6 +299,8 @@ export default function App() {
               <Route path="/publik/dashboard" element={<PublicDashboardView />} />
               <Route path="/publik/pengawasan" element={<PublicPengawasanView />} />
               <Route path="/publik/proker" element={<PublicProkerView />} />
+              <Route path="/publik/riwayat" element={<Navigate to="/publik/proker?tab=histori" replace />} />
+              <Route path="/publik/history" element={<Navigate to="/publik/proker?tab=histori" replace />} />
               <Route path="/publik/struktur" element={<PublicStrukturView />} />
               <Route path="/publik/*" element={<Navigate to="/" replace />} />
             </Routes>

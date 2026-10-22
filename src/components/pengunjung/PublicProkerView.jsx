@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import ProkerView from '@/components/pengurus/proker/ProkerView';
+import ProkerContainerView from '@/components/pengurus/proker/ProkerContainerView';
 import DetailProkerModal from '@/components/pengurus/proker/DetailProkerModal';
 import ReviewProposalModal from '@/components/pengurus/proker/ReviewProposalModal';
 import AuditLPJModal from '@/components/pengurus/audit/AuditLpjModal';
@@ -11,8 +11,8 @@ export default function PublicProkerView() {
 
   return (
     <div className="space-y-6">
-      {/* Main Proker View Component */}
-      <ProkerView 
+      {/* Main Proker Container View (Daftar & Riwayat Tab) */}
+      <ProkerContainerView 
         onOpenAddProker={undefined}
         onReviewProposal={(proker) => setSelectedProkerForReview(proker)}
         onOpenDetailProker={(proker) => setSelectedProkerForDetail(proker)}

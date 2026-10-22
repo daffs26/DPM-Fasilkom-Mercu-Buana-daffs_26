@@ -105,13 +105,13 @@ export default function ProkerContainerView({
       {/* Active Tab View */}
       {currentTab === 'histori' ? (
         <HistoryView 
-          onOpenAddProker={() => onOpenAddProker('')}
+          onOpenAddProker={onOpenAddProker ? () => onOpenAddProker('') : undefined}
           onOpenDetailProker={onOpenDetailProker}
           hideHeader={true}
         />
       ) : (
         <ProkerView 
-          onOpenAddProker={() => onOpenAddProker('')}
+          onOpenAddProker={onOpenAddProker ? () => onOpenAddProker('') : undefined}
           onReviewProposal={onReviewProposal}
           onOpenDetailProker={onOpenDetailProker}
           onAuditLPJ={onAuditLPJ}

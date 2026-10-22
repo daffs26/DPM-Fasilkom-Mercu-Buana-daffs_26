@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Card } from '@/components/ui/card';
@@ -383,11 +383,19 @@ function DashboardBudgetCard({ totalSerapan, totalPagu, serapanPercent, ormawas 
 
 function DashboardActivityFeed({ activityLogs = [], ormawas = [] }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const setActiveTab = useStore((state) => state.setActiveTab);
+  const currentUser = useStore((state) => state.currentUser);
+  const isGuest = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
+  const isPublicRoute = location.pathname.startsWith('/publik') || isGuest;
 
   const handleOpenHistory = () => {
-    setActiveTab('proker');
-    navigate('/proker?tab=histori');
+    if (isPublicRoute) {
+      navigate('/publik/proker?tab=histori');
+    } else {
+      setActiveTab('proker');
+      navigate('/proker?tab=histori');
+    }
   };
 
   const getLogMeta = (log) => {
