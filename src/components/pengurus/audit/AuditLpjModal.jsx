@@ -15,10 +15,12 @@ import {
   ShieldCheck, 
   Download,
   TrendingDown,
-  TrendingUp
+  TrendingUp,
+  Loader2
 } from 'lucide-react';
 import { formatRupiah, formatDateRange } from '@/utils/formatters';
 import { canAuditProker } from '@/utils/permissions';
+import { storageService } from '@/services/storageService';
 
 // Konfigurasi visual 5 Pilar Audit
 const PILLAR_CONFIGS = {
@@ -201,6 +203,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
   const [slaScore, setSlaScore] = useState(existingAudit?.slaScore ?? (proker?.status === 'lpj_overdue' ? 10 : 20));
   const [outputScore, setOutputScore] = useState(existingAudit?.outputScore ?? 18);
   const [catatanDPM, setCatatanDPM] = useState(existingAudit?.catatanDPM || '');
+  const [isUploadingLPJ, setIsUploadingLPJ] = useState(false);
 
   // Reset or preset all scores
   const handleSetAllScores = (val) => {
@@ -255,18 +258,50 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
   const isOverdue = today.getTime() > deadlineDateObj.getTime();
   const diffDays = Math.abs(Math.ceil((today.getTime() - deadlineDateObj.getTime()) / (1000 * 60 * 60 * 24)));
 
-  const handleUploadNewLPJ = (e) => {
+  const handleUploadNewLPJ = async (e) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const fileInfo = {
+      const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // Maksimal 8 MB untuk dokumen LPJ
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+        alert(`Ukuran berkas LPJ (${sizeMb} MB) melebihi batas maksimal 8 MB.\nSilakan kompresi berkas PDF Anda terlebih dahulu (misal melalui iLovePDF atau Smallpdf) agar hemat kuota cloud bersama.`);
+        e.target.value = '';
+        return;
+      }
+
+      setIsUploadingLPJ(true);
+      let fileInfo = {
         name: file.name,
         size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
       };
-      uploadLPJ(proker.id, fileInfo);
+
+      const uploadRes = await storageService.uploadFile(
+        file, 
+        'lpj-documents', 
+        `${proker.ormawaId || 'general'}/2025-2026`
+      );
+
+      if (uploadRes.success) {
+        fileInfo = {
+          name: uploadRes.fileName,
+          size: uploadRes.fileSize,
+          fileUrl: uploadRes.publicUrl,
+          filePath: uploadRes.filePath
+        };
+        uploadLPJ(proker.id, fileInfo);
+      } else {
+        alert(uploadRes.message || uploadRes.error || 'Gagal mengunggah berkas LPJ');
+      }
+      setIsUploadingLPJ(false);
+      e.target.value = '';
     }
   };
 
   const handleDownloadLPJ = () => {
+    if (lpj?.fileUrl) {
+      window.open(lpj.fileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (lpj?.fileName) {
       const blob = new Blob([
         `LEMBAR AUDIT LPJ RESMI DPM FASILKOM\n\n` +
@@ -434,10 +469,20 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
 
                 <div className="flex items-center gap-2 pt-0.5">
                   {!isGuest && (
-                    <label className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs rounded-xl transition cursor-pointer active:scale-95 text-center">
-                      <UploadCloud className="w-3.5 h-3.5" />
-                      <span>{lpj?.fileName ? 'Ganti LPJ' : 'Unggah LPJ'}</span>
-                      <input type="file" accept=".pdf" onChange={handleUploadNewLPJ} className="hidden" />
+                    <label className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs rounded-xl transition cursor-pointer active:scale-95 text-center ${isUploadingLPJ ? 'opacity-60 cursor-not-allowed' : ''}`}>
+                      {isUploadingLPJ ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <UploadCloud className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isUploadingLPJ ? 'Mengunggah...' : (lpj?.fileName ? 'Ganti LPJ' : 'Unggah LPJ')}</span>
+                      <input 
+                        type="file" 
+                        accept=".pdf" 
+                        disabled={isUploadingLPJ} 
+                        onChange={handleUploadNewLPJ} 
+                        className="hidden" 
+                      />
                     </label>
                   )}
                   {lpj?.fileName && (

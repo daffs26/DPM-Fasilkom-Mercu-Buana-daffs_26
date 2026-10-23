@@ -25,12 +25,18 @@ const DPM_DEMO_ACCOUNTS = [
   { username: 'kominfo', title: 'Kominfo', sub: 'Komisi III', badge: 'K3', badgeBg: 'bg-purple-800 text-white' }
 ];
 
-export default function LoginView({ onSwitchToRegister, notice, onClearNotice }) {
+export default function LoginView({ 
+  onSwitchToRegister, 
+  onSwitchToForgotPassword,
+  prefilledIdentifier = '',
+  notice, 
+  onClearNotice 
+}) {
   const { login, directLogin } = useStore(useShallow(state => ({ 
     login: state.login, 
     directLogin: state.directLogin
   })));
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(prefilledIdentifier || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -244,7 +250,17 @@ export default function LoginView({ onSwitchToRegister, notice, onClearNotice })
                 )}>
                   Kata Sandi
                 </label>
-                <span className="text-xs text-slate-400 font-mono">Demo: 123</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-400 font-mono hidden sm:inline">Demo: 123</span>
+                  <span className="text-slate-300 hidden sm:inline">•</span>
+                  <button
+                    type="button"
+                    onClick={onSwitchToForgotPassword}
+                    className="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline transition-colors cursor-pointer"
+                  >
+                    Lupa sandi?
+                  </button>
+                </div>
               </div>
               <div className="relative flex items-center">
                 <Input

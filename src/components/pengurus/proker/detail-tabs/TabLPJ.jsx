@@ -22,6 +22,22 @@ export default function DetailLpjTab({
 }) {
   const currentUser = useStore(state => state.currentUser);
   const isGuest = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
+
+  const handleOpenFile = (fileUrl, fileName) => {
+    if (fileUrl) {
+      window.open(fileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const blob = new Blob([`Berkas: ${fileName}\nDiunduh dari Portal Pengawasan DPM FASILKOM UMB`], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName?.endsWith('.pdf') || fileName?.endsWith('.docx') ? fileName : `${fileName}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
   return (
     <div className="space-y-4">
       {/* Bagian LPJ */}
@@ -68,8 +84,8 @@ export default function DetailLpjTab({
             </div>
             <button
               type="button"
-              onClick={() => alert(`Mengunduh file: ${proker.lpj.fileName}`)}
-              className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1"
+              onClick={() => handleOpenFile(proker.lpj?.fileUrl, proker.lpj.fileName)}
+              className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition active:scale-95"
             >
               <Download className="w-3 h-3" />
               <span>Unduh</span>
@@ -136,8 +152,8 @@ export default function DetailLpjTab({
             {proker.proposal?.fileName && (
               <button
                 type="button"
-                onClick={() => alert(`Mengunduh file: ${proker.proposal.fileName}`)}
-                className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1 transition"
+                onClick={() => handleOpenFile(proker.proposal?.fileUrl, proker.proposal.fileName)}
+                className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1 transition cursor-pointer active:scale-95"
               >
                 <Download className="w-3 h-3 text-slate-500" />
                 <span>Unduh</span>

@@ -197,7 +197,7 @@ export default function KomisiKeuanganView() {
     const now = new Date();
     const dateFormatted = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 
-    const activeAuthor = currentUser?.name || 'Fikri Haikal';
+    const activeAuthor = currentUser?.name || 'Komisi Keuangan';
     const activeRole = formatRoleName(currentUser?.role || 'komisi_keuangan');
 
     const item = {
@@ -715,7 +715,7 @@ export default function KomisiKeuanganView() {
                         PIC Penelaah (Akun Pengurus)
                       </span>
                       <span className="text-xs font-bold text-slate-900 truncate block">
-                        {currentUser?.name || 'Fikri Haikal'}
+                        {currentUser?.name || 'Komisi Keuangan'}
                       </span>
                     </div>
                   </div>

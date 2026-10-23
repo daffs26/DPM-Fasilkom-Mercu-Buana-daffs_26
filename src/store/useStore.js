@@ -17,6 +17,8 @@ import {
   createDefaultLpj
 } from './storeHelpers';
 import { authService } from '../services/authService';
+import { prokerService } from '../services/prokerService';
+import { budgetService } from '../services/budgetService';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 export const useStore = create(
@@ -182,14 +184,22 @@ export const useStore = create(
         return { success: true };
       },
 
-      changeUserPassword: (userId, oldPassword, newPassword) => {
+      changeUserPassword: async (userId, oldPassword, newPassword) => {
         const user = get().users.find(u => u.id === userId);
         if (!user) return { success: false, message: 'Pengguna tidak ditemukan.' };
-        if (user.password !== oldPassword) {
+        if (user.password && user.password !== oldPassword) {
           return { success: false, message: 'Password saat ini salah.' };
         }
-        if (!newPassword || newPassword.length < 3) {
-          return { success: false, message: 'Password baru minimal 3 karakter.' };
+        if (!newPassword || newPassword.length < 6) {
+          return { success: false, message: 'Password baru minimal 6 karakter.' };
+        }
+
+        if (isSupabaseConfigured) {
+          try {
+            await supabase.auth.updateUser({ password: newPassword });
+          } catch (e) {
+            console.warn('[useStore] Supabase auth password update warning:', e);
+          }
         }
 
         set((state) => {
@@ -203,17 +213,86 @@ export const useStore = create(
         return { success: true, message: 'Password berhasil diperbarui!' };
       },
 
+      // Verifikasi Identitas Pengurus untuk Lupa Password
+      verifyResetIdentity: async (nim, email) => {
+        const cleanNim = (nim || '').trim();
+        const cleanEmail = (email || '').toLowerCase().trim();
+
+        if (isSupabaseConfigured) {
+          const res = await authService.verifyResetIdentity(cleanNim, cleanEmail);
+          if (!res.fallback) {
+            return res;
+          }
+        }
+
+        // Cek lokal di store
+        const user = get().users.find(u => 
+          u.nim === cleanNim && 
+          ((u.email && u.email.toLowerCase() === cleanEmail) || (u.gmail && u.gmail.toLowerCase() === cleanEmail))
+        );
+
+        if (!user) {
+          return { success: false, message: 'Kombinasi NIM dan Alamat Gmail tidak cocok dengan data pengurus terdaftar.' };
+        }
+
+        if (user.status === 'rejected') {
+          return {
+            success: false,
+            status: 'rejected',
+            message: `Akun ini ditolak oleh Pimpinan DPM. Alasan: ${user.rejectionReason || 'Tidak memenuhi kriteria.'}`
+          };
+        }
+
+        return {
+          success: true,
+          name: user.name,
+          nim: user.nim,
+          email: user.email || user.gmail,
+          role: user.role,
+          status: user.status
+        };
+      },
+
+      // Reset Kata Sandi Baru Pengurus (Self-Service Reset Password)
+      resetPassword: async ({ nim, email, newPassword }) => {
+        const cleanNim = (nim || '').trim();
+        const cleanEmail = (email || '').toLowerCase().trim();
+
+        let apiRes = null;
+        if (isSupabaseConfigured) {
+          apiRes = await authService.resetPassword({ nim: cleanNim, email: cleanEmail, newPassword });
+          if (!apiRes.success) {
+            return apiRes;
+          }
+        }
+
+        // Sinkronisasi kata sandi di local store
+        set((state) => ({
+          users: state.users.map(u => {
+            const matchesNim = u.nim === cleanNim;
+            const matchesEmail = (u.email && u.email.toLowerCase() === cleanEmail) || 
+                                 (u.gmail && u.gmail.toLowerCase() === cleanEmail);
+            if (matchesNim || matchesEmail) {
+              return { ...u, password: newPassword };
+            }
+            return u;
+          })
+        }));
+
+        return apiRes || { success: true, message: 'Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru Anda.' };
+      },
+
       // Registrasi Pengurus DPM Resmi (Enterprise Approval Workflow via Gmail & NIM)
       register: async (...args) => {
-        let name, nim, ormawaId = 'dpm', role, email, gmail, username, password, securityToken;
+        let name, nim, ormawaId = 'dpm', role, email, gmail, username, password;
         if (typeof args[0] === 'object' && args[0] !== null) {
-          ({ name, nim, ormawaId = 'dpm', role, email, gmail, username, password, securityToken } = args[0]);
-        } else if (args.length >= 6) {
-          [name, nim, ormawaId, role, email, password, securityToken] = args;
-        } else if (args.length === 5) {
-          [name, nim, role, email, password] = args;
+          ({ name, nim, ormawaId = 'dpm', role, email, gmail, username, password } = args[0]);
+        } else if (args.length >= 5) {
+          [name, nim, ormawaId, role, email, password] = args;
+        } else if (args.length === 4) {
+          [name, nim, role, password] = args;
         } else {
-          [name, nim, role, username, password, securityToken] = args;
+          [name, nim, role, username, password] = args;
         }
 
         const cleanEmail = (email || gmail || username || '').toLowerCase().trim();
@@ -229,8 +308,7 @@ export const useStore = create(
             role, 
             email: cleanEmail, 
             username: cleanUser, 
-            password, 
-            securityToken 
+            password
           });
           if (!res.success) {
             return { success: false, message: res.message };
@@ -510,6 +588,42 @@ export const useStore = create(
         }
       },
 
+      // Sinkronisasi data Program Kerja dari Supabase proker ke store
+      syncProkers: async () => {
+        if (!isSupabaseConfigured) return;
+        try {
+          const cloudProkers = await prokerService.getProkers();
+          if (Array.isArray(cloudProkers)) {
+            set((state) => {
+              if (cloudProkers.length === 0 && state.prokers.length === 0) return state;
+              const cloudIds = new Set(cloudProkers.map(p => p.id));
+              const localUnsynced = state.prokers.filter(p => !cloudIds.has(p.id));
+              return { prokers: [...cloudProkers, ...localUnsynced] };
+            });
+          }
+        } catch (err) {
+          console.warn('[useStore] syncProkers error:', err);
+        }
+      },
+
+      // Sinkronisasi data Transaksi Kas / Anggaran dari Supabase ke store
+      syncBudgetTransactions: async () => {
+        if (!isSupabaseConfigured) return;
+        try {
+          const cloudTxs = await budgetService.getTransactions();
+          if (Array.isArray(cloudTxs)) {
+            set((state) => {
+              if (cloudTxs.length === 0 && (state.budgetTransactions || []).length === 0) return state;
+              const cloudIds = new Set(cloudTxs.map(t => t.id));
+              const localUnsynced = (state.budgetTransactions || []).filter(t => !cloudIds.has(t.id));
+              return { budgetTransactions: [...cloudTxs, ...localUnsynced] };
+            });
+          }
+        } catch (err) {
+          console.warn('[useStore] syncBudgetTransactions error:', err);
+        }
+      },
+
       // Helper Uji Coba: Buat data calon pengurus uji coba untuk testing approval di localhost
       addMockPendingUser: (customData = {}) => {
         const id = `test-user-${Date.now()}`;
@@ -560,7 +674,7 @@ export const useStore = create(
 
       // 1. TAMBAH PROKER
       addProker: (newProker) => {
-        const id = `proker-${Date.now()}`;
+        const id = newProker.id || crypto.randomUUID();
         const todayStr = new Date().toISOString().split('T')[0];
         const { isDadakan } = checkIsDadakan(newProker.startDate, todayStr, 14);
         const lpjDeadline = calculateLpjDeadline(newProker.startDate, newProker.endDate, 14);
@@ -613,6 +727,19 @@ export const useStore = create(
           activityLogs: [newLog, ...state.activityLogs]
         }));
 
+        // Asinkron simpan ke Supabase Cloud
+        if (isSupabaseConfigured) {
+          prokerService.createProker(prokerItem, get().currentUser?.username)
+            .then(res => {
+              if (res && !res.success) {
+                console.warn('[useStore] addProker cloud sync warning:', res.message);
+              }
+            })
+            .catch(err => {
+              console.warn('[useStore] addProker cloud sync error:', err);
+            });
+        }
+
         return prokerItem;
       },
 
@@ -638,6 +765,13 @@ export const useStore = create(
             activityLogs: newLog ? [newLog, ...state.activityLogs] : state.activityLogs
           };
         });
+
+        // Asinkron hapus dari Supabase Cloud
+        if (isSupabaseConfigured) {
+          prokerService.deleteProker(prokerId).catch(err => {
+            console.warn('[useStore] deleteProker cloud sync error:', err);
+          });
+        }
       },
 
       // PERMOHONAN HAPUS PROKER OLEH ORMAWA (MENUNGGU ACC DPM)
@@ -809,6 +943,7 @@ export const useStore = create(
       // 2. UPLOAD PROPOSAL UNTUK PROKER TERTENTU
       uploadProposal: (prokerId, fileInfo) => {
         const todayStr = new Date().toISOString().split('T')[0];
+        let syncedProposal = null;
         
         set((state) => {
           const proker = state.prokers.find(p => p.id === prokerId);
@@ -819,6 +954,8 @@ export const useStore = create(
           const updatedProposal = {
             fileName: fileInfo.name || 'Proposal_Kegiatan.pdf',
             fileSize: fileInfo.size || '2.4 MB',
+            fileUrl: fileInfo.fileUrl || null,
+            filePath: fileInfo.filePath || null,
             uploadDate: todayStr,
             isDadakan,
             reviewStatus: 'pending',
@@ -827,6 +964,7 @@ export const useStore = create(
             notes: proker.proposal?.notes || [],
             revisionItems: proker.proposal?.revisionItems || []
           };
+          syncedProposal = updatedProposal;
 
           const ormawaName = state.ormawas.find(o => o.id === proker.ormawaId)?.name || 'Ormawa';
           const newLog = createLogEntry({
@@ -847,11 +985,18 @@ export const useStore = create(
             activityLogs: [newLog, ...state.activityLogs]
           };
         });
+
+        if (isSupabaseConfigured && syncedProposal) {
+          prokerService.submitProposal(prokerId, syncedProposal).catch(err => {
+            console.warn('[useStore] uploadProposal cloud sync error:', err);
+          });
+        }
       },
 
       // 3. REVIEW PROPOSAL (ACC / REVISI DENGAN CATATAN DPM)
       reviewProposal: (prokerId, status, noteText) => {
         const todayStr = new Date().toISOString().split('T')[0];
+        const isApproved = status === 'approved';
         
         set((state) => {
           const proker = state.prokers.find(p => p.id === prokerId);
@@ -867,7 +1012,6 @@ export const useStore = create(
           const existingNotes = proker.proposal.notes || [];
           const updatedNotes = newNote ? [...existingNotes, newNote] : existingNotes;
 
-          const isApproved = status === 'approved';
           const newStatus = isApproved ? 'proposal_approved' : 'proposal_revisi';
 
           const updatedProposal = {
@@ -899,6 +1043,16 @@ export const useStore = create(
             activityLogs: [newLog, ...state.activityLogs]
           };
         });
+
+        if (isSupabaseConfigured) {
+          prokerService.reviewProposal(prokerId, {
+            status: isApproved ? 'proposal_approved' : 'proposal_revisi',
+            revisionNotes: noteText,
+            reviewerProfile: get().currentUser
+          }).catch(err => {
+            console.warn('[useStore] reviewProposal cloud sync error:', err);
+          });
+        }
       },
 
       // ACTION: TAMBAH BUTIR REVISI PROPOSAL
@@ -1196,6 +1350,7 @@ export const useStore = create(
       // 5. UPLOAD LPJ PROKER
       uploadLPJ: (prokerId, fileInfo) => {
         const todayStr = new Date().toISOString().split('T')[0];
+        let syncedLPJ = null;
 
         set((state) => {
           const proker = state.prokers.find(p => p.id === prokerId);
@@ -1208,6 +1363,8 @@ export const useStore = create(
           const updatedLPJ = {
             fileName: fileInfo.name || 'LPJ_Kegiatan_Final.pdf',
             fileSize: fileInfo.size || '5.2 MB',
+            fileUrl: fileInfo.fileUrl || null,
+            filePath: fileInfo.filePath || null,
             uploadDate: todayStr,
             deadlineDate: proker.lpj?.deadlineDate,
             isOverdue,
@@ -1216,6 +1373,7 @@ export const useStore = create(
             auditScore: null,
             auditDetails: null
           };
+          syncedLPJ = updatedLPJ;
 
           const ormawaName = state.ormawas.find(o => o.id === proker.ormawaId)?.name || 'Ormawa';
           const newLog = createLogEntry({
@@ -1236,11 +1394,18 @@ export const useStore = create(
             activityLogs: [newLog, ...state.activityLogs]
           };
         });
+
+        if (isSupabaseConfigured && syncedLPJ) {
+          prokerService.submitLpj(prokerId, syncedLPJ).catch(err => {
+            console.warn('[useStore] uploadLPJ cloud sync error:', err);
+          });
+        }
       },
 
       // 5.b. UPLOAD DOKUMEN LAINNYA
       uploadOtherDoc: (prokerId, fileInfo, docTitle = 'Dokumen Lainnya') => {
         const todayStr = new Date().toISOString().split('T')[0];
+        let syncedDocs = null;
 
         set((state) => {
           const proker = state.prokers.find(p => p.id === prokerId);
@@ -1250,6 +1415,8 @@ export const useStore = create(
             id: `doc-${Date.now()}`,
             fileName: fileInfo.name || 'Dokumen_Pendukung.pdf',
             fileSize: fileInfo.size || '1.8 MB',
+            fileUrl: fileInfo.fileUrl || null,
+            filePath: fileInfo.filePath || null,
             uploadDate: todayStr,
             title: docTitle || fileInfo.name || 'Dokumen Lampiran / SK',
             reviewStatus: 'verified',
@@ -1257,6 +1424,7 @@ export const useStore = create(
           };
 
           const existingDocs = proker.otherDocs || [];
+          syncedDocs = [...existingDocs, newDoc];
           const ormawaName = state.ormawas.find(o => o.id === proker.ormawaId)?.name || 'Ormawa';
           const newLog = createLogEntry({
             ormawaId: proker.ormawaId,
@@ -1270,11 +1438,17 @@ export const useStore = create(
           return {
             prokers: state.prokers.map(p => p.id === prokerId ? {
               ...p,
-              otherDocs: [...existingDocs, newDoc]
+              otherDocs: syncedDocs
             } : p),
             activityLogs: [newLog, ...state.activityLogs]
           };
         });
+
+        if (isSupabaseConfigured && syncedDocs) {
+          prokerService.updateProker(prokerId, { other_docs: syncedDocs }).catch(err => {
+            console.warn('[useStore] uploadOtherDoc cloud sync error:', err);
+          });
+        }
       },
 
       // 6. AUDIT PARAMETER KEBERHASILAN PROKER DPM
@@ -1336,6 +1510,15 @@ export const useStore = create(
             activityLogs: [newLog, ...state.activityLogs]
           };
         });
+
+        if (isSupabaseConfigured) {
+          prokerService.auditLpj(prokerId, {
+            ...auditDetails,
+            realisasiDana: Number(auditData.realisasiDana) || 0
+          }).catch(err => {
+            console.warn('[useStore] auditLPJ cloud sync error:', err);
+          });
+        }
       },
 
       // 7. TERBITKAN SURAT PERINGATAN (SP 1, SP 2, SP 3)
@@ -1349,7 +1532,7 @@ export const useStore = create(
 
         const currentUser = get().currentUser;
         const isWakil = currentUser?.role === 'wakil';
-        const signerName = currentUser?.name || (isWakil ? 'Ahmad Raihan' : 'Muhammad Daffa Aulia Syahrul');
+        const signerName = currentUser?.name || (isWakil ? 'Wakil Ketua DPM' : 'Muhammad Daffa Aulia Syahrul');
         const signerRole = isWakil 
           ? 'Wakil Ketua DPM FASILKOM Universitas Mercu Buana' 
           : 'Ketua DPM FASILKOM Universitas Mercu Buana';
@@ -1542,7 +1725,7 @@ export const useStore = create(
 
       // 11. TAMBAH TRANSAKSI ANGGARAN
       addBudgetTransaction: (newTx) => {
-        const id = `tx-${Date.now()}`;
+        const id = newTx.id || crypto.randomUUID();
         const todayStr = new Date().toISOString().split('T')[0];
         const nominal = Number(newTx.nominal) || 0;
 
@@ -1613,6 +1796,18 @@ export const useStore = create(
           };
         });
 
+        if (isSupabaseConfigured) {
+          budgetService.addTransaction(txItem, get().currentUser?.username)
+            .then(res => {
+              if (res && !res.success) {
+                console.warn('[useStore] addBudgetTransaction cloud sync warning:', res.message);
+              }
+            })
+            .catch(err => {
+              console.warn('[useStore] addBudgetTransaction cloud sync error:', err);
+            });
+        }
+
         return txItem;
       },
 
@@ -1653,6 +1848,12 @@ export const useStore = create(
             prokers: updatedProkers
           };
         });
+
+        if (isSupabaseConfigured) {
+          budgetService.deleteTransaction(transactionId).catch(err => {
+            console.warn('[useStore] deleteBudgetTransaction cloud sync error:', err);
+          });
+        }
       },
 
       // 12. NOTIFIKASI INTERAKTIF ROLE-AWARE
@@ -1716,7 +1917,7 @@ export const useStore = create(
       }
     }),
     {
-      name: 'auditmawa-dpm-fasilkom-storage-v2',
+      name: 'auditmawa-dpm-fasilkom-storage-v3',
       storage: createJSONStorage(() => ({
         getItem: (key) => {
           if (typeof window === 'undefined') return null;

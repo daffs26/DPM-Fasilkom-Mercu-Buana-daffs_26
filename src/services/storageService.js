@@ -6,8 +6,30 @@ export const storageService = {
    * @param {File} file - Berkas file dari input file
    * @param {'proposals' | 'lpj-documents' | 'receipts' | 'templates'} bucket
    * @param {string} folderPath - Subfolder tujuan (misal: 'bem/2025-2026')
-   */
   async uploadFile(file, bucket = 'proposals', folderPath = 'general') {
+    // Aturan Batas Ukuran Dokumen Resmi:
+    // Proposal & LPJ dibatasi maksimal 8 MB demi efisiensi kuota cloud bersama
+    // (Kuota besar dialokasikan khusus untuk media foto/video Komisi Kominfo & Pengawasan)
+    const isDocBucket = bucket === 'proposals' || bucket === 'lpj-documents';
+    const MAX_DOC_BYTES = 8 * 1024 * 1024; // 8 MB
+    const MAX_MEDIA_BYTES = 25 * 1024 * 1024; // 25 MB
+
+    if (isDocBucket && file.size > MAX_DOC_BYTES) {
+      const currentSizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      return {
+        success: false,
+        message: `Ukuran file berkas (${currentSizeMb} MB) melebihi batas maksimal 8 MB. Harap kompresi dokumen PDF Anda terlebih dahulu agar hemat kuota cloud bersama.`
+      };
+    }
+
+    if (!isDocBucket && file.size > MAX_MEDIA_BYTES) {
+      const currentSizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      return {
+        success: false,
+        message: `Ukuran berkas media (${currentSizeMb} MB) melebihi batas maksimal 25 MB.`
+      };
+    }
+
     if (!isSupabaseConfigured) {
       // Mock upload for local development without credentials
       const fakeUrl = URL.createObjectURL(file);
@@ -32,7 +54,7 @@ export const storageService = {
         .from(bucket)
         .upload(filePath, file, {
           cacheControl: '3600',
-          upsert: false,
+          upsert: true,
         });
 
       if (error) {
@@ -45,12 +67,16 @@ export const storageService = {
         .from(bucket)
         .getPublicUrl(data.path);
 
+      const sizeStr = file.size > 1024 * 1024 
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.round(file.size / 1024)} KB`;
+
       return {
         success: true,
         publicUrl: publicUrlData.publicUrl,
         filePath: data.path,
         fileName: file.name,
-        fileSize: `${(file.size / 1024).toFixed(1)} KB`,
+        fileSize: sizeStr,
       };
     } catch (err) {
       console.error('[storageService] Unexpected error:', err);

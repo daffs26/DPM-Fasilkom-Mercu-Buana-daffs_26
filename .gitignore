@@ -26,6 +26,7 @@ KREDENSIAL_KEAMANAN.md
 .cursor/
 .codegraph/
 scratch/
+tasks/
 *.prompt
 *.agent
 

@@ -167,8 +167,8 @@ CREATE OR REPLACE FUNCTION public.register_member(
   p_role TEXT DEFAULT 'anggota',
   p_username TEXT DEFAULT NULL,
   p_password TEXT DEFAULT NULL,
-  p_security_token TEXT DEFAULT '',
-  p_email TEXT DEFAULT NULL
+  p_email TEXT DEFAULT NULL,
+  p_security_token TEXT DEFAULT ''
 )
 RETURNS JSONB
 LANGUAGE plpgsql

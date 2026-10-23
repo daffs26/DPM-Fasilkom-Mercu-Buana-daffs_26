@@ -8,9 +8,11 @@ import Header from './components/pengurus/layout/Header';
 import DashboardView from './components/pengurus/dashboard/DashboardView';
 import LoginView from './components/pengurus/auth/LoginView';
 import RegisterView from './components/pengurus/auth/RegisterView';
+import ForgotPasswordView from './components/pengurus/auth/ForgotPasswordView';
 import { Analytics } from '@vercel/analytics/react';
 import { notificationService } from './services/notificationService';
 import { canPrintSP, useIsMobile, getMobileDirectPathForRole } from './utils/permissions';
+import { supabase, isSupabaseConfigured } from './lib/supabaseClient';
 
 // Consolidated primary domain containers loaded on-demand
 const ProkerContainerView = lazy(() => import('./components/pengurus/proker/ProkerContainerView'));
@@ -148,16 +150,20 @@ export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { activeTab, currentUser, logout } = useStore(useShallow(state => ({ 
+  const { activeTab, currentUser, logout, syncProkers, syncBudgetTransactions, syncUsers } = useStore(useShallow(state => ({ 
     activeTab: state.activeTab, 
     currentUser: state.currentUser,
-    logout: state.logout 
+    logout: state.logout,
+    syncProkers: state.syncProkers,
+    syncBudgetTransactions: state.syncBudgetTransactions,
+    syncUsers: state.syncUsers
   })));
   const isGuest = currentUser?.role === 'guest';
   const isDpm = currentUser?.ormawaId === 'dpm' && !isGuest;
   const isMobile = useIsMobile();
   const directPath = (isMobile && isDpm) ? getMobileDirectPathForRole(currentUser?.role) : null;
   const [idleNotice, setIdleNotice] = useState('');
+  const [prefilledLoginEmail, setPrefilledLoginEmail] = useState('');
   const lastActivityRef = useRef(0);
 
   // Sinkronkan URL path saat ini ke activeTab di Zustand store agar backward-compatible
@@ -256,6 +262,46 @@ export default function App() {
     };
   }, [currentUser, isGuest]);
 
+  // Initial Cloud Data Sync & Supabase Realtime Channel
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
+    // 1. Initial Sync saat aplikasi dimuat
+    syncUsers?.();
+    syncProkers?.();
+    syncBudgetTransactions?.();
+
+    // 2. Realtime listener untuk perubahan data di Supabase Cloud (multi-device sync)
+    const channel = supabase
+      .channel('schema-db-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'proker' },
+        () => {
+          syncProkers?.();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'budget_transactions' },
+        () => {
+          syncBudgetTransactions?.();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles' },
+        () => {
+          syncUsers?.();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [syncUsers, syncProkers, syncBudgetTransactions]);
+
   // Modal States
   const [isAddProkerOpen, setIsAddProkerOpen] = useState(false);
   const [initialProkerDate, setInitialProkerDate] = useState('');
@@ -287,7 +333,7 @@ export default function App() {
 
   // 1. Tampilan Khusus Pengunjung Publik (Tanpa Login)
   const isPublicRoute = location.pathname === '/' || location.pathname.startsWith('/publik');
-  const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
+  const isAuthRoute = location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/forgot-password';
 
   if (isPublicRoute) {
     return (
@@ -311,7 +357,7 @@ export default function App() {
     );
   }
 
-  // 2. Tampilan Khusus Autentikasi Pengurus (Login / Register)
+  // 2. Tampilan Khusus Autentikasi Pengurus (Login / Register / Forgot Password)
   if (isAuthRoute) {
     if (currentUser && currentUser.role !== 'guest' && currentUser.role !== 'civitas') {
       return <Navigate to={directPath || '/dashboard'} replace />;
@@ -324,10 +370,23 @@ export default function App() {
             element={<RegisterView onSwitchToLogin={() => navigate('/login')} />} 
           />
           <Route 
+            path="/forgot-password" 
+            element={
+              <ForgotPasswordView 
+                onSwitchToLogin={() => navigate('/login')} 
+                onPasswordResetSuccess={(email) => {
+                  setPrefilledLoginEmail(email);
+                }}
+              />
+            } 
+          />
+          <Route 
             path="/login" 
             element={
               <LoginView 
                 onSwitchToRegister={() => navigate('/register')} 
+                onSwitchToForgotPassword={() => navigate('/forgot-password')}
+                prefilledIdentifier={prefilledLoginEmail}
                 notice={idleNotice}
                 onClearNotice={() => setIdleNotice('')}
               />

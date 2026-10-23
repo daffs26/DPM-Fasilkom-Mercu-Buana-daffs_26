@@ -217,9 +217,9 @@ export const authService = {
   },
 
   /**
-   * Pendaftaran akun baru pengurus DPM FASILKOM
+   * Pendaftaran akun baru pengurus DPM FASILKOM (Approval Workflow)
    */
-  async register({ name, nim, ormawaId = 'dpm', role, email, gmail, username, password, securityToken }) {
+  async register({ name, nim, ormawaId = 'dpm', role, email, gmail, username, password }) {
     if (!isSupabaseConfigured) {
       return { success: false, fallback: true, message: 'Supabase belum terkonfigurasi' };
     }
@@ -229,7 +229,7 @@ export const authService = {
     let normalizedRole = (role || '').toLowerCase().trim();
     if (normalizedRole === 'sekre') normalizedRole = 'sekretaris';
 
-    // 1. Registrasi via RPC register_member (Bypass Email Rate Limit & Proteksi Token DPM)
+    // 1. Registrasi via RPC register_member (Bypass Email Rate Limit & Approval Workflow)
     try {
       let rpcRes = null;
       let rpcErr = null;
@@ -241,8 +241,8 @@ export const authService = {
         p_role: normalizedRole,
         p_username: cleanUsername,
         p_password: password,
-        p_security_token: (securityToken || '').trim(),
         p_email: cleanEmail,
+        p_security_token: import.meta.env.VITE_DPM_SECURITY_TOKEN || 'DPM-FASILKOM-2026',
       });
 
       rpcRes = res.data;
@@ -251,6 +251,21 @@ export const authService = {
       if (!rpcErr && rpcRes) {
         if (!rpcRes.success) {
           return { success: false, message: rpcRes.message };
+        }
+
+        const createdUserId = rpcRes.user_id || rpcRes.id;
+        if (createdUserId) {
+          try {
+            await supabase
+              .from('profiles')
+              .update({
+                email: cleanEmail,
+                status: 'pending'
+              })
+              .eq('id', createdUserId);
+          } catch (syncErr) {
+            console.warn('[authService] Sync pending profile warning:', syncErr);
+          }
         }
 
         return {
@@ -490,6 +505,128 @@ export const authService = {
       return { success: true, data };
     } catch (e) {
       return { success: false, message: e.message };
+    }
+  },
+
+  /**
+   * Verifikasi identitas pengurus untuk Lupa Password (berdasarkan NIM & Alamat Gmail)
+   */
+  async verifyResetIdentity(nim, email) {
+    const cleanNim = (nim || '').trim();
+    const cleanEmail = (email || '').toLowerCase().trim();
+
+    if (!cleanNim || !cleanEmail) {
+      return { success: false, message: 'NIM dan Alamat Gmail wajib diisi.' };
+    }
+
+    if (!isSupabaseConfigured) {
+      return { success: true, fallback: true };
+    }
+
+    try {
+      // 1. Coba panggil RPC verify_reset_identity
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('verify_reset_identity', {
+        p_nim: cleanNim,
+        p_email: cleanEmail
+      });
+
+      if (!rpcErr && rpcData) {
+        return rpcData;
+      }
+    } catch (e) {
+      console.warn('[authService] RPC verify_reset_identity error, fallback ke query:', e);
+    }
+
+    // 2. Fallback query langsung ke profiles
+    try {
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('id, name, nim, email, role, status, rejection_reason')
+        .eq('nim', cleanNim)
+        .maybeSingle();
+
+      if (error || !profile) {
+        return { success: false, message: 'Kombinasi NIM dan Alamat Gmail tidak cocok dengan data pengurus terdaftar.' };
+      }
+
+      if (profile.email && profile.email.toLowerCase() !== cleanEmail) {
+        return { success: false, message: 'Alamat Gmail tidak cocok dengan data pemilik NIM ini.' };
+      }
+
+      if (profile.status === 'rejected') {
+        return {
+          success: false,
+          status: 'rejected',
+          message: `Akun ini ditolak oleh Pimpinan DPM. Alasan: ${profile.rejection_reason || 'Tidak memenuhi kriteria.'}`
+        };
+      }
+
+      return {
+        success: true,
+        name: profile.name,
+        nim: profile.nim,
+        email: profile.email,
+        role: profile.role,
+        status: profile.status
+      };
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal memverifikasi identitas pengurus.' };
+    }
+  },
+
+  /**
+   * Reset Kata Sandi Baru secara Mandiri (Self-Service Reset Password)
+   */
+  async resetPassword({ nim, email, newPassword }) {
+    const cleanNim = (nim || '').trim();
+    const cleanEmail = (email || '').toLowerCase().trim();
+
+    if (!cleanNim || !cleanEmail || !newPassword) {
+      return { success: false, message: 'Semua data verifikasi dan kata sandi baru wajib diisi.' };
+    }
+
+    if (newPassword.length < 6) {
+      return { success: false, message: 'Kata sandi baru minimal harus 6 karakter.' };
+    }
+
+    if (!isSupabaseConfigured) {
+      return { success: true, message: 'Kata sandi berhasil diperbarui (Mode Offline).' };
+    }
+
+    // 1. Prioritas: RPC reset_member_password
+    try {
+      const { data: rpcRes, error: rpcErr } = await supabase.rpc('reset_member_password', {
+        p_nim: cleanNim,
+        p_email: cleanEmail,
+        p_new_password: newPassword
+      });
+
+      if (!rpcErr && rpcRes) {
+        return rpcRes;
+      }
+      if (rpcErr) {
+        console.warn('[authService] RPC reset_member_password warning:', rpcErr);
+      }
+    } catch (e) {
+      console.warn('[authService] RPC reset_member_password exception:', e);
+    }
+
+    // 2. Fallback: kirim email reset password Supabase jika RPC belum terpasang
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: `${window.location.origin}/login`
+      });
+
+      if (resetErr) {
+        return { success: false, message: 'Gagal memperbarui sandi: ' + resetErr.message };
+      }
+
+      return {
+        success: true,
+        message: 'Tautan pemulihan kata sandi telah dikirimkan ke alamat Gmail Anda.'
+      };
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal memproses reset kata sandi.' };
     }
   },
 

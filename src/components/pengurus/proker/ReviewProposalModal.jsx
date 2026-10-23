@@ -62,6 +62,29 @@ export default function ReviewProposalModal({ isOpen, onClose, proker }) {
   const handleDownload = () => {
     setIsDownloaded(true);
     setTimeout(() => setIsDownloaded(false), 2500);
+
+    if (proker?.proposal?.fileUrl) {
+      window.open(proker.proposal.fileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const fileName = proker?.proposal?.fileName || `${proker?.title || 'Proposal'}_Kegiatan.pdf`;
+    const blob = new Blob([
+      `BERKAS PROPOSAL RESMI DPM FASILKOM\n\n` +
+      `Program Kerja: ${proker?.title || '-'}\n` +
+      `Ormawa: ${(proker?.ormawaId || 'Ormawa').toUpperCase()}\n` +
+      `Pelaksanaan: ${proker?.startDate || '-'}\n` +
+      `RAB: Rp ${(proker?.rab || 0).toLocaleString('id-ID')}\n` +
+      `Status: ${proker?.status || 'draft'}\n`
+    ], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   const handleAction = (status) => {

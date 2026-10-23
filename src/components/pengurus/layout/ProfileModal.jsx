@@ -55,7 +55,7 @@ export default function ProfileModal({ isOpen, onClose }) {
     setTimeout(() => setProfileSuccess(''), 3000);
   };
 
-  const handleChangePassword = (e) => {
+  const handleChangePassword = async (e) => {
     e.preventDefault();
     setPasswordError('');
     setPasswordSuccess('');
@@ -66,10 +66,8 @@ export default function ProfileModal({ isOpen, onClose }) {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      const res = changeUserPassword(currentUser.id, oldPassword, newPassword);
-      setLoading(false);
-
+    try {
+      const res = await changeUserPassword(currentUser.id, oldPassword, newPassword);
       if (res.success) {
         setPasswordSuccess(res.message);
         setOldPassword('');
@@ -78,7 +76,11 @@ export default function ProfileModal({ isOpen, onClose }) {
       } else {
         setPasswordError(res.message);
       }
-    }, 400);
+    } catch {
+      setPasswordError('Terjadi kesalahan saat memperbarui kata sandi.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

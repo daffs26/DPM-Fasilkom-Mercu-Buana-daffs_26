@@ -1,5 +1,103 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 
+/**
+ * Mapper: Mengubah format PostgreSQL (snake_case) dari Supabase ke model camelCase frontend
+ */
+export function mapSupabaseToProker(row) {
+  if (!row) return null;
+  const proposal = row.proposal_data || {};
+  const lpj = row.lpj_data || {};
+  const inspection = row.inspection_data || null;
+  const otherDocs = Array.isArray(row.other_docs) ? row.other_docs : [];
+
+  return {
+    id: row.id,
+    ormawaId: row.ormawa_id,
+    periodId: row.period_id || '2025/2026',
+    createdBy: row.created_by || 'Sistem',
+    creatorRole: row.creator_role || 'ketua',
+    creatorOrmawaId: row.ormawa_id,
+    title: row.title,
+    divisi: row.divisi || 'Umum',
+    pic: row.pic || '-',
+    picContact: row.pic_contact || '-',
+    startDate: row.start_date,
+    endDate: row.end_date || row.start_date,
+    location: row.location || 'Kampus Meruya UMB',
+    targetAudience: row.target_audience || 'Mahasiswa Fasilkom',
+    targetPeserta: Number(row.target_peserta) || 0,
+    realisasiPeserta: Number(lpj.realisasiPeserta) || 0,
+    rab: Number(row.rab) || 0,
+    realisasiDana: Number(lpj.realisasiDana) || 0,
+    description: row.description || '',
+    tujuan: proposal.tujuan || null,
+    kepanitiaan: proposal.kepanitiaan || null,
+    rundown: proposal.rundown || null,
+    rabBreakdown: proposal.rabBreakdown || null,
+    status: row.status || 'draft',
+    proposal: {
+      fileName: proposal.fileName || null,
+      fileSize: proposal.fileSize || null,
+      fileUrl: proposal.fileUrl || null,
+      filePath: proposal.filePath || null,
+      uploadDate: proposal.uploadDate || null,
+      reviewStatus: proposal.reviewStatus || 'pending',
+      isDadakan: Boolean(proposal.isDadakan),
+      revisionItems: Array.isArray(proposal.revisionItems) ? proposal.revisionItems : [],
+      notes: Array.isArray(proposal.notes) ? proposal.notes : [],
+      approvedBy: proposal.approvedBy || null
+    },
+    inspection: inspection && Object.keys(inspection).length > 0 ? inspection : null,
+    lpj: {
+      fileName: lpj.fileName || null,
+      fileSize: lpj.fileSize || null,
+      fileUrl: lpj.fileUrl || null,
+      filePath: lpj.filePath || null,
+      uploadDate: lpj.uploadDate || null,
+      deadlineDate: lpj.deadlineDate || null,
+      auditScore: lpj.auditScore || null,
+      reviewStatus: lpj.reviewStatus || null,
+      notes: Array.isArray(lpj.notes) ? lpj.notes : [],
+      realisasiDana: Number(lpj.realisasiDana) || 0,
+      realisasiPeserta: Number(lpj.realisasiPeserta) || 0
+    },
+    otherDocs
+  };
+}
+
+/**
+ * Mapper: Mengubah format frontend (camelCase) ke format kolom Supabase (snake_case)
+ */
+export function mapProkerToSupabase(proker, createdBy) {
+  if (!proker) return null;
+  return {
+    id: proker.id,
+    ormawa_id: proker.ormawaId,
+    period_id: proker.periodId || '2025/2026',
+    created_by: createdBy || proker.createdBy || 'Sistem',
+    title: proker.title,
+    divisi: proker.divisi || 'Umum',
+    pic: proker.pic || '-',
+    pic_contact: proker.picContact || '-',
+    start_date: proker.startDate,
+    end_date: proker.endDate || proker.startDate,
+    location: proker.location || 'Kampus Meruya UMB',
+    target_audience: proker.targetAudience || 'Mahasiswa Fasilkom',
+    target_peserta: Number(proker.targetPeserta) || 0,
+    rab: Number(proker.rab) || 0,
+    description: proker.description || '',
+    status: proker.status || 'draft',
+    proposal_data: proker.proposal || {},
+    inspection_data: proker.inspection || {},
+    lpj_data: {
+      ...(proker.lpj || {}),
+      realisasiDana: proker.realisasiDana ?? proker.lpj?.realisasiDana ?? 0,
+      realisasiPeserta: proker.realisasiPeserta ?? proker.lpj?.realisasiPeserta ?? 0
+    },
+    other_docs: Array.isArray(proker.otherDocs) ? proker.otherDocs : []
+  };
+}
+
 export const prokerService = {
   /**
    * Mengambil daftar proker berdasarkan periode dan filter ormawa
@@ -25,7 +123,7 @@ export const prokerService = {
       console.error('[prokerService] Gagal memuat proker:', error);
       throw error;
     }
-    return data || [];
+    return (data || []).map(mapSupabaseToProker);
   },
 
   /**
@@ -44,36 +142,16 @@ export const prokerService = {
       console.error('[prokerService] Gagal memuat detail proker:', error);
       return null;
     }
-    return data;
+    return mapSupabaseToProker(data);
   },
 
   /**
-   * Menambahkan proker baru (status awal: draft)
+   * Menambahkan proker baru ke Supabase
    */
   async createProker(prokerData, createdBy) {
     if (!isSupabaseConfigured) return { success: false, fallback: true };
 
-    const payload = {
-      ormawa_id: prokerData.ormawaId || prokerData.ormawa_id,
-      period_id: prokerData.periodId || prokerData.period_id || '2025/2026',
-      created_by: createdBy,
-      title: prokerData.title,
-      divisi: prokerData.divisi,
-      pic: prokerData.pic,
-      pic_contact: prokerData.picContact || prokerData.pic_contact,
-      start_date: prokerData.startDate || prokerData.start_date,
-      end_date: prokerData.endDate || prokerData.end_date,
-      location: prokerData.location,
-      target_audience: prokerData.targetAudience || prokerData.target_audience,
-      target_peserta: Number(prokerData.targetPeserta || prokerData.target_peserta || 0),
-      rab: Number(prokerData.rab || 0),
-      description: prokerData.description,
-      status: 'draft',
-      proposal_data: prokerData.proposalData || {},
-      inspection_data: prokerData.inspectionData || {},
-      lpj_data: prokerData.lpjData || {},
-      other_docs: prokerData.otherDocs || [],
-    };
+    const payload = mapProkerToSupabase(prokerData, createdBy);
 
     const { data, error } = await supabase
       .from('proker')
@@ -82,15 +160,15 @@ export const prokerService = {
       .single();
 
     if (error) {
-      console.error('[prokerService] Gagal membuat proker:', error);
+      console.error('[prokerService] Gagal membuat proker di Supabase:', error);
       return { success: false, message: error.message };
     }
 
-    return { success: true, proker: data };
+    return { success: true, proker: mapSupabaseToProker(data) };
   },
 
   /**
-   * Memperbarui informasi proker umum
+   * Memperbarui informasi proker
    */
   async updateProker(id, updates) {
     if (!isSupabaseConfigured) return { success: false, fallback: true };
@@ -107,7 +185,7 @@ export const prokerService = {
       return { success: false, message: error.message };
     }
 
-    return { success: true, proker: data };
+    return { success: true, proker: mapSupabaseToProker(data) };
   },
 
   /**
@@ -126,10 +204,11 @@ export const prokerService = {
   async reviewProposal(id, { status, revisionNotes, reviewerProfile }) {
     const existing = await this.getProkerById(id);
     const updatedProposalData = {
-      ...(existing?.proposal_data || {}),
+      ...(existing?.proposal || {}),
       reviewedAt: new Date().toISOString(),
       reviewedBy: reviewerProfile?.name || 'Auditor DPM',
       revisionNotes: revisionNotes || '',
+      reviewStatus: status === 'proposal_approved' ? 'approved' : 'revisi'
     };
 
     return this.updateProker(id, {
@@ -169,15 +248,15 @@ export const prokerService = {
   async auditLpj(id, auditPayload) {
     const existing = await this.getProkerById(id);
     const updatedLpjData = {
-      ...(existing?.lpj_data || {}),
+      ...(existing?.lpj || {}),
       ...auditPayload,
+      realisasiDana: auditPayload.realisasiDana ?? existing?.realisasiDana ?? 0,
+      realisasiPeserta: auditPayload.realisasiPeserta ?? existing?.realisasiPeserta ?? 0,
       auditedAt: new Date().toISOString(),
     };
 
     return this.updateProker(id, {
       status: 'completed',
-      realisasi_dana: auditPayload.realisasiDana || existing?.realisasi_dana || 0,
-      realisasi_peserta: auditPayload.realisasiPeserta || existing?.realisasi_peserta || 0,
       lpj_data: updatedLpjData,
     });
   },
@@ -211,6 +290,7 @@ export const prokerService = {
 
     const { error } = await supabase.from('proker').delete().eq('id', id);
     if (error) {
+      console.error('[prokerService] Gagal menghapus proker:', error);
       return { success: false, message: error.message };
     }
     return { success: true };

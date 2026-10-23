@@ -100,7 +100,7 @@ function FileInspectorBody({ file, isGuest, onDownload, onAction, isMobile = fal
       <div className={`pt-3 border-t border-slate-200 ${isMobile ? 'grid grid-cols-1 sm:grid-cols-2 gap-2' : 'space-y-2'}`}>
         <button
           type="button"
-          onClick={() => onDownload(file.fileName)}
+          onClick={() => onDownload(file)}
           className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl font-bold text-xs text-slate-800 transition shadow-xs cursor-pointer min-h-[38px]"
         >
           <Download className="w-3.5 h-3.5" />
@@ -141,12 +141,20 @@ export default function BerkasView({ onReviewProposal, onAuditLPJ }) {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isTemplateBannerOpen, setIsTemplateBannerOpen] = useState(true);
 
-  const handleDownloadFile = (fileName) => {
+  const handleDownloadFile = (file) => {
+    const fileUrl = typeof file === 'object' ? file.fileUrl : null;
+    const fileName = typeof file === 'object' ? file.fileName : file;
+
+    if (fileUrl) {
+      window.open(fileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     const blob = new Blob([`Berkas: ${fileName}\nDiunduh dari Portal Pengawasan DPM FASILKOM UMB`], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = fileName.endsWith('.pdf') || fileName.endsWith('.docx') ? fileName : `${fileName}.pdf`;
+    a.download = fileName?.endsWith('.pdf') || fileName?.endsWith('.docx') ? fileName : `${fileName}.pdf`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -179,6 +187,8 @@ export default function BerkasView({ onReviewProposal, onAuditLPJ }) {
         ormawaLogo: ormawa?.logo,
         fileName: p.proposal.fileName,
         fileSize: p.proposal.fileSize,
+        fileUrl: p.proposal.fileUrl,
+        filePath: p.proposal.filePath,
         category: 'proposal',
         uploadDate: p.proposal.uploadDate,
         status: p.proposal.reviewStatus,
@@ -200,6 +210,8 @@ export default function BerkasView({ onReviewProposal, onAuditLPJ }) {
         ormawaLogo: ormawa?.logo,
         fileName: p.lpj.fileName,
         fileSize: p.lpj.fileSize,
+        fileUrl: p.lpj.fileUrl,
+        filePath: p.lpj.filePath,
         category: 'lpj',
         uploadDate: p.lpj.uploadDate,
         status: p.lpj.reviewStatus,
@@ -221,6 +233,8 @@ export default function BerkasView({ onReviewProposal, onAuditLPJ }) {
           ormawaLogo: ormawa?.logo,
           fileName: d.fileName,
           fileSize: d.fileSize || '2.0 MB',
+          fileUrl: d.fileUrl,
+          filePath: d.filePath,
           category: 'other',
           uploadDate: d.uploadDate || p.startDate,
           status: d.reviewStatus || 'verified',

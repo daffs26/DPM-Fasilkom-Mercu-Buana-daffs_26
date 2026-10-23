@@ -13,6 +13,7 @@ import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
 import { 
   UploadCloud, 
   AlertTriangle, 
+  AlertCircle,
   Users, 
   CheckCircle2, 
   Plus, 
@@ -54,6 +55,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
   const [targetPeserta, setTargetPeserta] = useState(100);
   const [rab, setRab] = useState('');
   const [description, setDescription] = useState('');
+  const [fileError, setFileError] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [tujuanText, setTujuanText] = useState('');
 
@@ -64,6 +66,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       setEndDate('');
       setCurrentStep(1);
       setErrorMessage('');
+      setFileError('');
     }
   }, [isOpen, initialDate]);
 
@@ -96,6 +99,13 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      if (file.size > 8 * 1024 * 1024) {
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        setFileError(`Ukuran proposal (${mb} MB) melebihi batas maksimal 8 MB. Harap kompres dokumen PDF Anda terlebih dahulu.`);
+        setSelectedFile(null);
+        return;
+      }
+      setFileError('');
       setSelectedFile({
         name: file.name,
         size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
@@ -159,6 +169,11 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
     }
 
     // Validasi final sebelum simpan
+    if (fileError) {
+      setErrorMessage('Berkas proposal melebihi batas 8 MB. Silakan pilih berkas yang sudah dikompresi.');
+      return;
+    }
+
     if (!title.trim() || !startDate || !pic.trim()) {
       setErrorMessage('Mohon lengkapi Nama Proker, Tanggal Pelaksanaan, dan Nama PIC di Langkah 1!');
       setCurrentStep(1);
@@ -521,10 +536,17 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
                     ) : (
                       <div className="flex items-center justify-center gap-2 text-slate-500">
                         <UploadCloud className="w-4 h-4 text-slate-400 shrink-0" />
-                        <span className="text-xs">Unggah proposal kegiatan (PDF atau DOCX, maks. 25MB)</span>
+                        <span className="text-xs">Unggah proposal kegiatan (PDF atau DOCX, <strong className="text-slate-700">maks. 8 MB</strong>)</span>
                       </div>
                     )}
                   </div>
+
+                  {fileError && (
+                    <div className="mt-2 p-2.5 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-rose-800 text-xs animate-in fade-in">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <span className="font-medium">{fileError}</span>
+                    </div>
+                  )}
 
                   {isDadakanWarning && (
                     <div className="mt-2 p-2 bg-amber-50/70 border border-amber-200/70 rounded-xl flex items-center gap-2 text-amber-800 text-xs">

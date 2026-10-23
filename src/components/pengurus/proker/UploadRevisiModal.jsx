@@ -36,7 +36,15 @@ export default function SubmitRevisionModal({ isOpen, onClose, proker, docType =
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+      const selected = e.target.files[0];
+      if (selected.size > 8 * 1024 * 1024) {
+        const mb = (selected.size / (1024 * 1024)).toFixed(1);
+        setError(`Ukuran berkas (${mb} MB) melebihi batas maksimal 8 MB. Harap kompres dokumen PDF Anda terlebih dahulu.`);
+        setFile(null);
+        return;
+      }
+      setError('');
+      setFile(selected);
     }
   };
 
@@ -175,7 +183,7 @@ export default function SubmitRevisionModal({ isOpen, onClose, proker, docType =
                   {file ? file.name : 'Pilih berkas revisi baru atau seret ke sini'}
                 </p>
                 <p className="text-[10px] text-slate-400 mt-0.5">
-                  {file ? `${(file.size / (1024 * 1024)).toFixed(2)} MB • Berkas siap diunggah` : 'Format didukung: PDF, DOCX (Maksimal 10MB)'}
+                  {file ? `${(file.size / (1024 * 1024)).toFixed(2)} MB • Berkas siap diunggah` : 'Format didukung: PDF, DOCX (Maksimal 8 MB)'}
                 </p>
               </div>
             </div>

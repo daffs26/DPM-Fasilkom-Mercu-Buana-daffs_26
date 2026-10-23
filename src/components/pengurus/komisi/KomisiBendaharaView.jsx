@@ -331,7 +331,7 @@ export default function KomisiBendaharaView() {
       receiptPhoto: formTx.receiptPhoto || null,
       receiptPhotoName: formTx.receiptPhotoName || '',
       description: formTx.description.trim(),
-      recordedBy: currentUser?.name ? `${currentUser.name} (Bendahara)` : 'Siti Nurhaliza (Bendahara)'
+      recordedBy: currentUser?.name ? `${currentUser.name} (Bendahara)` : 'Bendahara DPM'
     };
 
     setProkerData(prev => prev.map(p => {
@@ -399,7 +399,7 @@ export default function KomisiBendaharaView() {
       period: calculatedPeriod,
       startDate: formNewProker.startDate || '',
       endDate: formNewProker.endDate || formNewProker.startDate || '',
-      pic: formNewProker.pic.trim() || (currentUser?.name ? `${currentUser.name} (Bendahara)` : 'Siti Nurhaliza (Bendahara DPM)'),
+      pic: formNewProker.pic.trim() || (currentUser?.name ? `${currentUser.name} (Bendahara)` : 'Bendahara DPM'),
       rabTarget: rawRabTarget,
       status: 'Sedang Berjalan',
       statusVariant: 'info',

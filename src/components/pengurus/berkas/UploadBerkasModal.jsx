@@ -17,11 +17,14 @@ import {
   FileText, 
   CheckCircle2, 
   AlertTriangle, 
+  AlertCircle,
   X, 
   FileCheck2,
-  Files
+  Files,
+  Loader2
 } from 'lucide-react';
 import { formatDateIndo } from '@/utils/formatters';
+import { storageService } from '@/services/storageService';
 
 export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = 'bem' }) {
   const { ormawas, prokers, uploadProposal, uploadLPJ, uploadOtherDoc, addProker, currentUser } = useStore(useShallow(state => ({ ormawas: state.ormawas, prokers: state.prokers, uploadProposal: state.uploadProposal, uploadLPJ: state.uploadLPJ, uploadOtherDoc: state.uploadOtherDoc, addProker: state.addProker, currentUser: state.currentUser })));
@@ -37,9 +40,33 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
   const [newDate, setNewDate] = useState('');
 
   // File upload state
+  const [rawFile, setRawFile] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [fileError, setFileError] = useState('');
   const [notes, setNotes] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Batas maksimal file proposal dan LPJ: 8 MB
+  const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
+
+  const validateAndSetFile = (file) => {
+    if (!file) return false;
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      const mb = (file.size / (1024 * 1024)).toFixed(1);
+      setFileError(`Ukuran berkas (${mb} MB) melebihi batas maksimal 8 MB. Harap kompres dokumen PDF Anda (misal via iLovePDF atau Smallpdf) sebelum diunggah demi efisiensi kuota penyimpanan bersama.`);
+      setRawFile(null);
+      setSelectedFile(null);
+      return false;
+    }
+    setFileError('');
+    setRawFile(file);
+    setSelectedFile({
+      name: file.name,
+      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+    });
+    return true;
+  };
 
   // Proker yang sesuai dengan ormawa yang dipilih
   const availableProkers = prokers.filter(p => p.ormawaId === ormawaId);
@@ -47,11 +74,14 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
   useEffect(() => {
     if (isOpen) {
       setOrmawaId(defaultOrmawaId || 'bem');
+      setRawFile(null);
       setSelectedFile(null);
+      setFileError('');
       setNotes('');
       setNewTitle('');
       setNewDivisi('');
       setNewDate('');
+      setIsUploading(false);
     }
   }, [isOpen, defaultOrmawaId]);
 
@@ -85,28 +115,24 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
     e.preventDefault();
     setIsDragging(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      setSelectedFile({
-        name: file.name,
-        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-      });
+      validateAndSetFile(e.dataTransfer.files[0]);
     }
   };
 
   const handleFileInput = (e) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setSelectedFile({
-        name: file.name,
-        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-      });
+      validateAndSetFile(e.target.files[0]);
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (fileError) return;
+    if (isUploading) return;
 
-    const filePayload = selectedFile || {
+    setIsUploading(true);
+
+    let filePayload = selectedFile || {
       name: docCategory === 'proposal'
         ? `${targetMode === 'existing' ? currentProker?.title : newTitle}_Proposal.pdf`
         : docCategory === 'lpj'
@@ -114,6 +140,24 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
         : `${targetMode === 'existing' ? currentProker?.title : newTitle}_Dokumen_Lainnya.pdf`,
       size: '2.4 MB'
     };
+
+    // Unggah berkas fisik nyata ke Supabase Storage jika ada file yang dipilih
+    if (rawFile) {
+      const bucket = docCategory === 'proposal' ? 'proposals' : (docCategory === 'lpj' ? 'lpj-documents' : 'templates');
+      const folder = `${ormawaId}/2025-2026`;
+      const uploadRes = await storageService.uploadFile(rawFile, bucket, folder);
+      
+      if (uploadRes.success) {
+        filePayload = {
+          name: uploadRes.fileName,
+          size: uploadRes.fileSize,
+          fileUrl: uploadRes.publicUrl,
+          filePath: uploadRes.filePath
+        };
+      } else {
+        console.warn('[UploadBerkasModal] Upload Supabase Storage fallback:', uploadRes.message);
+      }
+    }
 
     if (targetMode === 'existing' && selectedProkerId) {
       if (docCategory === 'proposal') {
@@ -135,16 +179,22 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
         endDate: eventDate,
         proposal: docCategory === 'proposal' ? {
           fileName: filePayload.name,
-          fileSize: filePayload.size
+          fileSize: filePayload.size,
+          fileUrl: filePayload.fileUrl,
+          filePath: filePayload.filePath
         } : null,
         lpj: docCategory === 'lpj' ? {
           fileName: filePayload.name,
-          fileSize: filePayload.size
+          fileSize: filePayload.size,
+          fileUrl: filePayload.fileUrl,
+          filePath: filePayload.filePath
         } : null,
         otherDocs: docCategory === 'other' ? [{
           id: `doc-${Date.now()}`,
           fileName: filePayload.name,
           fileSize: filePayload.size,
+          fileUrl: filePayload.fileUrl,
+          filePath: filePayload.filePath,
           uploadDate: todayStr,
           title: notes || filePayload.name || 'Dokumen Lainnya',
           reviewStatus: 'verified',
@@ -153,6 +203,7 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
       });
     }
 
+    setIsUploading(false);
     onClose();
   };
 
@@ -439,13 +490,13 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
                     Tarik dan lepaskan file berkas ke sini
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Mendukung format PDF, Word, atau Excel (Maks. 15MB)
+                    Mendukung format PDF atau Word <span className="font-bold text-slate-700">(Maks. 8 MB per berkas)</span>
                   </p>
                   <label className="mt-2.5 inline-block px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs cursor-pointer shadow-2xs transition">
                     <span>Pilih Berkas dari Perangkat</span>
                     <input
                       type="file"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx"
+                      accept=".pdf,.doc,.docx"
                       onChange={handleFileInput}
                       className="hidden"
                     />
@@ -453,6 +504,14 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
                 </div>
               )}
             </div>
+
+            {/* Notifikasi Batas Ukuran Berkas 8 MB */}
+            {fileError && (
+              <div className="mt-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5 animate-in fade-in duration-150">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div className="flex-1 font-medium leading-relaxed">{fileError}</div>
+              </div>
+            )}
           </div>
 
           {/* 5. Catatan Tambahan (Opsional) */}
@@ -483,10 +542,20 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
             </Button>
             <Button
               type="submit"
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl h-10 w-full sm:w-auto text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+              disabled={isUploading || !!fileError}
+              className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white rounded-xl h-10 w-full sm:w-auto text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
             >
-              <UploadCloud className="w-4 h-4" />
-              <span>Upload Berkas Sekarang</span>
+              {isUploading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Mengunggah ke Cloud Storage...</span>
+                </>
+              ) : (
+                <>
+                  <UploadCloud className="w-4 h-4" />
+                  <span>Upload Berkas Sekarang</span>
+                </>
+              )}
             </Button>
           </div>
         </form>
