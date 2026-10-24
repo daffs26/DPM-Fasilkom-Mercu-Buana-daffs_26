@@ -3,18 +3,29 @@
  * Periode 2026/2027
  * 
  * Formasi Struktural Resmi DPM FASILKOM:
- * - Ketua Umum & Wakil Ketua Umum
- * - Sekretaris 1 & Sekretaris 2 (Administrasi, Notulen, Persuratan, Arsip)
- * - Bendahara (Keuangan, Arus Kas, Bukti Transaksi, Laporan Keuangan)
- * - Komisi Keuangan: Kepala & 1 Anggota (Kajian RAB, Pengawasan Anggaran, Verifikasi LPJ Keuangan)
- * - Komisi Pengawasan: Kepala & 2 Anggota (Monitoring Proker Ormawa, Evaluasi Kegiatan/Kebijakan, LPJ)
- * - Komisi Kominfo: Kepala & 2 Anggota (Publikasi, Dokumentasi, Penyebaran Informasi, Media)
+ * 1. Badan Pengurus Harian (BPH):
+ *    - Ketua Umum: Muhammad Avrizal (41524010132)
+ *    - Wakil Ketua Umum: Muhammad Daffa Aulia Syahrul (41824010013)
+ *    - Sekretaris Umum: Yoga Gusti Rachmadi (41524010010)
+ *    - Sekretaris: Muhammad Nauval Aqillah Khatami (41524010129)
+ *    - Bendahara 1: Zahra Andini (41824010008)
+ * 2. Komisi Keuangan:
+ *    - Kepala Komisi: Dahlia (41524010101)
+ *    - Anggota: Aprilia Rachel de Chantal (41524010183)
+ * 3. Komisi Pengawasan:
+ *    - Kepala Komisi: Fadjar Kurniawan (41824010044)
+ *    - Anggota: Gilang Candra Irawan (41524010004)
+ *    - Anggota: Muhammad Jabbaar Muliawan (41524010003)
+ * 4. Komisi Komunikasi dan Informasi (Kominfo):
+ *    - Kepala Komisi: Rafi Ar-Rasyid (41524010166)
+ *    - Anggota: Dava Ibnu Parsya (41824010042)
+ *    - Anggota: Daffa Maulana Rasyid (41824010028)
  */
 
 export const structuralCategories = [
   { key: 'all', label: 'Semua Anggota' },
   { key: 'exec', label: 'Pimpinan Utama' },
-  { key: 'admin', label: 'Sekretariat & Bendahara' },
+  { key: 'admin', label: 'Kesekretariatan & Kebendaharaan' },
   { key: 'keuangan', label: 'Komisi Keuangan' },
   { key: 'pengawasan', label: 'Komisi Pengawasan' },
   { key: 'kominfo', label: 'Komisi Kominfo' },
@@ -24,14 +35,14 @@ export const structuralMembers = [
   // ── LEVEL 1: KETUA UMUM ─────────────────────────────────────────────
   {
     id: 'ketum',
-    name: 'Nama',
-    nim: '-',
+    name: 'Muhammad Avrizal',
+    nim: '41524010132',
     prodi: 'Teknik Informatika',
     role: 'Ketua Umum DPM FASILKOM',
     tier: 'pimpinan',
     category: 'exec',
     unit: 'Pimpinan Utama',
-    badgeText: 'Pimpinan Utama',
+    badgeText: 'Ketua Umum',
     badgeColor: 'bg-red-600 text-white border-red-400/40',
     watermark: 'LEADERSHIP',
     cardGradient: 'from-red-950 via-slate-900 to-slate-950',
@@ -39,7 +50,7 @@ export const structuralMembers = [
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Ketua Umum bertanggung jawab memimpin DPM FASILKOM secara menyeluruh, menetapkan arah kebijakan parlemen, dan memegang tanggung jawab tertinggi lembaga.',
+    deskripsi: 'Ketua Umum memegang mandat tertinggi memimpin DPM FASILKOM secara menyeluruh, menetapkan arah kebijakan parlemen, dan memegang tanggung jawab tertinggi lembaga.',
     tupoksi: [
       'Memegang mandat kepemimpinan tertinggi dan tanggung jawab umum DPM FASILKOM UMB.',
       'Mengoordinasikan perumusan kebijakan legislasi, pengawasan, dan penganggaran ormawa.',
@@ -54,14 +65,14 @@ export const structuralMembers = [
   // ── LEVEL 2: WAKIL KETUA UMUM ───────────────────────────────────────
   {
     id: 'waketum',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Teknik Informatika',
+    name: 'Muhammad Daffa Aulia Syahrul',
+    nim: '41824010013',
+    prodi: 'Sistem Informasi',
     role: 'Wakil Ketua Umum DPM FASILKOM',
     tier: 'pimpinan',
     category: 'exec',
     unit: 'Pimpinan Utama',
-    badgeText: 'Pimpinan Utama',
+    badgeText: 'Wakil Ketua Umum',
     badgeColor: 'bg-red-600 text-white border-red-400/40',
     watermark: 'EXECUTIVE',
     cardGradient: 'from-red-950 via-slate-900 to-slate-950',
@@ -80,26 +91,26 @@ export const structuralMembers = [
     motto: 'Aksi nyata dalam mengawal tata kelola organisasi yang adaptif dan akuntabel.'
   },
 
-  // ── LEVEL 3: SEKRETARIS 1 & 2 DPM (SETARA) ─────────────────────────
+  // ── LEVEL 3: SEKRETARIS UMUM ─────────────────────────────────────────
   {
     id: 'sekretaris',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Sistem Informasi',
-    role: 'Sekretaris 1 DPM FASILKOM',
+    name: 'Yoga Gusti Rachmadi',
+    nim: '41524010010',
+    prodi: 'Teknik Informatika',
+    role: 'Sekretaris Umum DPM FASILKOM',
     tier: 'pelaksana',
     category: 'admin',
     unit: 'Kesekretariatan',
     isLead: true,
-    badgeText: 'Sekretaris 1',
+    badgeText: 'Sekretaris Umum',
     badgeColor: 'bg-red-600 text-white border-red-400/40',
-    watermark: 'SECRETARY 1',
+    watermark: 'SECRETARY GENERAL',
     cardGradient: 'from-red-950 via-slate-900 to-slate-950',
     image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Sekretaris 1 memimpin tata kelola administrasi umum, legalitas persuratan resmi, dan repositori kearsipan DPM FASILKOM.',
+    deskripsi: 'Sekretaris Umum memimpin tata kelola administrasi umum, legalitas persuratan resmi, dan repositori kearsipan DPM FASILKOM.',
     tupoksi: [
       'Membuat surat resmi dan undangan kelembagaan dewan perwakilan.',
       'Mengkoordinasikan penyusunan notulen resmi sidang pleno, hearing, dan rapat koordinasi.',
@@ -110,25 +121,57 @@ export const structuralMembers = [
     fokusInti: 'Menjamin ketertiban arsip, legalitas korespondensi, dan kelancaran sirkulasi administrasi organisasi DPM.',
     motto: 'Ketertiban arsip adalah fondasi utama keterbukaan informasi dan akuntabilitas publik.'
   },
+
+  // ── LEVEL 3: BENDAHARA 1 ─────────────────────────────────────────────
+  {
+    id: 'bendahara',
+    name: 'Zahra Andini',
+    nim: '41824010008',
+    prodi: 'Sistem Informasi',
+    role: 'Bendahara 1 DPM FASILKOM',
+    tier: 'pelaksana',
+    category: 'admin',
+    unit: 'Kebendaharaan',
+    badgeText: 'Bendahara 1',
+    badgeColor: 'bg-red-600 text-white border-red-400/40',
+    watermark: 'TREASURY',
+    cardGradient: 'from-red-950 via-slate-900 to-slate-950',
+    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
+    email: '',
+    linkedin: '',
+    instagram: '',
+    deskripsi: 'Bendahara 1 bertanggung jawab mengelola keuangan kas internal organisasi secara tertib, transparan, dan dapat dipertanggungjawabkan.',
+    tupoksi: [
+      'Mengelola pemasukan dan pengeluaran kas operasional internal organisasi.',
+      'Menyusun dan mengamati rencana anggaran keuangan DPM.',
+      'Membuat laporan keuangan berkala untuk dipertanggungjawabkan dalam pleno.',
+      'Mengawasi penggunaan dana program kerja internal dewan perwakilan.',
+      'Menyimpan bukti transaksi, faktur, nota belanja, dan dokumen keuangan resmi.'
+    ],
+    fokusInti: 'Memastikan pengelolaan kas dan aset finansial internal DPM berjalan secara transparan, akurat, dan tertib audit.',
+    motto: 'Disiplin finansial melahirkan kepercayaan publik yang berkesinambungan.'
+  },
+
+  // ── LEVEL 3: SEKRETARIS ──────────────────────────────────────────────
   {
     id: 'sekretaris-2',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Sistem Informasi',
-    role: 'Sekretaris 2 DPM FASILKOM',
+    name: 'Muhammad Nauval Aqillah Khatami',
+    nim: '41524010129',
+    prodi: 'Teknik Informatika',
+    role: 'Sekretaris DPM FASILKOM',
     tier: 'pelaksana',
     category: 'admin',
     unit: 'Kesekretariatan',
     isLead: false,
-    badgeText: 'Sekretaris 2',
+    badgeText: 'Sekretaris',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
-    watermark: 'SECRETARY 2',
+    watermark: 'SECRETARY',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
     image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=600&q=80',
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Sekretaris 2 bertanggung jawab mendukung administrasi operasional, pencatatan risalah rapat pleno, dan sirkulasi surat masuk/keluar.',
+    deskripsi: 'Sekretaris bertugas mendukung administrasi operasional, pencatatan risalah rapat pleno, dan sirkulasi surat masuk/keluar.',
     tupoksi: [
       'Membantu penyusunan surat operasional dan notulensi risalah rapat internal dewan.',
       'Mengelola pencatatan administrasi surat masuk dan keluar secara digital.',
@@ -139,100 +182,12 @@ export const structuralMembers = [
     motto: 'Administrasi yang tertib adalah pilar utama keteraturan organisasi mahasiswa.'
   },
 
-  // ── LEVEL 3: BENDAHARA DPM (SETARA) ─────────────────────────────────
-  {
-    id: 'bendahara',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Sistem Informasi',
-    role: 'Bendahara DPM',
-    tier: 'pelaksana',
-    category: 'admin',
-    unit: 'Kebendaharaan',
-    badgeText: 'Bendahara DPM',
-    badgeColor: 'bg-red-600 text-white border-red-400/40',
-    watermark: 'TREASURY',
-    cardGradient: 'from-red-950 via-slate-900 to-slate-950',
-    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
-    email: '',
-    linkedin: '',
-    instagram: '',
-    deskripsi: 'Bendahara bertanggung jawab mengelola keuangan organisasi secara tertib, transparan, dan dapat dipertanggungjawabkan.',
-    tupoksi: [
-      'Mengelola pemasukan dan pengeluaran kas operasional internal organisasi.',
-      'Menyusun dan mengamati rencana anggaran keuangan.',
-      'Membuat laporan keuangan berkala untuk dipertanggungjawabkan.',
-      'Mengawasi penggunaan dana program kerja internal dewan perwakilan.',
-      'Menyimpan bukti transaksi, faktur, nota belanja, dan dokumen keuangan resmi.'
-    ],
-    fokusInti: 'Memastikan pengelolaan kas dan aset finansial internal DPM berjalan secara transparan, akurat, dan tertib audit.',
-    motto: 'Disiplin finansial melahirkan kepercayaan publik yang berkesinambungan.'
-  },
-
-  // ── LEVEL 3: KOMISI KEUANGAN (SETARA) ────────────────────────────────
-  {
-    id: 'keu-lead',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Teknik Informatika',
-    role: 'Kepala Komisi Keuangan',
-    tier: 'pelaksana',
-    category: 'keuangan',
-    unit: 'Komisi Keuangan',
-    isLead: true,
-    badgeText: 'Kepala Komisi Keuangan',
-    badgeColor: 'bg-red-600 text-white border-red-400/40',
-    watermark: 'FINANCE',
-    cardGradient: 'from-red-950 via-slate-900 to-slate-950',
-    image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=600&q=80',
-    email: '',
-    linkedin: '',
-    instagram: '',
-    deskripsi: 'Komisi Keuangan fokus pada pengkajian dan pengawasan aspek keuangan organisasi kemahasiswaan sesuai dengan kewenangan yang diberikan kepada DPM.',
-    tupoksi: [
-      'Mengkaji rencana anggaran kegiatan (RAB) setiap proposal ormawa.',
-      'Memantau penggunaan anggaran organisasi mahasiswa agar tidak terjadi defisit.',
-      'Menelaah laporan pertanggungjawaban keuangan (LPJ) beserta keabsahan bukti bayar.',
-      'Mengarahkan penggunaan dana ormawa agar sesuai dengan peraturan perundang-undangan ormawa.',
-      'Memberikan rekomendasi tertulis terkait transparansi dan akuntabilitas keuangan ormawa.'
-    ],
-    fokusInti: 'Komisi Keuangan membantu memastikan pengelolaan anggaran organisasi mahasiswa dilakukan secara tertib dan dapat dipertanggungjawabkan.',
-    motto: 'Anggaran mahasiswa harus dialokasikan secara rasional untuk program yang berdampak nyata.'
-  },
-  {
-    id: 'keu-member-1',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Teknik Informatika',
-    role: 'Anggota 1 Komisi Keuangan',
-    tier: 'pelaksana',
-    category: 'keuangan',
-    unit: 'Komisi Keuangan',
-    isLead: false,
-    badgeText: 'Anggota 1 Komisi Keuangan',
-    badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
-    watermark: 'FINANCE',
-    cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
-    image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=600&q=80',
-    email: '',
-    linkedin: '',
-    instagram: '',
-    deskripsi: 'Melaksanakan verifikasi faktur, nota belanja, dan sinkronisasi matematis pengeluaran dana kegiatan ormawa.',
-    tupoksi: [
-      'Mengkaji rencana anggaran kegiatan (RAB) pada tahap pengajuan proposal.',
-      'Memeriksa bukti transfer, faktur toko, dan kwitansi sah pada LPJ ormawa.',
-      'Menyusun draft berita acara telaah keuangan pasca-kegiatan ormawa.'
-    ],
-    fokusInti: 'Mendukung pemeriksaan akuntansi dan kelengkapan bukti fisik penggunaan dana kegiatan ormawa.',
-    motto: 'Presisi numerik menjamin kejujuran dalam setiap laporan pertanggungjawaban.'
-  },
-
-  // ── LEVEL 3: KOMISI PENGAWASAN (SETARA) ──────────────────────────────
+  // ── LEVEL 4: KOMISI PENGAWASAN ───────────────────────────────────────
   {
     id: 'was-lead',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Teknik Informatika',
+    name: 'Fadjar Kurniawan',
+    nim: '41824010044',
+    prodi: 'Sistem Informasi',
     role: 'Kepala Komisi Pengawasan',
     tier: 'pelaksana',
     category: 'pengawasan',
@@ -246,7 +201,7 @@ export const structuralMembers = [
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Komisi Pengawasan bertugas melakukan pemantauan dan evaluasi terhadap pelaksanaan program kerja serta kebijakan organisasi kemahasiswaan yang berada dalam cakupan kewenangan DPM.',
+    deskripsi: 'Komisi Pengawasan bertugas melakukan pemantauan dan evaluasi terhadap pelaksanaan program kerja serta kepatuhan kebijakan ormawa yang berada dalam kewenangan DPM.',
     tupoksi: [
       'Memantau pelaksanaan program kerja organisasi mahasiswa (BEM, HIMTI, HIMSISFO).',
       'Melakukan evaluasi terhadap kegiatan dan kepatuhan kebijakan ormawa.',
@@ -259,15 +214,15 @@ export const structuralMembers = [
   },
   {
     id: 'was-member-1',
-    name: 'Nama',
-    nim: '-',
+    name: 'Gilang Candra Irawan',
+    nim: '41524010004',
     prodi: 'Teknik Informatika',
-    role: 'Anggota 1 Komisi Pengawasan',
+    role: 'Anggota Komisi Pengawasan',
     tier: 'pelaksana',
     category: 'pengawasan',
     unit: 'Komisi Pengawasan',
     isLead: false,
-    badgeText: 'Anggota 1 Komisi Pengawasan',
+    badgeText: 'Anggota Komisi Pengawasan',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'AUDIT',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -286,15 +241,15 @@ export const structuralMembers = [
   },
   {
     id: 'was-member-2',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Sistem Informasi',
-    role: 'Anggota 2 Komisi Pengawasan',
+    name: 'Muhammad Jabbaar Muliawan',
+    nim: '41524010003',
+    prodi: 'Teknik Informatika',
+    role: 'Anggota Komisi Pengawasan',
     tier: 'pelaksana',
     category: 'pengawasan',
     unit: 'Komisi Pengawasan',
     isLead: false,
-    badgeText: 'Anggota 2 Komisi Pengawasan',
+    badgeText: 'Anggota Komisi Pengawasan',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'AUDIT',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -302,7 +257,7 @@ export const structuralMembers = [
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Mengawasi ketepatan waktu pengumpulan berkas LPJ dan scoring 5 pilar mutu di sistem AUDITMAWA.',
+    deskripsi: 'Mengawasi ketepatan waktu pengumpulan berkas LPJ dan scoring pilar mutu di sistem AUDITMAWA.',
     tupoksi: [
       'Meminta dan memverifikasi tenggat waktu penyerahan LPJ pasca acara selesai.',
       'Membantu pengisian parameter audit: Kelengkapan Bukti, Ketepatan Waktu, dan Output Sasaran.',
@@ -312,11 +267,69 @@ export const structuralMembers = [
     motto: 'Menjaga kepatuhan aturan demi martabat dan profesionalisme lembaga kemahasiswaan.'
   },
 
-  // ── LEVEL 3: KOMISI KOMINFO (SETARA) ─────────────────────────────────
+  // ── LEVEL 4: KOMISI KEUANGAN ─────────────────────────────────────────
+  {
+    id: 'keu-lead',
+    name: 'Dahlia',
+    nim: '41524010101',
+    prodi: 'Teknik Informatika',
+    role: 'Kepala Komisi Keuangan',
+    tier: 'pelaksana',
+    category: 'keuangan',
+    unit: 'Komisi Keuangan',
+    isLead: true,
+    badgeText: 'Kepala Komisi Keuangan',
+    badgeColor: 'bg-red-600 text-white border-red-400/40',
+    watermark: 'FINANCE',
+    cardGradient: 'from-red-950 via-slate-900 to-slate-950',
+    image: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=600&q=80',
+    email: '',
+    linkedin: '',
+    instagram: '',
+    deskripsi: 'Kepala Komisi Keuangan memimpin telaah kelayakan anggaran kegiatan (RAB), pemantauan serapan dana, dan audit akuntabilitas finansial ormawa.',
+    tupoksi: [
+      'Mengkaji rencana anggaran biaya (RAB) kegiatan setiap proposal ormawa.',
+      'Memantau kepatuhan realisasi penggunaan anggaran ormawa agar efisien dan tepat sasaran.',
+      'Menelaah laporan pertanggungjawaban keuangan (LPJ) beserta keabsahan bukti bayar.',
+      'Mengarahkan tata kelola keuangan ormawa sesuai pedoman dan regulasi kampus.',
+      'Memberikan rekomendasi tertulis terkait transparansi dan akuntabilitas keuangan ormawa.'
+    ],
+    fokusInti: 'Memastikan pengelolaan anggaran organisasi mahasiswa dilakukan secara tertib, rasional, dan dapat dipertanggungjawabkan.',
+    motto: 'Anggaran mahasiswa harus dialokasikan secara rasional untuk program yang berdampak nyata.'
+  },
+  {
+    id: 'keu-member-1',
+    name: 'Aprilia Rachel de Chantal',
+    nim: '41524010183',
+    prodi: 'Teknik Informatika',
+    role: 'Anggota Komisi Keuangan',
+    tier: 'pelaksana',
+    category: 'keuangan',
+    unit: 'Komisi Keuangan',
+    isLead: false,
+    badgeText: 'Anggota Komisi Keuangan',
+    badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
+    watermark: 'FINANCE',
+    cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
+    image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=600&q=80',
+    email: '',
+    linkedin: '',
+    instagram: '',
+    deskripsi: 'Melaksanakan verifikasi faktur, nota belanja, dan sinkronisasi matematis pengeluaran dana kegiatan ormawa.',
+    tupoksi: [
+      'Mengkaji rencana anggaran kegiatan (RAB) pada tahap pengajuan proposal.',
+      'Memeriksa bukti transfer, faktur toko, dan kwitansi sah pada LPJ ormawa.',
+      'Menyusun draft berita acara telaah keuangan pasca-kegiatan ormawa.'
+    ],
+    fokusInti: 'Mendukung pemeriksaan akuntansi dan kelengkapan bukti fisik penggunaan dana kegiatan ormawa.',
+    motto: 'Presisi numerik menjamin kejujuran dalam setiap laporan pertanggungjawaban.'
+  },
+
+  // ── LEVEL 4: KOMISI KOMINFO ──────────────────────────────────────────
   {
     id: 'kom-lead',
-    name: 'Nama',
-    nim: '-',
+    name: 'Rafi Ar-Rasyid',
+    nim: '41524010166',
     prodi: 'Teknik Informatika',
     role: 'Kepala Komisi Kominfo',
     tier: 'pelaksana',
@@ -344,15 +357,15 @@ export const structuralMembers = [
   },
   {
     id: 'kom-member-1',
-    name: 'Nama',
-    nim: '-',
-    prodi: 'Teknik Informatika',
-    role: 'Anggota 1 Komisi Kominfo',
+    name: 'Dava Ibnu Parsya',
+    nim: '41824010042',
+    prodi: 'Sistem Informasi',
+    role: 'Anggota Komisi Kominfo',
     tier: 'pelaksana',
     category: 'kominfo',
     unit: 'Komisi Kominfo',
     isLead: false,
-    badgeText: 'Anggota 1 Komisi Kominfo',
+    badgeText: 'Anggota Komisi Kominfo',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'CREATIVE',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -371,15 +384,15 @@ export const structuralMembers = [
   },
   {
     id: 'kom-member-2',
-    name: 'Nama',
-    nim: '-',
+    name: 'Daffa Maulana Rasyid',
+    nim: '41824010028',
     prodi: 'Sistem Informasi',
-    role: 'Anggota 2 Komisi Kominfo',
+    role: 'Anggota Komisi Kominfo',
     tier: 'pelaksana',
     category: 'kominfo',
     unit: 'Komisi Kominfo',
     isLead: false,
-    badgeText: 'Anggota 2 Komisi Kominfo',
+    badgeText: 'Anggota Komisi Kominfo',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'MEDIA',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -414,7 +427,7 @@ export const structuralRoleMatrix = [
   },
   {
     id: 'sekretaris',
-    role: 'Sekretaris 1 & Sekretaris 2',
+    role: 'Sekretaris Umum & Sekretaris',
     group: 'bph',
     tag: 'Kesekretariatan',
     deskripsi: 'Mengelola tata administrasi umum, legalitas korespondensi, dan kearsipan kelembagaan.',
@@ -426,7 +439,7 @@ export const structuralRoleMatrix = [
   },
   {
     id: 'bendahara',
-    role: 'Bendahara DPM',
+    role: 'Bendahara 1',
     group: 'bph',
     tag: 'Kebendaharaan',
     deskripsi: 'Mengelola arus kas operasional, rencana anggaran, dan akuntabilitas belanja internal.',

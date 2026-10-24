@@ -34,7 +34,7 @@ export function PrintBeritaAcaraAudit({ documentData }) {
           <p>2. Capaian Peserta: <strong>{documentData.lpj?.auditDetails?.pesertaScore || 20} / 20</strong></p>
           <p>3. Efisiensi &amp; Transparansi Anggaran: <strong>{documentData.lpj?.auditDetails?.anggaranScore || 20} / 20</strong></p>
           <p>4. Kepatuhan SLA Proposal &amp; LPJ: <strong>{documentData.lpj?.auditDetails?.slaScore || 20} / 20</strong></p>
-          <p>5. Mutu Output: <strong>{documentData.lpj?.auditDetails?.outputScore || 20} / 20</strong></p>
+          <p>5. Sikap &amp; Profesionalitas Panitia: <strong>{documentData.lpj?.auditDetails?.outputScore || 20} / 20</strong></p>
         </div>
         <div className="mt-3 pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-bold">
           <span>TOTAL SKOR AUDIT DPM:</span>
@@ -55,8 +55,8 @@ export function PrintBeritaAcaraAudit({ documentData }) {
         <div className="text-center w-full sm:w-48">
           <p className="font-semibold text-slate-700">Mengesahkan,</p>
           <div className="h-14 sm:h-16"></div>
-          <p className="font-bold underline text-slate-900">Muhammad Daffa Aulia Syahrul</p>
-          <p className="text-[10px] text-slate-600">Ketua DPM FASILKOM UMB</p>
+          <p className="font-bold underline text-slate-900">Muhammad Avrizal</p>
+          <p className="text-[10px] text-slate-600">Ketua Umum DPM FASILKOM UMB</p>
         </div>
       </div>
     </div>
@@ -133,10 +133,10 @@ export function PrintSuratPeringatan({ documentData }) {
             </div>
           </div>
           <p className="font-extrabold text-slate-900 underline text-xs">
-            {documentData.signer || 'Muhammad Daffa Aulia Syahrul'}
+            {documentData.signer || 'Muhammad Avrizal'}
           </p>
           <p className="text-[10px] text-slate-600 font-bold uppercase tracking-wider">
-            {documentData.signerRole || 'Ketua DPM FASILKOM UMB'}
+            {documentData.signerRole || 'Ketua Umum DPM FASILKOM UMB'}
           </p>
         </div>
       </div>
@@ -240,8 +240,8 @@ export function PrintRundown({ documentData }) {
         <div className="text-center w-full sm:w-52">
           <p className="font-semibold text-slate-700">Mengetahui &amp; Menyetujui,</p>
           <div className="h-14 sm:h-16"></div>
-          <p className="font-bold underline text-slate-900">Muhammad Daffa Aulia Syahrul</p>
-          <p className="text-[10px] text-slate-600">Ketua DPM FASILKOM UMB</p>
+          <p className="font-bold underline text-slate-900">Muhammad Avrizal</p>
+          <p className="text-[10px] text-slate-600">Ketua Umum DPM FASILKOM UMB</p>
         </div>
       </div>
     </div>
@@ -494,7 +494,7 @@ export function PrintRekapAnggaran({ documentData }) {
           <p className="font-semibold text-slate-700 text-[10px] sm:text-xs">Perwakilan Eksekutif,</p>
           <p className="font-bold text-slate-900 text-[10px] sm:text-xs uppercase">BEM / HIMPUNAN</p>
           <div className="h-14 sm:h-16"></div>
-          <p className="font-bold underline text-slate-900 text-[10px] sm:text-xs">Rafi Pratama</p>
+          <p className="font-bold underline text-slate-900 text-[10px] sm:text-xs">Viola Yosefani Siregar</p>
           <p className="text-[9px] text-slate-600 font-medium">Ketua BEM FASILKOM UMB</p>
         </div>
 
@@ -511,10 +511,10 @@ export function PrintRekapAnggaran({ documentData }) {
           <p className="font-bold text-slate-900 text-[10px] sm:text-xs uppercase">KETUA DPM FASILKOM</p>
           <div className="h-14 sm:h-16"></div>
           <p className="font-bold underline text-slate-900 text-[10px] sm:text-xs">
-            {documentData.signer || 'Muhammad Daffa Aulia Syahrul'}
+            {documentData.signer || 'Muhammad Avrizal'}
           </p>
           <p className="text-[9px] text-slate-600 font-bold uppercase tracking-wider">
-            Ketua DPM FASILKOM UMB
+            Ketua Umum DPM FASILKOM UMB
           </p>
         </div>
       </div>

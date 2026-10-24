@@ -13,7 +13,7 @@ export const INITIAL_ORMAWA = [
     pdhColorName: 'Merah (DPM)',
     paguAnggaran: 0,
     serapanAnggaran: 0,
-    ketua: 'Nama Ketua',
+    ketua: 'Muhammad Avrizal',
     instagram: 'dpmfasilkom.umb',
     color: {
       primary: '#DC2626', // Merah Resmi DPM FASILKOM
@@ -37,7 +37,7 @@ export const INITIAL_ORMAWA = [
     pdhColorName: 'Biru Muda (BEM)',
     paguAnggaran: 0,
     serapanAnggaran: 0,
-    ketua: 'Nama Ketua',
+    ketua: 'Viola Yosefani Siregar',
     instagram: 'bemfasilkom.umb',
     color: {
       primary: '#0284C7', // Biru Muda Resmi BEM
@@ -60,7 +60,7 @@ export const INITIAL_ORMAWA = [
     pdhColorName: 'Biru Dongker (HiMTI)',
     paguAnggaran: 0,
     serapanAnggaran: 0,
-    ketua: 'Nama Ketua',
+    ketua: 'Raka Alrasyid',
     instagram: 'himti.umb',
     color: {
       primary: '#172554', // Biru Dongker Resmi HiMTI
@@ -83,7 +83,7 @@ export const INITIAL_ORMAWA = [
     pdhColorName: 'Krem (HIMSISFO)',
     paguAnggaran: 0,
     serapanAnggaran: 0,
-    ketua: 'Nama Ketua',
+    ketua: 'Faris Hirzi Amin',
     instagram: 'himsisfo_umb',
     color: {
       primary: '#9A7B56', // Krem PDH Himsisfo

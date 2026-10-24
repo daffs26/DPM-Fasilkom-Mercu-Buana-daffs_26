@@ -7,12 +7,12 @@ import {
   Users, 
   Coins, 
   FileCheck, 
-  Target, 
   ChevronDown, 
   ChevronUp, 
   Printer,
   Search,
-  ShieldCheck
+  ShieldCheck,
+  UserCheck
 } from 'lucide-react';
 import { formatDateIndo, formatRupiah } from '@/utils/formatters';
 import { canAuditProker } from '@/utils/permissions';
@@ -22,7 +22,7 @@ const AUDIT_PARAMETERS = [
   { no: '02', title: 'Capaian Peserta', bobot: '20 Poin', pct: '20%', desc: 'Tingkat kehadiran peserta sesuai target proposal.', icon: Users },
   { no: '03', title: 'Efisiensi Anggaran', bobot: '20 Poin', pct: '20%', desc: 'Realisasi sesuai RAB dan kelengkapan bukti nota sah.', icon: Coins },
   { no: '04', title: 'Ketepatan Waktu Berkas', bobot: '20 Poin', pct: '20%', desc: 'Ketepatan waktu pengumpulan Proposal (H-14) & LPJ (H+14).', icon: FileCheck },
-  { no: '05', title: 'Mutu Output Acara', bobot: '20 Poin', pct: '20%', desc: 'Ketercapaian output nyata dan manfaat kegiatan ormawa.', icon: Target }
+  { no: '05', title: 'Sikap & Profesionalitas Panitia', bobot: '20 Poin', pct: '20%', desc: 'Etika, keramahan, koordinasi panitia, dan kepatuhan SOP lapangan.', icon: UserCheck }
 ];
 
 function AuditSlaStatus({ p }) {
@@ -217,21 +217,23 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
           const auditedProkers = oProkers.filter(p => p.lpj?.auditScore);
           const hasOverdue = oProkers.some(p => p.status === 'lpj_overdue');
 
-          // Mapping sesuai instruksi user: nama UMB, nickname instagram, dan lingkup ormawa
+          // Mapping sesuai instruksi user: nama UMB, nickname instagram, lingkup ormawa, dan nama ketua
           const ormawaConfig = {
-            dpm: { name: 'DPM UMB', ig: 'dpmfasilkom.umb', type: 'Lembaga Legislatif Fasilkom' },
-            bem: { name: 'BEM FASILKOM UMB', ig: 'bemfasilkom.umb', type: 'Lembaga Eksekutif Fasilkom' },
-            himti: { name: 'HIMTI UMB', ig: 'himti.umb', type: 'Lembaga Eksekutif Teknik Informatika' },
-            himsisfo: { name: 'HIMSISFO UMB', ig: 'himsisfo_umb', type: 'Lembaga Eksekutif Sistem Informasi' }
+            dpm: { name: 'DPM UMB', ig: 'dpmfasilkom.umb', type: 'Lembaga Legislatif Fasilkom', ketua: 'Muhammad Avrizal' },
+            bem: { name: 'BEM FASILKOM UMB', ig: 'bemfasilkom.umb', type: 'Lembaga Eksekutif Fasilkom', ketua: 'Viola Yosefani Siregar' },
+            himti: { name: 'HIMTI UMB', ig: 'himti.umb', type: 'Lembaga Eksekutif Teknik Informatika', ketua: 'Raka Alrasyid' },
+            himsisfo: { name: 'HIMSISFO UMB', ig: 'himsisfo_umb', type: 'Lembaga Eksekutif Sistem Informasi', ketua: 'Faris Hirzi Amin' }
           }[o.id] || {
             name: o.name,
             ig: o.instagram || o.shortName.toLowerCase(),
-            type: (o.type || '').replace('Eksekutif Program Studi ', 'Prodi ').replace('Eksekutif Tingkat ', '')
+            type: (o.type || '').replace('Eksekutif Program Studi ', 'Prodi ').replace('Eksekutif Tingkat ', ''),
+            ketua: o.ketua || 'Nama Ketua'
           };
 
           const ormawaName = ormawaConfig.name;
           const ormawaIg = ormawaConfig.ig;
           const cleanType = ormawaConfig.type;
+          const ketuaName = ormawaConfig.ketua || o.ketua || 'Nama Ketua';
 
           const complianceRate = oProkers.length > 0 
             ? Math.round(((oProkers.length - oProkers.filter(p => p.status === 'lpj_overdue').length) / oProkers.length) * 100) 
@@ -274,8 +276,8 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
                     <p className="text-xs text-slate-600 font-medium" title={cleanType}>
                       {cleanType}
                     </p>
-                    <p className="text-xs text-slate-400 font-normal">
-                      Ketua: Nama Ketua
+                    <p className="text-xs text-slate-500 font-medium">
+                      Ketua: {ketuaName}
                     </p>
                   </div>
                 </div>

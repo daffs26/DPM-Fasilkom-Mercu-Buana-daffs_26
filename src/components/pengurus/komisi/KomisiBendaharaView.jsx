@@ -52,8 +52,10 @@ function getProkerStatusStyle(status) {
 }
 
 export default function KomisiBendaharaView() {
-  const { currentUser } = useStore(useShallow(state => ({
-    currentUser: state.currentUser
+  const { currentUser, prokers = [], ormawas = [] } = useStore(useShallow(state => ({
+    currentUser: state.currentUser,
+    prokers: state.prokers || [],
+    ormawas: state.ormawas || []
   })));
 
   const canManage = canManageInternalBudget(currentUser?.role);
@@ -80,9 +82,51 @@ export default function KomisiBendaharaView() {
     }
   }, [prokerData]);
 
+  // Sinkronisasi proker yang dibuat oleh BPH (dari useStore.prokers)
+  const combinedProkers = useMemo(() => {
+    const localMap = new Map();
+    prokerData.forEach(lp => {
+      localMap.set(lp.id, lp);
+    });
+
+    // Proker dari store (dibuat oleh BPH)
+    const bphProkers = prokers.map(bp => {
+      const existing = localMap.get(bp.id);
+      const ormawaObj = ormawas.find(o => o.id === bp.ormawaId);
+
+      let periodStr = 'Periode 2026/2027';
+      if (bp.startDate && bp.endDate) {
+        periodStr = formatDateRange(bp.startDate, bp.endDate);
+      } else if (bp.startDate) {
+        periodStr = formatDateIndo(bp.startDate);
+      }
+
+      return {
+        id: bp.id,
+        title: bp.title,
+        period: existing?.period || periodStr,
+        startDate: bp.startDate || existing?.startDate || '',
+        endDate: bp.endDate || existing?.endDate || '',
+        pic: bp.pic || existing?.pic || 'Pengurus DPM',
+        rabTarget: existing?.rabTarget !== undefined ? existing.rabTarget : (Number(bp.rab) || 0),
+        status: existing?.status || (bp.status === 'selesai' ? 'Selesai LPJ' : 'Sedang Berjalan'),
+        statusVariant: existing?.statusVariant || 'info',
+        description: bp.description || existing?.description || 'Program kerja BPH DPM',
+        transactions: existing?.transactions || [],
+        isBphProker: true,
+        ormawaName: ormawaObj?.shortName || (bp.ormawaId === 'dpm' ? 'DPM' : bp.ormawaId?.toUpperCase() || 'DPM')
+      };
+    });
+
+    const bphIdSet = new Set(prokers.map(bp => bp.id));
+    const customLocalProkers = prokerData.filter(lp => !bphIdSet.has(lp.id));
+
+    return [...bphProkers, ...customLocalProkers];
+  }, [prokers, prokerData, ormawas]);
+
   // Kalkulasi Angka Per-Proker
   const calculatedProkers = useMemo(() => {
-    return prokerData.map(p => {
+    return combinedProkers.map(p => {
       let masuk = 0;
       let keluar = 0;
       const txs = p.transactions || [];
@@ -103,17 +147,17 @@ export default function KomisiBendaharaView() {
         serapanPersen
       };
     });
-  }, [prokerData]);
+  }, [combinedProkers]);
 
   // State Proker Terpilih (Sistem: Input/Pilih Proker Terlebih Dahulu)
-  const [selectedProkerId, setSelectedProkerId] = useState(() => {
-    return calculatedProkers[0]?.id || '';
-  });
+  const [selectedProkerId, setSelectedProkerId] = useState('');
 
-  // Pastikan selectedProkerId selalu valid jika daftar berubah
+  // Pastikan activeProker selalu valid dari calculatedProkers
   const activeProker = useMemo(() => {
     return calculatedProkers.find(p => p.id === selectedProkerId) || calculatedProkers[0] || null;
   }, [calculatedProkers, selectedProkerId]);
+
+  const currentSelectedId = activeProker?.id || selectedProkerId;
 
   // State Filter Mutasi Kas untuk Proker Terpilih
   const [selectedTxType, setSelectedTxType] = useState('all'); // 'all', 'pemasukan', 'pengeluaran'
@@ -203,6 +247,7 @@ export default function KomisiBendaharaView() {
     rabTarget: '',
     description: ''
   });
+  const [selectedBphImportId, setSelectedBphImportId] = useState('');
 
   // Kalkulasi Global Seluruh Proker
   const globalStats = useMemo(() => {
@@ -210,7 +255,7 @@ export default function KomisiBendaharaView() {
     let totalPengeluaran = 0;
     let totalTxCount = 0;
 
-    prokerData.forEach(p => {
+    calculatedProkers.forEach(p => {
       (p.transactions || []).forEach(tx => {
         totalTxCount++;
         if (tx.type === 'pemasukan') totalPemasukan += Number(tx.nominal || 0);
@@ -224,9 +269,9 @@ export default function KomisiBendaharaView() {
       totalPengeluaran,
       saldoBersih,
       totalTxCount,
-      totalProker: prokerData.length
+      totalProker: calculatedProkers.length
     };
-  }, [prokerData]);
+  }, [calculatedProkers]);
 
   // Kategori Dinamis dari Transaksi Proker Terpilih
   const availableTxCategories = useMemo(() => {
@@ -302,12 +347,23 @@ export default function KomisiBendaharaView() {
     else if (newStatus === 'Perencanaan') newVariant = 'warning';
     else newVariant = 'neutral';
 
-    setProkerData(prev => prev.map(p => {
-      if (p.id === prokerId) {
-        return { ...p, status: newStatus, statusVariant: newVariant };
+    setProkerData(prev => {
+      const exists = prev.some(p => p.id === prokerId);
+      if (exists) {
+        return prev.map(p => {
+          if (p.id === prokerId) {
+            return { ...p, status: newStatus, statusVariant: newVariant };
+          }
+          return p;
+        });
+      } else {
+        const targetProkerObj = combinedProkers.find(p => p.id === prokerId);
+        if (targetProkerObj) {
+          return [{ ...targetProkerObj, status: newStatus, statusVariant: newVariant }, ...prev];
+        }
+        return prev;
       }
-      return p;
-    }));
+    });
     setActiveStatusDropdownId(null);
   };
 
@@ -334,15 +390,30 @@ export default function KomisiBendaharaView() {
       recordedBy: currentUser?.name ? `${currentUser.name} (Bendahara)` : 'Bendahara DPM'
     };
 
-    setProkerData(prev => prev.map(p => {
-      if (p.id === formTx.targetProkerId) {
-        return {
-          ...p,
-          transactions: [newTxItem, ...(p.transactions || [])]
-        };
+    setProkerData(prev => {
+      const exists = prev.some(p => p.id === formTx.targetProkerId);
+      if (exists) {
+        return prev.map(p => {
+          if (p.id === formTx.targetProkerId) {
+            return {
+              ...p,
+              transactions: [newTxItem, ...(p.transactions || [])]
+            };
+          }
+          return p;
+        });
+      } else {
+        const targetProkerObj = combinedProkers.find(p => p.id === formTx.targetProkerId);
+        if (targetProkerObj) {
+          const newEntry = {
+            ...targetProkerObj,
+            transactions: [newTxItem]
+          };
+          return [newEntry, ...prev];
+        }
+        return prev;
       }
-      return p;
-    }));
+    });
 
     setFormTx({
       targetProkerId: formTx.targetProkerId,
@@ -413,10 +484,27 @@ export default function KomisiBendaharaView() {
     setIsAddProkerModalOpen(false);
   };
 
-  const prokerDropdownOptions = calculatedProkers.map(p => ({
-    value: p.id,
-    label: `${p.title} (${p.status})`
-  }));
+  const prokerDropdownOptions = useMemo(() => {
+    return calculatedProkers.map(p => ({
+      value: p.id,
+      label: p.title,
+      badge: p.isBphProker ? `${p.ormawaName || 'BPH'} • ${p.status}` : p.status
+    }));
+  }, [calculatedProkers]);
+
+  const bphProkerSelectOptions = useMemo(() => {
+    return [
+      { value: '', label: '-- Ketik Manual Proker Baru --', badge: 'Manual' },
+      ...prokers.map(p => {
+        const ormawaObj = ormawas.find(o => o.id === p.ormawaId);
+        return {
+          value: p.id,
+          label: p.title,
+          badge: ormawaObj?.shortName || (p.ormawaId === 'dpm' ? 'DPM' : 'BPH')
+        };
+      })
+    ];
+  }, [prokers, ormawas]);
 
   const prokerStatusOptions = [
     'Sedang Berjalan',
@@ -546,12 +634,15 @@ export default function KomisiBendaharaView() {
           <div className="flex items-center gap-2.5 self-start md:self-center shrink-0">
             <div className="w-64 sm:w-80">
               <DropdownSelect
-                value={selectedProkerId}
-                onChange={setSelectedProkerId}
+                value={currentSelectedId}
+                onChange={(val) => {
+                  setSelectedProkerId(val);
+                  setSelectedTxCategory('all');
+                }}
                 options={prokerDropdownOptions}
-                placeholder="Pilih Program Kerja"
+                placeholder={prokerDropdownOptions.length > 0 ? "Pilih Program Kerja" : "Belum ada proker terdaftar"}
                 triggerClassName="min-h-[40px] h-10 py-2 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full font-bold text-slate-800 hover:bg-white transition"
-                contentClassName="w-full z-50 shadow-xl"
+                contentClassName="w-full sm:w-96 z-50 shadow-xl max-h-72"
               />
             </div>
 
@@ -965,6 +1056,21 @@ export default function KomisiBendaharaView() {
             <form onSubmit={handleAddTransaction} className="flex flex-col flex-1 overflow-hidden">
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
                 <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-800">Target Program Kerja</label>
+                    <span className="text-[11px] text-slate-400">Pilih proker BPH / internal</span>
+                  </div>
+                  <DropdownSelect
+                    value={formTx.targetProkerId}
+                    onChange={(val) => setFormTx(prev => ({ ...prev, targetProkerId: val }))}
+                    options={prokerDropdownOptions}
+                    placeholder="Pilih Program Kerja"
+                    triggerClassName="min-h-[42px] h-10 py-2 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full font-medium"
+                    contentClassName="w-full z-50 shadow-xl max-h-60"
+                  />
+                </div>
+
+                <div>
                   <label className="font-bold text-slate-800 block mb-1">Jenis Mutasi</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -1176,6 +1282,42 @@ export default function KomisiBendaharaView() {
 
             <form onSubmit={handleAddProker} className="flex flex-col flex-1 overflow-hidden">
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
+                {/* Opsi Pilih Cepat dari Proker BPH */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="font-bold text-slate-800 text-xs">Pilih dari Proker BPH (Otomatis Isi)</label>
+                    <span className="text-[11px] text-slate-400">
+                      {prokers.length > 0 ? `${prokers.length} proker terdaftar` : 'Belum ada proker BPH'}
+                    </span>
+                  </div>
+                  <DropdownSelect
+                    value={selectedBphImportId}
+                    onChange={(val) => {
+                      setSelectedBphImportId(val);
+                      if (val) {
+                        const target = prokers.find(p => p.id === val);
+                        if (target) {
+                          setFormNewProker({
+                            title: target.title || '',
+                            startDate: target.startDate || '',
+                            endDate: target.endDate || target.startDate || '',
+                            pic: target.pic || '',
+                            rabTarget: target.rab ? Number(target.rab).toLocaleString('id-ID') : '',
+                            description: target.description || ''
+                          });
+                        }
+                      }
+                    }}
+                    options={bphProkerSelectOptions}
+                    placeholder="Pilih Proker BPH untuk Auto-fill Form"
+                    triggerClassName="min-h-[40px] h-10 py-1.5 px-3 rounded-xl text-xs bg-white border-slate-200 w-full font-medium"
+                    contentClassName="w-full z-50 shadow-xl max-h-56"
+                  />
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Pilih program kerja yang sudah dibuat BPH untuk mengisi formulir pembukuan kas secara otomatis.
+                  </p>
+                </div>
+
                 <div>
                   <label className="font-bold text-slate-800 block mb-1">Nama Program Kerja</label>
                   <input

@@ -1967,6 +1967,7 @@ export const useStore = create(
           return {
             ...currentO,
             ...(persistedO || {}),
+            ketua: currentO.ketua,
             color: currentO.color,
             pdhColorName: currentO.pdhColorName
           };

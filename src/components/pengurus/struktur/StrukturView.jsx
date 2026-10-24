@@ -105,6 +105,17 @@ function InfographicNode({
         >
           {member.role}
         </p>
+
+        {/* NIM or Vacant State */}
+        {member.isVacant ? (
+          <span className="inline-flex text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/80 mt-1">
+            Dalam Penentuan
+          </span>
+        ) : member.nim && member.nim !== '-' ? (
+          <span className="text-[10px] font-medium text-slate-400 tabular-nums font-mono mt-0.5 tracking-tight">
+            {member.nim}
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -636,11 +647,25 @@ export default function StrukturView() {
                       {member.name}
                     </h4>
                     <p 
-                      className="text-xs text-slate-500 font-normal leading-relaxed max-w-[220px] mx-auto line-clamp-2"
-                      title={`${member.role} • ${member.prodi}`}
+                      className="text-xs text-slate-500 font-medium leading-relaxed max-w-[220px] mx-auto line-clamp-1"
+                      title={member.role}
                     >
-                      {member.role} • {member.prodi}
+                      {member.role}
                     </p>
+                    {member.isVacant ? (
+                      <span className="inline-block text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full mt-1">
+                        Posisi Dalam Penentuan
+                      </span>
+                    ) : (
+                      <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 font-mono mt-1">
+                        {member.nim && member.nim !== '-' && (
+                          <span className="bg-slate-100 text-slate-600 font-medium px-2 py-0.5 rounded-md text-[10px]">
+                            {member.nim}
+                          </span>
+                        )}
+                        <span className="text-slate-400 font-sans text-[11px]">• {member.prodi}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

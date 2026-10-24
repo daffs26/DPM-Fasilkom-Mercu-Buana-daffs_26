@@ -72,14 +72,16 @@ function getStatusStyle(status) {
 }
 
 export default function KomisiKeuanganView() {
-  const { ormawas, currentUser } = useStore(useShallow(state => ({
+  const { ormawas, currentUser, prokers = [] } = useStore(useShallow(state => ({
     ormawas: state.ormawas,
-    currentUser: state.currentUser
+    currentUser: state.currentUser,
+    prokers: state.prokers
   })));
 
   const canManage = canManageOrmawaBudget(currentUser?.role);
   const [selectedOrmawa, setSelectedOrmawa] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedProkerFilter, setSelectedProkerFilter] = useState('all');
   const [detailRec, setDetailRec] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeStatusDropdownId, setActiveStatusDropdownId] = useState(null);
@@ -97,6 +99,7 @@ export default function KomisiKeuanganView() {
   // Form input state
   const [newRec, setNewRec] = useState({
     ormawaId: 'bem',
+    prokerId: '',
     title: '',
     category: 'Efisiensi Anggaran',
     priority: 'Sedang',
@@ -126,9 +129,10 @@ export default function KomisiKeuanganView() {
     return recommendations.filter(r => {
       const matchOrmawa = selectedOrmawa === 'all' || r.ormawaId === selectedOrmawa;
       const matchStatus = selectedStatus === 'all' || r.status === selectedStatus;
-      return matchOrmawa && matchStatus;
+      const matchProker = selectedProkerFilter === 'all' || r.prokerId === selectedProkerFilter;
+      return matchOrmawa && matchStatus && matchProker;
     });
-  }, [recommendations, selectedOrmawa, selectedStatus]);
+  }, [recommendations, selectedOrmawa, selectedStatus, selectedProkerFilter]);
 
   const completedRecsCount = useMemo(() => {
     return recommendations.filter(r => r.status === 'Diterapkan').length;
@@ -165,6 +169,41 @@ export default function KomisiKeuanganView() {
     })
   ], [ormawas, recommendations]);
 
+  // Proker yang sesuai dengan Ormawa yang dipilih di form
+  const availableProkersForOrmawa = useMemo(() => {
+    if (!newRec.ormawaId) return [];
+    return prokers.filter(p => p.ormawaId === newRec.ormawaId);
+  }, [prokers, newRec.ormawaId]);
+
+  const prokerFormOptions = useMemo(() => {
+    const list = [
+      { value: '', label: 'Catatan Umum / Non-Proker', badge: 'Umum' }
+    ];
+    availableProkersForOrmawa.forEach(p => {
+      list.push({
+        value: p.id,
+        label: p.title,
+        badge: p.status || 'BPH'
+      });
+    });
+    return list;
+  }, [availableProkersForOrmawa]);
+
+  // Options untuk Filter Proker di Header
+  const prokerFilterOptions = useMemo(() => {
+    const relevant = selectedOrmawa === 'all' 
+      ? prokers 
+      : prokers.filter(p => p.ormawaId === selectedOrmawa);
+    return [
+      { value: 'all', label: 'Semua Proker' },
+      ...relevant.map(p => ({
+        value: p.id,
+        label: p.title,
+        badge: p.status || 'BPH'
+      }))
+    ];
+  }, [prokers, selectedOrmawa]);
+
   const ormawaFormOptions = useMemo(() => ormawas.map(o => ({
     value: o.id,
     label: o.name
@@ -194,6 +233,7 @@ export default function KomisiKeuanganView() {
     if (!newRec.title.trim() || !newRec.content.trim()) return;
 
     const targetOrm = ormawas.find(o => o.id === newRec.ormawaId) || { name: 'Ormawa' };
+    const selectedProkerObj = availableProkersForOrmawa.find(p => p.id === newRec.prokerId);
     const now = new Date();
     const dateFormatted = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -204,6 +244,8 @@ export default function KomisiKeuanganView() {
       id: `rec-${Date.now()}`,
       ormawaId: newRec.ormawaId,
       ormawaName: targetOrm.shortName || targetOrm.name,
+      prokerId: newRec.prokerId || null,
+      prokerTitle: selectedProkerObj?.title || null,
       title: newRec.title.trim(),
       category: newRec.category,
       priority: newRec.priority,
@@ -219,6 +261,7 @@ export default function KomisiKeuanganView() {
     setDetailRec(item);
     setNewRec({
       ormawaId: 'bem',
+      prokerId: '',
       title: '',
       category: 'Efisiensi Anggaran',
       priority: 'Sedang',
@@ -340,20 +383,42 @@ export default function KomisiKeuanganView() {
             </p>
           </div>
 
-          {/* Ormawa Dropdown Filter */}
-          <div className="w-full sm:w-60 md:w-64 shrink-0 self-start sm:self-center">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              Filter Ormawa
-            </span>
-            <DropdownSelect
-              value={selectedOrmawa}
-              onChange={setSelectedOrmawa}
-              options={ormawaFilterOptions}
-              placeholder="Semua Ormawa"
-              align="right"
-              triggerClassName="min-h-[38px] h-9.5 py-1.5 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full font-bold text-slate-800 hover:bg-white transition"
-              contentClassName="w-60 sm:w-64 z-50 shadow-xl"
-            />
+          {/* Filter Dropdowns: Ormawa & Proker */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+            {/* Filter Ormawa */}
+            <div className="w-full sm:w-44 md:w-52">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                Filter Ormawa
+              </span>
+              <DropdownSelect
+                value={selectedOrmawa}
+                onChange={(val) => {
+                  setSelectedOrmawa(val);
+                  setSelectedProkerFilter('all');
+                }}
+                options={ormawaFilterOptions}
+                placeholder="Semua Ormawa"
+                align="left"
+                triggerClassName="min-h-[38px] h-9.5 py-1.5 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full font-bold text-slate-800 hover:bg-white transition"
+                contentClassName="w-52 z-50 shadow-xl"
+              />
+            </div>
+
+            {/* Filter Proker BPH */}
+            <div className="w-full sm:w-52 md:w-60">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                Filter Proker
+              </span>
+              <DropdownSelect
+                value={selectedProkerFilter}
+                onChange={setSelectedProkerFilter}
+                options={prokerFilterOptions}
+                placeholder="Semua Proker"
+                align="right"
+                triggerClassName="min-h-[38px] h-9.5 py-1.5 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full font-bold text-slate-800 hover:bg-white transition"
+                contentClassName="w-60 sm:w-72 z-50 shadow-xl"
+              />
+            </div>
           </div>
         </div>
 
@@ -455,11 +520,20 @@ export default function KomisiKeuanganView() {
                     </div>
 
                     {/* Title */}
-                    <h4 className={`text-base font-bold leading-snug line-clamp-2 mt-3.5 mb-2 transition-colors ${
+                    <h4 className={`text-base font-bold leading-snug line-clamp-2 mt-3.5 mb-1.5 transition-colors ${
                       isHighlighted ? 'text-red-950' : 'text-slate-900 group-hover:text-red-600'
                     }`}>
                       {rec.title}
                     </h4>
+
+                    {/* Proker Badge jika terkait proker BPH / Ormawa */}
+                    {rec.prokerTitle && (
+                      <div className="mb-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-200/70 text-slate-700 text-[11px] font-semibold max-w-full truncate">
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
+                        <span className="text-slate-400 font-normal">Proker:</span>
+                        <span className="truncate">{rec.prokerTitle}</span>
+                      </div>
+                    )}
 
                     {/* Excerpt */}
                     <p className={`text-xs sm:text-sm leading-relaxed line-clamp-3 ${
@@ -597,6 +671,22 @@ export default function KomisiKeuanganView() {
                 </h2>
               </div>
 
+              {/* Tag Program Kerja Terkait */}
+              {detailRec.prokerTitle ? (
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                    Program Kerja Terkait:
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 px-2.5 py-1 rounded-lg bg-white border border-slate-200 shadow-2xs truncate max-w-[260px]">
+                    {detailRec.prokerTitle}
+                  </span>
+                </div>
+              ) : (
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 text-[11px] text-slate-500 font-medium">
+                  Catatan Umum / Non-Proker Khusus
+                </div>
+              )}
+
               <div className="space-y-1.5 pt-1">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                   Uraian Evaluasi Finansial
@@ -727,12 +817,43 @@ export default function KomisiKeuanganView() {
                   <label className="font-bold text-slate-800 block mb-1">Target Ormawa</label>
                   <DropdownSelect
                     value={newRec.ormawaId}
-                    onChange={(val) => setNewRec(prev => ({ ...prev, ormawaId: val }))}
+                    onChange={(val) => setNewRec(prev => ({ ...prev, ormawaId: val, prokerId: '' }))}
                     options={ormawaFormOptions}
                     placeholder="Pilih Ormawa"
                     triggerClassName="min-h-[42px] h-10 py-2 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full"
                     contentClassName="w-full z-50 shadow-xl"
                   />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-800">Program Kerja (Proker BPH / Ormawa)</label>
+                    <span className="text-[11px] text-slate-400">
+                      {availableProkersForOrmawa.length > 0 ? `${availableProkersForOrmawa.length} proker tersedia` : 'Belum ada proker terdaftar'}
+                    </span>
+                  </div>
+                  <DropdownSelect
+                    value={newRec.prokerId}
+                    onChange={(val) => {
+                      const selectedP = availableProkersForOrmawa.find(p => p.id === val);
+                      setNewRec(prev => ({ 
+                        ...prev, 
+                        prokerId: val,
+                        title: (!prev.title || prev.title.startsWith('Evaluasi Anggaran ')) && selectedP 
+                          ? `Evaluasi Anggaran ${selectedP.title}` 
+                          : prev.title
+                      }));
+                    }}
+                    options={prokerFormOptions}
+                    placeholder="Pilih Program Kerja"
+                    triggerClassName="min-h-[42px] h-10 py-2 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full font-medium"
+                    contentClassName="w-full z-50 shadow-xl max-h-60"
+                  />
+                  {availableProkersForOrmawa.length === 0 && (
+                    <p className="text-[11px] text-amber-600 mt-1">
+                      Belum ada proker untuk ormawa ini yang dibuat oleh BPH. Anda tetap dapat mencatat evaluasi umum non-proker.
+                    </p>
+                  )}
                 </div>
 
                 <div>

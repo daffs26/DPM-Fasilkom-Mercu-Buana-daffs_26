@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
@@ -189,6 +189,8 @@ function NotificationMenuDropdown({
 
 export default function Header({ onOpenAddProker, onOpenIssueSP, onToggleSidebar }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isKomisiPage = location.pathname.startsWith('/komisi');
   const { 
     ormawas, 
     selectedOrmawaFilter, 
@@ -619,7 +621,7 @@ export default function Header({ onOpenAddProker, onOpenIssueSP, onToggleSidebar
               </button>
             )}
 
-            {canModifyProkerAction && (
+            {canModifyProkerAction && !isKomisiPage && (
               <Button onClick={onOpenAddProker} size="sm" className="bg-red-600 hover:bg-red-700 text-white shadow-xs rounded-xl flex items-center gap-1.5 cursor-pointer">
                 <Plus className="w-3.5 h-3.5" />
                 <span className="hidden xl:inline">Tambah Proker</span>

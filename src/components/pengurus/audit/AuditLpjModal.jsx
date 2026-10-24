@@ -11,12 +11,12 @@ import {
   Users, 
   Coins, 
   FileCheck, 
-  Target, 
   ShieldCheck, 
   Download,
   TrendingDown,
   TrendingUp,
-  Loader2
+  Loader2,
+  UserCheck
 } from 'lucide-react';
 import { formatRupiah, formatDateRange } from '@/utils/formatters';
 import { canAuditProker } from '@/utils/permissions';
@@ -61,9 +61,9 @@ const PILLAR_CONFIGS = {
     activePresetCls: 'bg-red-600 text-white shadow-2xs'
   },
   output: {
-    icon: Target,
-    title: 'Mutu Output & Dampak',
-    subtitle: 'Kesesuaian hasil nyata kegiatan dengan visi ormawa',
+    icon: UserCheck,
+    title: 'Sikap & Profesionalitas Panitia',
+    subtitle: 'Keramahan, etika komunikasi, dan kesiapan panitia lapangan',
     badgeCls: 'bg-red-50 text-red-700 border-red-200',
     iconCls: 'bg-red-50 text-red-600 border-red-200/60',
     accentCls: 'accent-red-600',
@@ -700,7 +700,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                   disabled={isGuest}
                 />
 
-                {/* Pilar 5: Mutu Output */}
+                {/* Pilar 5: Sikap & Profesionalitas Panitia */}
                 <ParameterRow
                   pillarKey="output"
                   score={outputScore}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Dialog, 
   DialogContent, 
@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { 
   Mail, 
   Briefcase,
-  User
+  User,
+  Copy,
+  Check
 } from 'lucide-react';
 
 function LinkedInIcon({ className = "w-3.5 h-3.5" }) {
@@ -31,7 +33,17 @@ function InstagramIcon({ className = "w-3.5 h-3.5" }) {
 }
 
 export default function DetailAnggotaModal({ member, isOpen, onClose }) {
+  const [copied, setCopied] = useState(false);
+
   if (!member) return null;
+
+  const handleCopyNim = () => {
+    if (member.nim && member.nim !== '-') {
+      navigator.clipboard.writeText(member.nim);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -53,6 +65,11 @@ export default function DetailAnggotaModal({ member, isOpen, onClose }) {
                     Pimpinan Unit
                   </span>
                 )}
+                {member.isVacant && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+                    Dalam Penentuan
+                  </span>
+                )}
               </div>
 
               <DialogTitle className="text-base sm:text-xl font-bold text-slate-900 tracking-tight leading-snug pt-0.5 truncate">
@@ -61,9 +78,26 @@ export default function DetailAnggotaModal({ member, isOpen, onClose }) {
               <DialogDescription className="text-xs text-slate-600 font-semibold truncate">
                 {member.role}
               </DialogDescription>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium">
-                {member.prodi} • DPM FASILKOM UMB
-              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {member.nim && member.nim !== '-' ? (
+                  <button
+                    type="button"
+                    onClick={handleCopyNim}
+                    title="Klik untuk menyalin NIM"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 hover:border-red-300 hover:text-red-700 text-[11px] font-mono font-medium transition cursor-pointer shadow-2xs"
+                  >
+                    <span>NIM: {member.nim}</span>
+                    {copied ? (
+                      <Check className="w-3 h-3 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3 h-3 text-slate-400" />
+                    )}
+                  </button>
+                ) : null}
+                <span className="text-[11px] text-slate-500 font-medium">
+                  {member.prodi}
+                </span>
+              </div>
             </div>
           </div>
         </div>

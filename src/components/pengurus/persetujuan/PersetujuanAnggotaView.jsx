@@ -265,34 +265,52 @@ export default function PersetujuanAnggotaView() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={handleManualSync}
-              disabled={isSyncing}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition active:scale-95 cursor-pointer shadow-2xs flex items-center gap-1.5 touch-manipulation disabled:opacity-60"
-              title="Sinkronkan data permohonan dari database"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-red-600' : 'text-slate-400'}`} />
-              <span>{isSyncing ? 'Menyinkronkan...' : 'Segarkan'}</span>
-            </button>
+          <button
+            type="button"
+            onClick={handleManualSync}
+            disabled={isSyncing}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer shadow-2xs touch-manipulation disabled:opacity-60 shrink-0 self-start md:self-center"
+            title="Sinkronkan data permohonan dari database"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-red-600' : 'text-slate-400'}`} />
+            <span>{isSyncing ? 'Menyinkronkan...' : 'Segarkan Data'}</span>
+          </button>
+        </div>
+      </div>
 
-            <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-left">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                Permohonan Masuk
-              </span>
-              <span className="text-lg font-black text-[#8B1015] tabular-nums">
-                {pendingUsers.length} Permohonan
-              </span>
-            </div>
-            <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-left">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                Pengurus Aktif
-              </span>
-              <span className="text-lg font-black text-slate-900 tabular-nums">
-                {activeUsers.length} Pengurus DPM
-              </span>
-            </div>
+      {/* 2. Ringkasan Metrik Pengurus (Layout Grid Standar DPM) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+          <div>
+            <span className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-400 block tracking-wider">
+              Permohonan Masuk
+            </span>
+            <span className="text-xl sm:text-2xl font-black text-[#8B1015] tabular-nums mt-1 block">
+              {pendingUsers.length} Permohonan
+            </span>
+            <span className="text-xs text-slate-400 mt-0.5 block">
+              {pendingUsers.length > 0 ? 'Menunggu verifikasi pimpinan dewan' : 'Tidak ada permohonan tertunda'}
+            </span>
+          </div>
+          <div className="w-11 h-11 rounded-2xl bg-red-50 text-[#8B1015] flex items-center justify-center shrink-0 border border-red-100/80">
+            <Clock className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+          <div>
+            <span className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-400 block tracking-wider">
+              Pengurus Aktif
+            </span>
+            <span className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums mt-1 block">
+              {activeUsers.length} Pengurus DPM
+            </span>
+            <span className="text-xs text-slate-400 mt-0.5 block">
+              Fungsionaris terdaftar periode aktif
+            </span>
+          </div>
+          <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200/80">
+            <ShieldCheck className="w-5 h-5" />
           </div>
         </div>
       </div>
