@@ -12,17 +12,19 @@ import {
   Printer,
   Search,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  ClipboardCheck
 } from 'lucide-react';
 import { formatDateIndo, formatRupiah } from '@/utils/formatters';
 import { canAuditProker } from '@/utils/permissions';
+import { getScoreCategory, getAuditAverage0to10 } from '@/utils/auditScoring';
 
 const AUDIT_PARAMETERS = [
-  { no: '01', title: 'Kedisiplinan Rundown', bobot: '20 Poin', pct: '20%', desc: 'Ketepatan waktu dan alur rundown sesi di lapangan.', icon: Clock },
-  { no: '02', title: 'Capaian Peserta', bobot: '20 Poin', pct: '20%', desc: 'Tingkat kehadiran peserta sesuai target proposal.', icon: Users },
-  { no: '03', title: 'Efisiensi Anggaran', bobot: '20 Poin', pct: '20%', desc: 'Realisasi sesuai RAB dan kelengkapan bukti nota sah.', icon: Coins },
-  { no: '04', title: 'Ketepatan Waktu Berkas', bobot: '20 Poin', pct: '20%', desc: 'Ketepatan waktu pengumpulan Proposal (H-14) & LPJ (H+14).', icon: FileCheck },
-  { no: '05', title: 'Sikap & Profesionalitas Panitia', bobot: '20 Poin', pct: '20%', desc: 'Etika, keramahan, koordinasi panitia, dan kepatuhan SOP lapangan.', icon: UserCheck }
+  { no: '01', title: 'Kedisiplinan Rundown', bobot: '0 - 10', pct: '20%', desc: 'Ketepatan waktu dan alur rundown sesi di lapangan.', icon: Clock },
+  { no: '02', title: 'Capaian Peserta', bobot: '0 - 10', pct: '20%', desc: 'Tingkat kehadiran peserta sesuai target proposal.', icon: Users },
+  { no: '03', title: 'Efisiensi Anggaran', bobot: '0 - 10', pct: '20%', desc: 'Realisasi sesuai RAB dan kelengkapan bukti nota sah.', icon: Coins },
+  { no: '04', title: 'Ketepatan Waktu Berkas', bobot: '0 - 10', pct: '20%', desc: 'Ketepatan waktu pengumpulan Proposal (H-14) & LPJ (H+14).', icon: FileCheck },
+  { no: '05', title: 'Sikap & Profesionalitas Panitia', bobot: '0 - 10', pct: '20%', desc: 'Etika, keramahan, koordinasi panitia, dan kepatuhan SOP lapangan.', icon: UserCheck }
 ];
 
 function AuditSlaStatus({ p }) {
@@ -45,16 +47,22 @@ function AuditScoreBadge({ audit }) {
     );
   }
 
-  let badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (audit.predikat === 'B') badgeColor = 'bg-red-50 text-red-700 border-red-200';
-  if (audit.predikat === 'C') badgeColor = 'bg-amber-50 text-amber-700 border-amber-200';
-  if (audit.predikat === 'D') badgeColor = 'bg-rose-50 text-rose-700 border-rose-200';
+  const avgScore =
+    audit.averageScore !== undefined && audit.averageScore !== null
+      ? Number(audit.averageScore)
+      : audit.totalScore !== undefined && audit.totalScore !== null
+        ? Number((Number(audit.totalScore) / 10).toFixed(1))
+        : 0;
+  const category = getScoreCategory(avgScore);
+  const label = ['Kurang', 'Cukup', 'Baik'].includes(audit.predikat)
+    ? audit.predikat
+    : category.label;
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs font-black text-slate-900 tabular-nums">{audit.totalScore}</span>
-      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badgeColor}`}>
-        Predikat {audit.predikat}
+      <span className="text-xs font-black text-slate-900 tabular-nums">{avgScore}/10</span>
+      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${category.badgeCls}`}>
+        {label}
       </span>
     </div>
   );
@@ -64,7 +72,7 @@ const AuditEvaluasiDanPilarCard = React.memo(function AuditEvaluasiDanPilarCard(
   auditedCount = 0,
   totalCount = 0,
   passedCount = 0,
-  avgScore = 0
+  avgScore = null
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -90,7 +98,7 @@ const AuditEvaluasiDanPilarCard = React.memo(function AuditEvaluasiDanPilarCard(
             </span>
           </div>
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
-            <span className="text-emerald-700 font-medium text-[11px]">Lulus:</span>
+            <span className="text-emerald-700 font-medium text-[11px]">Baik:</span>
             <span className="font-bold text-emerald-800 tabular-nums text-xs">
               {passedCount}
             </span>
@@ -98,7 +106,7 @@ const AuditEvaluasiDanPilarCard = React.memo(function AuditEvaluasiDanPilarCard(
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-red-50 border border-red-200 text-xs">
             <span className="text-red-700 font-medium text-[11px]">Rata-rata:</span>
             <span className="font-bold text-red-800 tabular-nums text-xs">
-              {avgScore > 0 ? `${avgScore}/100` : '-'}
+              {avgScore !== null ? `${avgScore}/10` : '-'}
             </span>
           </div>
 
@@ -214,7 +222,11 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
       <div className={`grid gap-4 mt-5 ${canViewAll ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 max-w-xl'}`}>
         {displayedOrmawas.map((o) => {
           const oProkers = prokers.filter(p => p.ormawaId === o.id);
-          const auditedProkers = oProkers.filter(p => p.lpj?.auditScore);
+          const auditedProkers = oProkers.filter(p => getAuditAverage0to10(p) !== null);
+          const ormawaAvgScore = auditedProkers.length > 0
+            ? Number((auditedProkers.reduce((acc, p) => acc + getAuditAverage0to10(p), 0) / auditedProkers.length).toFixed(1))
+            : null;
+          const ormawaCategory = ormawaAvgScore !== null ? getScoreCategory(ormawaAvgScore) : null;
           const hasOverdue = oProkers.some(p => p.status === 'lpj_overdue');
 
           // Mapping sesuai instruksi user: nama UMB, nickname instagram, lingkup ormawa, dan nama ketua
@@ -285,7 +297,7 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
                 {/* 3-Kolom Statistik Ringkas (Bahasa Indonesia) */}
                 <div className="mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-slate-100 grid grid-cols-3 text-center">
                   <div>
-                    <span className="text-sm sm:text-lg font-bold text-slate-900 block leading-tight">
+                    <span className="text-sm sm:text-lg font-bold text-slate-900 block leading-tight tabular-nums">
                       {oProkers.length}
                     </span>
                     <span className="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-1 block">
@@ -293,7 +305,7 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
                     </span>
                   </div>
                   <div>
-                    <span className="text-sm sm:text-lg font-bold text-slate-900 block leading-tight">
+                    <span className="text-sm sm:text-lg font-bold text-slate-900 block leading-tight tabular-nums">
                       {auditedProkers.length}
                     </span>
                     <span className="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-1 block">
@@ -301,13 +313,27 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
                     </span>
                   </div>
                   <div>
-                    <span className="text-sm sm:text-lg font-bold text-slate-900 block leading-tight">
+                    <span className="text-sm sm:text-lg font-bold text-slate-900 block leading-tight tabular-nums">
                       {complianceRate}%
                     </span>
                     <span className="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-1 block">
                       Kepatuhan
                     </span>
                   </div>
+                </div>
+
+                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[11px] font-medium text-slate-500">Rata-rata Skor</span>
+                  {ormawaAvgScore !== null && ormawaCategory ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-black text-slate-900 tabular-nums">{ormawaAvgScore}/10</span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${ormawaCategory.badgeCls}`}>
+                        {ormawaCategory.label}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] font-semibold text-slate-400">Belum dinilai</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -318,7 +344,7 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
   );
 });
 
-function AuditProkerTable({ prokers, ormawas, onAuditLPJ, onPrintDoc }) {
+function AuditProkerTable({ prokers, ormawas, onAuditLPJ, onOpenFormPengawasan, onPrintDoc }) {
   const currentUser = useStore(state => state.currentUser);
   const isGuest = currentUser?.role === 'guest' || currentUser?.role === 'civitas';
   const canAudit = canAuditProker(currentUser?.role);
@@ -507,6 +533,17 @@ function AuditProkerTable({ prokers, ormawas, onAuditLPJ, onPrintDoc }) {
                               <ShieldCheck className="w-3.5 h-3.5" />
                               <span>{audit ? 'Ubah Penilaian' : 'Input Audit'}</span>
                             </button>
+                            {onOpenFormPengawasan && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenFormPengawasan(p)}
+                                className="min-h-[42px] min-w-[42px] h-11 w-11 p-2 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl transition flex items-center justify-center shrink-0 cursor-pointer active:scale-95"
+                                title="Buka Form Pengawasan & Inspeksi"
+                                aria-label={`Buka form pengawasan untuk ${p.title}`}
+                              >
+                                <ClipboardCheck className="w-4 h-4 text-slate-600" />
+                              </button>
+                            )}
                             {audit && (
                               <button
                                 type="button"
@@ -621,6 +658,17 @@ function AuditProkerTable({ prokers, ormawas, onAuditLPJ, onPrintDoc }) {
                             <ShieldCheck className="w-3.5 h-3.5" />
                             <span>{audit ? 'Ubah Penilaian' : 'Input Audit'}</span>
                           </button>
+                          {onOpenFormPengawasan && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenFormPengawasan(p)}
+                              className="p-1.5 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl transition cursor-pointer"
+                              title="Buka Form Pengawasan & Inspeksi"
+                              aria-label={`Buka form pengawasan untuk ${p.title}`}
+                            >
+                              <ClipboardCheck className="w-4 h-4 text-slate-600" />
+                            </button>
+                          )}
                           {audit && (
                             <button
                               onClick={() => onPrintDoc({ type: 'audit', ...p, ormawaName: ormawa?.name })}
@@ -644,7 +692,7 @@ function AuditProkerTable({ prokers, ormawas, onAuditLPJ, onPrintDoc }) {
   );
 }
 
-export default function AuditView({ onAuditLPJ, onPrintDoc }) {
+export default function AuditView({ onAuditLPJ, onOpenFormPengawasan, onPrintDoc }) {
   const { ormawas, prokers, currentUser } = useStore(useShallow(state => ({
     ormawas: state.ormawas,
     prokers: state.prokers,
@@ -658,12 +706,12 @@ export default function AuditView({ onAuditLPJ, onPrintDoc }) {
   const displayedProkers = canViewAll ? prokers : prokers.filter(p => p.ormawaId === currentUser?.ormawaId);
   const displayedOrmawas = canViewAll ? ormawas : ormawas.filter(o => o.id === currentUser?.ormawaId);
 
-  // Quick Stats
-  const auditedList = displayedProkers.filter(p => p.lpj?.auditScore);
+  // Quick Stats (Skala 0 - 10)
+  const auditedList = displayedProkers.filter(p => getAuditAverage0to10(p) !== null);
   const avgScore = auditedList.length > 0 
-    ? Math.round(auditedList.reduce((acc, p) => acc + p.lpj.auditScore, 0) / auditedList.length)
-    : 0;
-  const passedCount = auditedList.filter(p => p.lpj.auditScore >= 70).length;
+    ? Number((auditedList.reduce((acc, p) => acc + getAuditAverage0to10(p), 0) / auditedList.length).toFixed(1))
+    : null;
+  const passedCount = auditedList.filter(p => getAuditAverage0to10(p) >= 8).length;
 
   return (
     <div className="space-y-5">
@@ -678,6 +726,7 @@ export default function AuditView({ onAuditLPJ, onPrintDoc }) {
         prokers={displayedProkers} 
         ormawas={displayedOrmawas} 
         onAuditLPJ={onAuditLPJ} 
+        onOpenFormPengawasan={onOpenFormPengawasan}
         onPrintDoc={onPrintDoc} 
       />
     </div>

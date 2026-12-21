@@ -55,8 +55,9 @@ export function mapSupabaseToProker(row) {
       filePath: lpj.filePath || null,
       uploadDate: lpj.uploadDate || null,
       deadlineDate: lpj.deadlineDate || null,
-      auditScore: lpj.auditScore || null,
+      auditScore: lpj.auditScore ?? null,
       reviewStatus: lpj.reviewStatus || null,
+      auditDetails: lpj.auditDetails || null,
       notes: Array.isArray(lpj.notes) ? lpj.notes : [],
       realisasiDana: Number(lpj.realisasiDana) || 0,
       realisasiPeserta: Number(lpj.realisasiPeserta) || 0
@@ -247,9 +248,13 @@ export const prokerService = {
    */
   async auditLpj(id, auditPayload) {
     const existing = await this.getProkerById(id);
+    const totalScore = auditPayload.totalScore ?? auditPayload.auditDetails?.totalScore ?? auditPayload.auditScore ?? null;
+    const auditDetails = auditPayload.auditDetails || null;
     const updatedLpjData = {
       ...(existing?.lpj || {}),
-      ...auditPayload,
+      reviewStatus: 'approved',
+      auditScore: totalScore,
+      auditDetails,
       realisasiDana: auditPayload.realisasiDana ?? existing?.realisasiDana ?? 0,
       realisasiPeserta: auditPayload.realisasiPeserta ?? existing?.realisasiPeserta ?? 0,
       auditedAt: new Date().toISOString(),

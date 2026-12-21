@@ -642,7 +642,7 @@ export default function PersetujuanAnggotaView() {
                   <select
                     value={approvalRole}
                     onChange={(e) => setApprovalRole(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 text-xs focus:outline-none focus:ring-1 focus:ring-slate-950 cursor-pointer appearance-none"
+                    className="w-full h-11 pl-3.5 pr-11 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 text-xs focus:outline-none focus:ring-1 focus:ring-slate-950 cursor-pointer appearance-none"
                   >
                     {KOMISI_OPTIONS.map(opt => (
                       <option key={opt.value} value={opt.value}>
@@ -650,7 +650,7 @@ export default function PersetujuanAnggotaView() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
             </div>
@@ -792,7 +792,7 @@ export default function PersetujuanAnggotaView() {
                   <select
                     value={mutasiRole}
                     onChange={(e) => setMutasiRole(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 text-xs focus:outline-none focus:ring-1 focus:ring-slate-950 cursor-pointer appearance-none"
+                    className="w-full h-11 pl-3.5 pr-11 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 text-xs focus:outline-none focus:ring-1 focus:ring-slate-950 cursor-pointer appearance-none"
                   >
                     {KOMISI_OPTIONS.map(opt => (
                       <option key={opt.value} value={opt.value}>
@@ -800,7 +800,7 @@ export default function PersetujuanAnggotaView() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
             </div>

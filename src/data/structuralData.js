@@ -6,20 +6,24 @@
  * 1. Badan Pengurus Harian (BPH):
  *    - Ketua Umum: Muhammad Avrizal (41524010132)
  *    - Wakil Ketua Umum: Muhammad Daffa Aulia Syahrul (41824010013)
- *    - Sekretaris Umum: Yoga Gusti Rachmadi (41524010010)
- *    - Sekretaris: Muhammad Nauval Aqillah Khatami (41524010129)
+ *    - Sekretaris 1: Yoga Gusti Rachmadi (41524010010)
+ *    - Sekretaris 2: Muhammad Nauval Aqillah Khatami (41524010129)
  *    - Bendahara 1: Zahra Andini (41824010008)
+ *    - Bendahara 2: Nia Putri Rahmadani (41524010124)
  * 2. Komisi Keuangan:
  *    - Kepala Komisi: Dahlia (41524010101)
  *    - Anggota: Aprilia Rachel de Chantal (41524010183)
- * 3. Komisi Pengawasan:
+ * 3. Komisi Advokasi:
+ *    - Formasi Terbuka (Kepala Komisi & Anggota belum terisi)
+ * 4. Komisi Pengawasan:
  *    - Kepala Komisi: Fadjar Kurniawan (41824010044)
  *    - Anggota: Gilang Candra Irawan (41524010004)
  *    - Anggota: Muhammad Jabbaar Muliawan (41524010003)
- * 4. Komisi Komunikasi dan Informasi (Kominfo):
+ * 5. Komisi Komunikasi dan Informasi (Kominfo):
  *    - Kepala Komisi: Rafi Ar-Rasyid (41524010166)
  *    - Anggota: Dava Ibnu Parsya (41824010042)
  *    - Anggota: Daffa Maulana Rasyid (41824010028)
+ *    - Anggota: Anggi Beauty RahmaPutri (41524010061)
  */
 
 export const structuralCategories = [
@@ -27,6 +31,7 @@ export const structuralCategories = [
   { key: 'exec', label: 'Pimpinan Utama' },
   { key: 'admin', label: 'Kesekretariatan & Kebendaharaan' },
   { key: 'keuangan', label: 'Komisi Keuangan' },
+  { key: 'advokasi', label: 'Komisi Advokasi' },
   { key: 'pengawasan', label: 'Komisi Pengawasan' },
   { key: 'kominfo', label: 'Komisi Kominfo' },
 ];
@@ -91,26 +96,26 @@ export const structuralMembers = [
     motto: 'Aksi nyata dalam mengawal tata kelola organisasi yang adaptif dan akuntabel.'
   },
 
-  // ── LEVEL 3: SEKRETARIS UMUM ─────────────────────────────────────────
+  // ── LEVEL 3: SEKRETARIS 1 ────────────────────────────────────────────
   {
     id: 'sekretaris',
     name: 'Yoga Gusti Rachmadi',
     nim: '41524010010',
     prodi: 'Teknik Informatika',
-    role: 'Sekretaris Umum DPM FASILKOM',
+    role: 'Sekretaris 1 DPM FASILKOM',
     tier: 'pelaksana',
     category: 'admin',
     unit: 'Kesekretariatan',
     isLead: true,
-    badgeText: 'Sekretaris Umum',
+    badgeText: 'Sekretaris 1',
     badgeColor: 'bg-red-600 text-white border-red-400/40',
-    watermark: 'SECRETARY GENERAL',
+    watermark: 'SECRETARY',
     cardGradient: 'from-red-950 via-slate-900 to-slate-950',
     image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Sekretaris Umum memimpin tata kelola administrasi umum, legalitas persuratan resmi, dan repositori kearsipan DPM FASILKOM.',
+    deskripsi: 'Sekretaris 1 memimpin tata kelola administrasi umum, legalitas persuratan resmi, dan repositori kearsipan DPM FASILKOM.',
     tupoksi: [
       'Membuat surat resmi dan undangan kelembagaan dewan perwakilan.',
       'Mengkoordinasikan penyusunan notulen resmi sidang pleno, hearing, dan rapat koordinasi.',
@@ -132,6 +137,7 @@ export const structuralMembers = [
     tier: 'pelaksana',
     category: 'admin',
     unit: 'Kebendaharaan',
+    isLead: true,
     badgeText: 'Bendahara 1',
     badgeColor: 'bg-red-600 text-white border-red-400/40',
     watermark: 'TREASURY',
@@ -152,18 +158,47 @@ export const structuralMembers = [
     motto: 'Disiplin finansial melahirkan kepercayaan publik yang berkesinambungan.'
   },
 
-  // ── LEVEL 3: SEKRETARIS ──────────────────────────────────────────────
+  // ── LEVEL 3: BENDAHARA 2 ─────────────────────────────────────────────
+  {
+    id: 'bendahara-2',
+    name: 'Nia Putri Rahmadani',
+    nim: '41524010124',
+    prodi: 'Teknik Informatika',
+    role: 'Bendahara 2 DPM FASILKOM',
+    tier: 'pelaksana',
+    category: 'admin',
+    unit: 'Kebendaharaan',
+    isLead: false,
+    badgeText: 'Bendahara 2',
+    badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
+    watermark: 'TREASURY',
+    cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
+    image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80',
+    email: '',
+    linkedin: '',
+    instagram: '',
+    deskripsi: 'Bendahara 2 mendampingi Bendahara 1 dalam pencatatan transaksi kas internal, pengarsipan nota, dan pelaporan keuangan berkala.',
+    tupoksi: [
+      'Membantu pencatatan pemasukan dan pengeluaran kas operasional internal DPM.',
+      'Mengarsipkan bukti pembayaran, kuitansi, dan nota transaksi secara digital.',
+      'Mendukung penyusunan laporan keuangan berkala untuk rapat pleno.'
+    ],
+    fokusInti: 'Menjaga kerapian pembukuan dan kelengkapan bukti transaksi kas internal DPM FASILKOM.',
+    motto: 'Ketelitian pencatatan adalah kunci akuntabilitas keuangan organisasi.'
+  },
+
+  // ── LEVEL 3: SEKRETARIS 2 ────────────────────────────────────────────
   {
     id: 'sekretaris-2',
     name: 'Muhammad Nauval Aqillah Khatami',
     nim: '41524010129',
     prodi: 'Teknik Informatika',
-    role: 'Sekretaris DPM FASILKOM',
+    role: 'Sekretaris 2 DPM FASILKOM',
     tier: 'pelaksana',
     category: 'admin',
     unit: 'Kesekretariatan',
     isLead: false,
-    badgeText: 'Sekretaris',
+    badgeText: 'Sekretaris 2',
     badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
     watermark: 'SECRETARY',
     cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
@@ -171,7 +206,7 @@ export const structuralMembers = [
     email: '',
     linkedin: '',
     instagram: '',
-    deskripsi: 'Sekretaris bertugas mendukung administrasi operasional, pencatatan risalah rapat pleno, dan sirkulasi surat masuk/keluar.',
+    deskripsi: 'Sekretaris 2 bertugas mendukung administrasi operasional, pencatatan risalah rapat pleno, dan sirkulasi surat masuk/keluar.',
     tupoksi: [
       'Membantu penyusunan surat operasional dan notulensi risalah rapat internal dewan.',
       'Mengelola pencatatan administrasi surat masuk dan keluar secara digital.',
@@ -408,6 +443,33 @@ export const structuralMembers = [
     ],
     fokusInti: 'Memastikan pesan dan siaran informasi parlemen mahasiswa tersampaikan secara humanis dan responsif.',
     motto: 'Menghadirkan informasi parlemen yang ramah, cepat, dan mudah diakses oleh mahasiswa.'
+  },
+  {
+    id: 'kom-member-3',
+    name: 'Anggi Beauty RahmaPutri',
+    nim: '41524010061',
+    prodi: 'Teknik Informatika',
+    role: 'Anggota Komisi Kominfo',
+    tier: 'pelaksana',
+    category: 'kominfo',
+    unit: 'Komisi Kominfo',
+    isLead: false,
+    badgeText: 'Anggota Komisi Kominfo',
+    badgeColor: 'bg-red-50 text-red-700 border-red-200/80',
+    watermark: 'MEDIA',
+    cardGradient: 'from-red-950/80 via-slate-900 to-slate-950',
+    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
+    email: '',
+    linkedin: '',
+    instagram: '',
+    deskripsi: 'Mendukung produksi konten, dokumentasi, dan publikasi informasi resmi Komisi Kominfo DPM FASILKOM.',
+    tupoksi: [
+      'Membantu produksi konten publikasi dan materi informasi untuk media sosial DPM.',
+      'Mendukung dokumentasi visual kegiatan resmi serta sidang pleno dewan.',
+      'Membantu penyebaran pengumuman kelembagaan agar menjangkau mahasiswa Fasilkom.'
+    ],
+    fokusInti: 'Memperkuat kualitas publikasi dan komunikasi digital DPM FASILKOM kepada seluruh mahasiswa.',
+    motto: 'Komunikasi yang konsisten menjaga kedekatan dan keterbukaan informasi kampus.'
   }
 ];
 
@@ -427,7 +489,7 @@ export const structuralRoleMatrix = [
   },
   {
     id: 'sekretaris',
-    role: 'Sekretaris Umum & Sekretaris',
+    role: 'Sekretaris 1 & Sekretaris 2',
     group: 'bph',
     tag: 'Kesekretariatan',
     deskripsi: 'Mengelola tata administrasi umum, legalitas korespondensi, dan kearsipan kelembagaan.',
@@ -439,7 +501,7 @@ export const structuralRoleMatrix = [
   },
   {
     id: 'bendahara',
-    role: 'Bendahara 1',
+    role: 'Bendahara 1 & Bendahara 2',
     group: 'bph',
     tag: 'Kebendaharaan',
     deskripsi: 'Mengelola arus kas operasional, rencana anggaran, dan akuntabilitas belanja internal.',
@@ -462,6 +524,18 @@ export const structuralRoleMatrix = [
     ]
   },
   {
+    id: 'advokasi',
+    role: 'Komisi Advokasi',
+    group: 'komisi',
+    tag: 'Formasi Terbuka',
+    deskripsi: 'Menampung, mengolah, dan memperjuangkan aspirasi serta advokasi kebutuhan mahasiswa Fasilkom.',
+    responsibilities: [
+      'Menghimpun dan mengklasifikasi aspirasi mahasiswa Fakultas Ilmu Komputer.',
+      'Menyusun kajian advokasi terkait kebijakan akademik dan fasilitas kemahasiswaan.',
+      'Menyalurkan rekomendasi resmi kepada pimpinan dewan dan pihak fakultas.'
+    ]
+  },
+  {
     id: 'pengawasan',
     role: 'Komisi Pengawasan',
     group: 'komisi',
@@ -477,7 +551,7 @@ export const structuralRoleMatrix = [
     id: 'kominfo',
     role: 'Komisi Kominfo',
     group: 'komisi',
-    tag: 'Kepala & 2 Anggota',
+    tag: 'Kepala & 3 Anggota',
     deskripsi: 'Mengelola publikasi kebijakan, media komunikasi, dan penyebaran informasi parlemen.',
     responsibilities: [
       'Mempublikasikan informasi kegiatan, hasil rapat, dan kebijakan DPM.',

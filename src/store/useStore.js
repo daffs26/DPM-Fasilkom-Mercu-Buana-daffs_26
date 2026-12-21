@@ -20,6 +20,8 @@ import { authService } from '../services/authService';
 import { prokerService } from '../services/prokerService';
 import { budgetService } from '../services/budgetService';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { canAuditProker } from '../utils/permissions';
+import { calculateAuditSummary } from '../utils/auditScoring';
 
 export const useStore = create(
   persist(
@@ -84,13 +86,14 @@ export const useStore = create(
           }
         }
 
-        // Validasi Akun Pengurus (Lokal / Fallback)
-        const user = get().users.find(u => 
-          (u.email?.toLowerCase() === clean || 
-           u.gmail?.toLowerCase() === clean || 
-           u.username?.toLowerCase() === clean || 
+        // Validasi Akun Pengurus (Lokal / Fallback termasuk akun demo bawaan)
+        const findMatchingUser = (list) => list.find(u =>
+          (u.email?.toLowerCase() === clean ||
+           u.gmail?.toLowerCase() === clean ||
+           u.username?.toLowerCase() === clean ||
            (u.nim && u.nim.trim() === rawIdentifier))
         );
+        const user = findMatchingUser(get().users) || findMatchingUser(INITIAL_USERS);
 
         if (user) {
           if (user.password !== password) {
@@ -124,23 +127,31 @@ export const useStore = create(
         return { success: false, message: 'Gmail atau NIM belum terdaftar sebagai pengurus DPM.' };
       },
 
-      // Direct Login khusus akun komisi DPM
+      // Direct Login khusus akun komisi DPM (mode demo)
       directLogin: (identifier) => {
         const clean = (identifier || '').trim().toLowerCase();
-        const user = get().users.find(u => 
-          (u.email?.toLowerCase() === clean || 
-           u.gmail?.toLowerCase() === clean || 
-           u.username?.toLowerCase() === clean || 
-           (u.nim && u.nim.trim() === identifier.trim())) && 
+        const raw = (identifier || '').trim();
+        const findApproved = (list) => list.find(u =>
+          (u.email?.toLowerCase() === clean ||
+           u.gmail?.toLowerCase() === clean ||
+           u.username?.toLowerCase() === clean ||
+           (u.nim && u.nim.trim() === raw)) &&
           u.status === 'approved'
         );
+        const user = findApproved(get().users) || findApproved(INITIAL_USERS);
         if (user) {
           const userWithLogin = {
             ...user,
             lastLogin: user.lastLogin || '27 September 2026'
           };
-          set({ currentUser: userWithLogin, selectedOrmawaFilter: 'all' });
-          return { success: true };
+          const existsInStore = get().users.some(u => u.id === user.id);
+          set((state) => ({
+            users: existsInStore ? state.users : [...state.users, userWithLogin],
+            currentUser: userWithLogin,
+            selectedOrmawaFilter: 'all',
+            activeTab: 'dashboard'
+          }));
+          return { success: true, user: userWithLogin };
         }
         return { success: false, message: `Akun komisi ${identifier} tidak ditemukan.` };
       },
@@ -1311,11 +1322,19 @@ export const useStore = create(
 
       // 4. INSPEKSI LAPANGAN HARI-H DPM
       saveInspection: (prokerId, inspectionData) => {
+        if (!canAuditProker(get().currentUser?.role)) {
+          return { success: false, error: 'Akses ditolak: hanya Komisi Pengawasan dan Wakil Ketua Umum yang dapat mengisi inspeksi.' };
+        }
         const todayStr = new Date().toISOString().split('T')[0];
+        let syncedInspection = null;
 
         set((state) => {
           const proker = state.prokers.find(p => p.id === prokerId);
           if (!proker) return state;
+
+          const parsedPeserta = inspectionData.realisasiPeserta !== '' && inspectionData.realisasiPeserta !== undefined && inspectionData.realisasiPeserta !== null
+            ? Number(inspectionData.realisasiPeserta)
+            : proker.targetPeserta;
 
           const inspectionObj = {
             inspected: true,
@@ -1323,15 +1342,16 @@ export const useStore = create(
             inspectionDate: todayStr,
             rundownAccuracy: inspectionData.rundownAccuracy || 'On-Time',
             sopCompliance: inspectionData.sopCompliance || 'Sangat Patuh',
-            realisasiPeserta: Number(inspectionData.realisasiPeserta) || proker.targetPeserta,
-            inspectionNotes: inspectionData.inspectionNotes || 'Pengawasan hari-H terlaksana dengan baik.'
+            realisasiPeserta: Number.isFinite(parsedPeserta) && parsedPeserta >= 0 ? parsedPeserta : proker.targetPeserta,
+            inspectionNotes: (inspectionData.inspectionNotes || '').trim() || 'Pengawasan hari-H terlaksana dengan baik.'
           };
+          syncedInspection = inspectionObj;
 
           const newLog = createLogEntry({
             ormawaId: proker.ormawaId,
             type: 'inspection_done',
             title: `Berita Acara Hari-H Diisi: ${proker.title}`,
-            description: `Tim DPM telah melakukan pengawasan lapangan. Rundown: ${inspectionObj.rundownAccuracy}. Kepatuhan SOP: ${inspectionObj.sopCompliance}.`,
+            description: `Tim Pengawasan telah melakukan pengawasan lapangan. Rundown: ${inspectionObj.rundownAccuracy}. Kepatuhan SOP: ${inspectionObj.sopCompliance}.`,
             actor: (get().currentUser?.name || 'Sistem'),
             formattedDate: get().getFormattedDate()
           });
@@ -1345,6 +1365,13 @@ export const useStore = create(
             activityLogs: [newLog, ...state.activityLogs]
           };
         });
+
+        if (isSupabaseConfigured && syncedInspection) {
+          prokerService.submitInspection(prokerId, syncedInspection).catch(err => {
+            console.warn('[useStore] saveInspection cloud sync error:', err);
+          });
+        }
+        return { success: true };
       },
 
       // 5. UPLOAD LPJ PROKER
@@ -1451,51 +1478,61 @@ export const useStore = create(
         }
       },
 
-      // 6. AUDIT PARAMETER KEBERHASILAN PROKER DPM
+      // 6. AUDIT PARAMETER KEBERHASILAN PROKER DPM (Skala 0 - 10 per pilar)
       auditLPJ: (prokerId, auditData) => {
+        if (!canAuditProker(get().currentUser?.role)) {
+          return { success: false, error: 'Akses ditolak: hanya Komisi Pengawasan dan Wakil Ketua Umum yang dapat mengisi penilaian.' };
+        }
         const todayStr = new Date().toISOString().split('T')[0];
-
-        const rundownScore = Number(auditData.rundownScore) || 20;
-        const pesertaScore = Number(auditData.pesertaScore) || 20;
-        const anggaranScore = Number(auditData.anggaranScore) || 20;
-        const slaScore = Number(auditData.slaScore) || 20;
-        const outputScore = Number(auditData.outputScore) || 20;
-        const totalScore = Math.min(100, Math.max(0, rundownScore + pesertaScore + anggaranScore + slaScore + outputScore));
-
-        let predikat = 'A';
-        if (totalScore < 55) predikat = 'D';
-        else if (totalScore < 70) predikat = 'C';
-        else if (totalScore < 85) predikat = 'B';
+        const summary = calculateAuditSummary(auditData);
 
         const auditDetails = {
-          rundownScore,
-          pesertaScore,
-          anggaranScore,
-          slaScore,
-          outputScore,
-          totalScore,
-          predikat,
-          catatanDPM: auditData.catatanDPM || 'Pelaksanaan kegiatan telah diaudit dan disahkan oleh DPM Fasilkom UMB.',
+          scale: summary.scale,
+          rundownScore: summary.rundownScore,
+          pesertaScore: summary.pesertaScore,
+          anggaranScore: summary.anggaranScore,
+          slaScore: summary.slaScore,
+          outputScore: summary.outputScore,
+          rawTotal: summary.rawTotal,
+          averageScore: summary.averageScore,
+          totalScore: summary.totalScore,
+          predikat: summary.predikat,
+          catatanDPM: (auditData.catatanDPM || '').trim() || 'Pelaksanaan kegiatan telah diaudit dan disahkan oleh Komisi Pengawasan DPM Fasilkom UMB.',
           auditedBy: (get().currentUser?.name || 'Sistem'),
           auditDate: todayStr
         };
+
+        let syncedRealisasiDana = 0;
+        let syncedRealisasiPeserta = 0;
 
         set((state) => {
           const proker = state.prokers.find(p => p.id === prokerId);
           if (!proker) return state;
 
+          const parsedDana = auditData.realisasiDana !== undefined && auditData.realisasiDana !== null && auditData.realisasiDana !== ''
+            ? Number(auditData.realisasiDana)
+            : (Number(proker.realisasiDana) || Number(proker.rab) || 0);
+          syncedRealisasiDana = Number.isFinite(parsedDana) && parsedDana >= 0 ? parsedDana : 0;
+
+          const parsedPeserta = auditData.realisasiPeserta !== undefined && auditData.realisasiPeserta !== null && auditData.realisasiPeserta !== ''
+            ? Number(auditData.realisasiPeserta)
+            : (Number(proker.realisasiPeserta) || Number(proker.targetPeserta) || 0);
+          syncedRealisasiPeserta = Number.isFinite(parsedPeserta) && parsedPeserta >= 0 ? parsedPeserta : 0;
+
           const updatedLPJ = {
             ...proker.lpj,
             reviewStatus: 'approved',
-            auditScore: totalScore,
+            auditScore: summary.totalScore,
+            realisasiDana: syncedRealisasiDana,
+            realisasiPeserta: syncedRealisasiPeserta,
             auditDetails
           };
 
           const newLog = createLogEntry({
             ormawaId: proker.ormawaId,
             type: 'lpj_approved',
-            title: `Audit Selesai: ${proker.title} - Nilai ${totalScore} (${predikat})`,
-            description: `DPM resmi mengesahkan LPJ ${proker.title} dengan predikat ${predikat} (Skor: ${totalScore}/100). Catatan: "${auditDetails.catatanDPM}"`,
+            title: `Audit Selesai: ${proker.title} - Skor ${summary.averageScore}/10 (${summary.predikat})`,
+            description: `Komisi Pengawasan mengesahkan penilaian ${proker.title} dengan kategori ${summary.predikat} (Rata-rata: ${summary.averageScore}/10, Setara: ${summary.totalScore}/100). Catatan: "${auditDetails.catatanDPM}"`,
             actor: (get().currentUser?.name || 'Sistem'),
             formattedDate: get().getFormattedDate()
           });
@@ -1504,7 +1541,8 @@ export const useStore = create(
             prokers: state.prokers.map(p => p.id === prokerId ? {
               ...p,
               status: 'completed',
-              realisasiDana: Number(auditData.realisasiDana) || p.rab,
+              realisasiDana: syncedRealisasiDana,
+              realisasiPeserta: syncedRealisasiPeserta,
               lpj: updatedLPJ
             } : p),
             activityLogs: [newLog, ...state.activityLogs]
@@ -1513,12 +1551,15 @@ export const useStore = create(
 
         if (isSupabaseConfigured) {
           prokerService.auditLpj(prokerId, {
-            ...auditDetails,
-            realisasiDana: Number(auditData.realisasiDana) || 0
+            totalScore: summary.totalScore,
+            auditDetails,
+            realisasiDana: syncedRealisasiDana,
+            realisasiPeserta: syncedRealisasiPeserta
           }).catch(err => {
             console.warn('[useStore] auditLPJ cloud sync error:', err);
           });
         }
+        return { success: true, summary };
       },
 
       // 7. TERBITKAN SURAT PERINGATAN (SP 1, SP 2, SP 3)

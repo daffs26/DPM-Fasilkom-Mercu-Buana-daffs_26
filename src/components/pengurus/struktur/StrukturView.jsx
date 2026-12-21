@@ -139,30 +139,18 @@ function KomisiColumn({ komisi, onSelect }) {
         onClick={onSelect} 
         variant="lead"
       />
-      {komisi.members && komisi.members.length > 0 && (
-        <>
+      {komisi.members && komisi.members.length > 0 && komisi.members.map((member) => (
+        <React.Fragment key={member.id}>
           <div className="w-0.5 h-8 bg-red-300 relative" />
           <div className="pt-3 flex flex-col items-center w-full">
             <InfographicNode 
-              member={komisi.members[0]} 
+              member={member} 
               onClick={onSelect} 
               variant="member"
             />
-            {komisi.members[1] && (
-              <>
-                <div className="w-0.5 h-8 bg-red-300 relative" />
-                <div className="pt-3 flex flex-col items-center w-full">
-                  <InfographicNode 
-                    member={komisi.members[1]} 
-                    onClick={onSelect} 
-                    variant="member"
-                  />
-                </div>
-              </>
-            )}
           </div>
-        </>
-      )}
+        </React.Fragment>
+      ))}
     </div>
   );
 }
@@ -227,6 +215,7 @@ export default function StrukturView() {
   const sekretaris = useMemo(() => structuralMembers.find(m => m.id === 'sekretaris'), []);
   const sekretaris2 = useMemo(() => structuralMembers.find(m => m.id === 'sekretaris-2'), []);
   const bendahara = useMemo(() => structuralMembers.find(m => m.id === 'bendahara'), []);
+  const bendahara2 = useMemo(() => structuralMembers.find(m => m.id === 'bendahara-2'), []);
 
   const komisiPengawasan = useMemo(() => ({
     id: 'pengawasan',
@@ -480,57 +469,78 @@ export default function StrukturView() {
                   <div className="w-0.5 h-8 bg-red-300 relative" />
                 </div>
 
-                {/* ── LEVEL 3: BPH 3 KOLOM SEJAJAR (SEKRETARIS 1, BENDAHARA, SEKRETARIS 2) ── */}
-                {/* 1. BPH Horizontal Distribution Spine */}
+                {/* ── LEVEL 3: BPH 4 KOLOM SEJAJAR (SEKUM, BENDAHARA 1, BENDAHARA 2, SEKRETARIS) ── */}
+                {/* 1. BPH Horizontal Distribution Spine (840px: 4 x 195px + 3 x 20px gap) */}
                 <div className="relative w-[840px] h-8 flex items-center justify-center">
-                  {/* Horizontal bar from Col 1 center (118px) to Col 3 center (722px) */}
-                  <div className="absolute top-0 left-[118px] right-[118px] h-0.5 bg-red-300" />
+                  {/* Horizontal bar from Col 1 center (97.5px) to Col 4 center (742.5px) */}
+                  <div className="absolute top-0 left-[97.5px] right-[97.5px] h-0.5 bg-red-300" />
                   
-                  {/* Center stem from Waketum arriving at the spine (420px) */}
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-red-300" />
+                  {/* Center stem from Waketum continuing straight down as the central trunk */}
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-0.5 h-11 bg-red-300" />
 
                   {/* Downward stem to Col 1 (Sekretaris 1) */}
-                  <div className="absolute top-0 left-[118px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+                  <div className="absolute top-0 left-[97.5px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
 
-                  {/* Downward stem to Col 2 (Bendahara) */}
-                  <div className="absolute top-0 left-1/2 w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+                  {/* Downward stem to Col 2 (Bendahara 1) */}
+                  <div className="absolute top-0 left-[312.5px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
 
-                  {/* Downward stem to Col 3 (Sekretaris 2) */}
-                  <div className="absolute top-0 left-[722px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+                  {/* Downward stem to Col 3 (Bendahara 2) */}
+                  <div className="absolute top-0 left-[527.5px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
+
+                  {/* Downward stem to Col 4 (Sekretaris 2) */}
+                  <div className="absolute top-0 left-[742.5px] w-0.5 h-8 bg-red-300 -translate-x-1/2" />
                 </div>
 
-                {/* 2. BPH 3-Column Grid Row */}
-                <div className="grid grid-cols-3 gap-[66px] w-[840px] items-start">
-                  {/* KOLOM 1: SEKRETARIS 1 (KIRI) */}
-                  <div className="flex flex-col items-center pt-3 w-[236px]">
+                {/* 2. BPH 4-Column Horizontal Grid Row (Bendahara 1 & 2 side by side) */}
+                <div className="relative grid grid-cols-[195px_195px_195px_195px] gap-[20px] w-[840px] items-start">
+                  {/* Continuous central trunk passing cleanly between Bendahara 1 & Bendahara 2 */}
+                  <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-red-300 pointer-events-none" />
+
+                  {/* KOLOM 1: SEKRETARIS 1 */}
+                  <div className="flex flex-col items-center pt-3">
                     <InfographicNode 
                       member={sekretaris} 
                       onClick={setSelectedMember} 
                       variant="lead"
+                      widthClass="w-[195px]"
                     />
                   </div>
 
-                  {/* KOLOM 2: BENDAHARA (TENGAH) */}
-                  <div className="flex flex-col items-center pt-3 w-[236px]">
+                  {/* KOLOM 2: BENDAHARA 1 */}
+                  <div className="flex flex-col items-center pt-3">
                     <InfographicNode 
                       member={bendahara} 
                       onClick={setSelectedMember} 
                       variant="lead"
+                      widthClass="w-[195px]"
                     />
                   </div>
 
-                  {/* KOLOM 3: SEKRETARIS 2 (KANAN) */}
-                  <div className="flex flex-col items-center pt-3 w-[236px]">
+                  {/* KOLOM 3: BENDAHARA 2 */}
+                  <div className="flex flex-col items-center pt-3">
+                    {bendahara2 && (
+                      <InfographicNode 
+                        member={bendahara2} 
+                        onClick={setSelectedMember} 
+                        variant="lead"
+                        widthClass="w-[195px]"
+                      />
+                    )}
+                  </div>
+
+                  {/* KOLOM 4: SEKRETARIS 2 */}
+                  <div className="flex flex-col items-center pt-3">
                     <InfographicNode 
                       member={sekretaris2} 
                       onClick={setSelectedMember} 
                       variant="lead"
+                      widthClass="w-[195px]"
                     />
                   </div>
                 </div>
 
-                {/* Connector from Center BPH (Bendahara) down to Komisi Spine */}
-                <div className="w-0.5 h-8 bg-red-300 relative" />
+                {/* Connector from Center Trunk down to Komisi Spine */}
+                <div className="w-0.5 h-10 bg-red-300 relative" />
 
                 {/* ── LEVEL 4: KOMISI PARLEMEN (3 KOLOM SIMETRIS) ── */}
                 {/* 1. Komisi Horizontal Distribution Spine */}
@@ -565,7 +575,7 @@ export default function StrukturView() {
                     onSelect={setSelectedMember} 
                   />
 
-                  {/* KOLOM 3: KOMISI KOMINFO (3 KARTU) */}
+                  {/* KOLOM 3: KOMISI KOMINFO (4 KARTU) */}
                   <KomisiColumn 
                     komisi={komisiKominfo} 
                     onSelect={setSelectedMember} 

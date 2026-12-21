@@ -52,14 +52,14 @@ function SidebarNavList({
     { id: 'komisi/keuangan', label: 'Keuangan', path: '/komisi/keuangan' },
     { id: 'komisi/kominfo', label: 'Kominfo', path: '/komisi/kominfo' },
     { id: 'komisi/bendahara', label: 'Bendahara', path: '/komisi/bendahara' },
-    { id: 'audit', label: 'Pengawasan', path: '/audit' }
+    { id: 'komisi/pengawasan', label: 'Pengawasan', path: '/komisi/pengawasan' }
   ];
 
   // Pada HP untuk anggota komisi tertentu, langsung tampilkan sub-menu komisinya sendiri
   // Untuk Ketua, Wakil, atau tampilan Desktop, tampilkan seluruh daftar komisi
   const komisiItems = (isMobileDrawer && directPath)
     ? allKomisiItems.filter(sub => sub.path === directPath)
-    : allKomisiItems.filter(sub => sub.id !== 'audit');
+    : allKomisiItems;
 
   return (
     <div className="p-3.5 space-y-1">
@@ -343,6 +343,10 @@ export default function Sidebar({ isOpen, onClose }) {
 
   const filteredMenuItems = menuItems.filter(item => {
     if (!currentUser) return false;
+    if (item.id === 'audit') {
+      // Untuk pengurus DPM, Pengawasan & Audit sudah dipindahkan ke Komisi -> Pengawasan
+      return !isDpm;
+    }
     if (item.id === 'struktur') {
       return isDpm;
     }

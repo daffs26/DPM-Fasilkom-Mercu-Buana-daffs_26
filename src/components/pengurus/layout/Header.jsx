@@ -293,12 +293,12 @@ export default function Header({ onOpenAddProker, onOpenIssueSP, onToggleSidebar
         template: '/transparansi?tab=template',
         berkas: '/transparansi?tab=berkas',
         transparansi: '/transparansi?tab=berkas',
-        sp: '/audit?tab=sp',
-        audit: '/audit'
+        sp: '/komisi/pengawasan?tab=sp',
+        audit: '/komisi/pengawasan?tab=audit'
       };
       const activeTabTarget = ['proker', 'history'].includes(tab) ? 'proker'
         : ['transparansi', 'berkas', 'anggaran', 'template'].includes(tab) ? 'transparansi'
-        : ['audit', 'sp'].includes(tab) ? 'audit' : tab;
+        : ['audit', 'sp'].includes(tab) ? 'komisi/pengawasan' : tab;
 
       setActiveTab(activeTabTarget);
       navigate(routeMap[tab] || `/${tab}`);

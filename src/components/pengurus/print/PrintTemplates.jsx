@@ -29,19 +29,38 @@ export function PrintBeritaAcaraAudit({ documentData }) {
 
       <div className="border border-slate-200 rounded-xl p-3 sm:p-4">
         <h4 className="font-bold text-slate-900 mb-2">Hasil Evaluasi 5 Parameter DPM:</h4>
-        <div className="space-y-1 text-slate-700 text-[11px] sm:text-xs">
-          <p>1. Kedisiplinan Waktu: <strong>{documentData.lpj?.auditDetails?.rundownScore || 20} / 20</strong></p>
-          <p>2. Capaian Peserta: <strong>{documentData.lpj?.auditDetails?.pesertaScore || 20} / 20</strong></p>
-          <p>3. Efisiensi &amp; Transparansi Anggaran: <strong>{documentData.lpj?.auditDetails?.anggaranScore || 20} / 20</strong></p>
-          <p>4. Kepatuhan SLA Proposal &amp; LPJ: <strong>{documentData.lpj?.auditDetails?.slaScore || 20} / 20</strong></p>
-          <p>5. Sikap &amp; Profesionalitas Panitia: <strong>{documentData.lpj?.auditDetails?.outputScore || 20} / 20</strong></p>
-        </div>
-        <div className="mt-3 pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-bold">
-          <span>TOTAL SKOR AUDIT DPM:</span>
-          <span className="text-sm sm:text-base text-emerald-700">
-            {documentData.lpj?.auditScore || 90} / 100 (PREDIKAT {documentData.lpj?.auditDetails?.predikat || 'A'})
-          </span>
-        </div>
+        {(() => {
+          const details = documentData.lpj?.auditDetails;
+          const isNewScale = details?.scale === '0-10';
+          const maxUnit = isNewScale ? 10 : 20;
+          const val = (v) => (v !== undefined && v !== null ? v : 0);
+          const avgScore = isNewScale
+            ? details?.averageScore
+            : documentData.lpj?.auditScore !== undefined && documentData.lpj?.auditScore !== null
+              ? Number((Number(documentData.lpj.auditScore) / 10).toFixed(1))
+              : '-';
+          const total100 =
+            documentData.lpj?.auditScore !== undefined && documentData.lpj?.auditScore !== null
+              ? documentData.lpj.auditScore
+              : '-';
+          return (
+            <>
+              <div className="space-y-1 text-slate-700 text-[11px] sm:text-xs">
+                <p>1. Kedisiplinan Waktu: <strong>{val(details?.rundownScore)} / {maxUnit}</strong></p>
+                <p>2. Capaian Peserta: <strong>{val(details?.pesertaScore)} / {maxUnit}</strong></p>
+                <p>3. Efisiensi &amp; Transparansi Anggaran: <strong>{val(details?.anggaranScore)} / {maxUnit}</strong></p>
+                <p>4. Kepatuhan SLA Proposal &amp; LPJ: <strong>{val(details?.slaScore)} / {maxUnit}</strong></p>
+                <p>5. Sikap &amp; Profesionalitas Panitia: <strong>{val(details?.outputScore)} / {maxUnit}</strong></p>
+              </div>
+              <div className="mt-3 pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-bold">
+                <span>RATA-RATA SKOR PENGAWASAN:</span>
+                <span className="text-sm sm:text-base text-emerald-700">
+                  {avgScore} / 10 (Setara {total100} / 100 - {details?.predikat || '-'})
+                </span>
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       <div className="pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-center gap-6 sm:gap-4">

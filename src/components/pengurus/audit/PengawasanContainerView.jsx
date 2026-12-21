@@ -2,8 +2,10 @@ import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
-import { Award, AlertOctagon } from 'lucide-react';
+import { Award, AlertOctagon, ClipboardCheck } from 'lucide-react';
+import { canAuditProker } from '@/utils/permissions';
 import AuditView from './AuditView';
+import FormPengawasanView from './FormPengawasanView';
 import SuratPeringatanView from '../sp/SuratPeringatanView';
 
 export default function PengawasanContainerView({
@@ -25,11 +27,17 @@ export default function PengawasanContainerView({
   })));
 
   const isGuest = currentUser?.role === 'guest';
-  // Guest cannot access 'sp'
-  const currentTab = (isGuest && rawTab === 'sp') ? 'audit' : rawTab;
+  const canFillForm = canAuditProker(currentUser?.role);
+  const selectedProkerIdParam = searchParams.get('prokerId') || '';
+
+  // Guest cannot access 'sp'; only komisi_pengawasan & wakil can access 'form'
+  let currentTab = rawTab;
+  if (isGuest && rawTab === 'sp') currentTab = 'audit';
+  if (!canFillForm && rawTab === 'form') currentTab = 'audit';
 
   const overdueLPJCount = prokers.filter(p => p.status === 'lpj_overdue').length;
   const activeSPCount = suratPeringatan.filter(s => s.status === 'active').length;
+  const pendingAuditCount = prokers.filter(p => !p.lpj?.auditDetails).length;
 
   const allTabs = [
     {
@@ -38,6 +46,13 @@ export default function PengawasanContainerView({
       icon: Award,
       badge: overdueLPJCount > 0 ? { text: `${overdueLPJCount} Terlambat`, color: 'bg-rose-100 text-rose-800' } : null,
       allowed: true
+    },
+    {
+      id: 'form',
+      label: 'Form Penilaian',
+      icon: ClipboardCheck,
+      badge: pendingAuditCount > 0 ? { text: `${pendingAuditCount}`, color: 'bg-amber-100 text-amber-800' } : null,
+      allowed: canFillForm
     },
     {
       id: 'sp',
@@ -97,9 +112,15 @@ export default function PengawasanContainerView({
           onOpenIssueSP={onOpenIssueSP}
           onPrintDoc={onPrintDoc}
         />
+      ) : currentTab === 'form' && canFillForm ? (
+        <FormPengawasanView
+          initialProkerId={selectedProkerIdParam}
+          onPrintDoc={onPrintDoc}
+        />
       ) : (
         <AuditView 
           onAuditLPJ={onAuditLPJ}
+          onOpenFormPengawasan={canFillForm ? (proker) => setSearchParams({ tab: 'form', prokerId: proker.id }) : undefined}
           onPrintDoc={onPrintDoc}
         />
       )}

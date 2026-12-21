@@ -20,7 +20,7 @@ export const DPM_ROLE_CONFIG = {
   ketua: {
     label: 'Ketua DPM',
     komisi: 'Pimpinan Parlemen',
-    description: 'Akses penuh seluruh fitur & modifikasi proker, anggaran, serta wewenang cetak & terbitkan surat peringatan (SP).',
+    description: 'Akses penuh manajemen proker, anggaran, serta wewenang cetak & terbitkan SP (read-only pada form pengawasan).',
     badgeClass: 'bg-slate-900 text-white border-slate-700',
     shortBadge: 'bg-slate-900 text-amber-400',
     canDeleteProker: true,
@@ -28,7 +28,7 @@ export const DPM_ROLE_CONFIG = {
   wakil: {
     label: 'Wakil Ketua DPM',
     komisi: 'Pimpinan Parlemen',
-    description: 'Akses penuh seluruh fitur & modifikasi proker, anggaran, serta wewenang cetak & terbitkan surat peringatan (SP).',
+    description: 'Akses penuh fitur & modifikasi proker, anggaran, pengisian form pengawasan & audit, serta cetak SP.',
     badgeClass: 'bg-slate-800 text-white border-slate-700',
     shortBadge: 'bg-slate-800 text-amber-400',
     canDeleteProker: true,
@@ -36,7 +36,7 @@ export const DPM_ROLE_CONFIG = {
   sekretaris: {
     label: 'Sekretaris DPM',
     komisi: 'Kesekretariatan',
-    description: 'Akses seluruh fitur administrasi surat/proker (tidak memiliki wewenang cetak SP atau kelola anggaran).',
+    description: 'Akses administrasi surat/proker (read-only untuk form pengawasan, SP, dan anggaran).',
     badgeClass: 'bg-emerald-950 text-emerald-200 border-emerald-800',
     shortBadge: 'bg-emerald-100 text-emerald-800',
     canDeleteProker: false,
@@ -44,7 +44,7 @@ export const DPM_ROLE_CONFIG = {
   sekre: {
     label: 'Sekretaris DPM',
     komisi: 'Kesekretariatan',
-    description: 'Akses seluruh fitur administrasi surat/proker (tidak memiliki wewenang cetak SP atau kelola anggaran).',
+    description: 'Akses administrasi surat/proker (read-only untuk form pengawasan, SP, dan anggaran).',
     badgeClass: 'bg-emerald-950 text-emerald-200 border-emerald-800',
     shortBadge: 'bg-emerald-100 text-emerald-800',
     canDeleteProker: false,
@@ -128,12 +128,13 @@ export function canDeleteProker(role) {
 }
 
 /**
- * 3. Audit Proker & Nilai LPJ:
- * Wewenang: Ketua, Wakil, Sekretaris, Komisi Pengawasan.
+ * 3. Pengawasan, Inspeksi Lapangan & Audit Penilaian LPJ:
+ * Wewenang Khusus: HANYA Komisi Pengawasan dan Wakil Ketua Umum DPM.
+ * Ketua DPM, Sekretaris, dan role lainnya hanya dapat melihat hasil penilaian (read-only).
  */
 export function canAuditProker(role) {
   const r = (role || '').toLowerCase().trim();
-  return ['ketua', 'wakil', 'sekretaris', 'sekre', 'komisi_pengawasan'].includes(r);
+  return ['komisi_pengawasan', 'wakil'].includes(r);
 }
 
 /**
@@ -260,7 +261,7 @@ export function getMobileDirectPathForRole(role) {
       return '/komisi/bendahara';
     case 'komisi_pengawasan':
     case 'pengawasan':
-      return '/audit';
+      return '/komisi/pengawasan';
     default:
       return null;
   }

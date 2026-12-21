@@ -77,19 +77,19 @@ export default function DropdownSelect({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full min-h-[42px] bg-slate-50 hover:bg-white border rounded-xl px-3.5 py-2.5 text-xs font-semibold tracking-normal text-slate-800 flex items-center justify-between gap-2 transition shadow-2xs active:scale-[0.99] ${
+        className={`w-full min-h-[42px] bg-slate-50 hover:bg-white border rounded-xl pl-3.5 pr-4 py-2.5 text-xs font-semibold tracking-normal text-slate-800 flex items-center justify-between gap-3 transition shadow-2xs active:scale-[0.99] ${
           isOpen
-            ? 'border-slate-400 ring-2 ring-slate-900/10 bg-white'
+            ? 'border-red-400 ring-2 ring-red-500/15 bg-white'
             : 'border-slate-200 hover:border-slate-300'
-        } focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 ${
+        } focus:outline-none focus:ring-2 focus:ring-red-500/15 focus:border-red-400 ${
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
         } ${triggerClassName}`}
       >
-        <span className="truncate flex items-center gap-2 text-left">
+        <span className="truncate flex items-center gap-2 text-left min-w-0">
           {selectedOption ? (
             <>
               {selectedOption.icon && <span>{selectedOption.icon}</span>}
-              <span className="tracking-tight">{selectedOption.label}</span>
+              <span className="tracking-tight truncate">{selectedOption.label}</span>
               {selectedOption.badge && (
                 <span className="text-[10px] tracking-wider px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold tabular-nums">
                   {selectedOption.badge}
@@ -102,8 +102,8 @@ export default function DropdownSelect({
         </span>
 
         <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-slate-900' : 'text-slate-400'
+          className={`w-4 h-4 shrink-0 mr-0.5 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-red-600' : 'text-slate-400'
           }`}
         />
       </button>

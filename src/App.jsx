@@ -23,6 +23,7 @@ const StrukturView = lazy(() => import('./components/pengurus/struktur/StrukturV
 const KomisiKeuanganView = lazy(() => import('./components/pengurus/komisi/KomisiKeuanganView'));
 const KomisiKominfoView = lazy(() => import('./components/pengurus/komisi/KomisiKominfoView'));
 const KomisiBendaharaView = lazy(() => import('./components/pengurus/komisi/KomisiBendaharaView'));
+const KomisiPengawasanView = lazy(() => import('./components/pengurus/komisi/KomisiPengawasanView'));
 const PersetujuanAnggotaView = lazy(() => import('./components/pengurus/persetujuan/PersetujuanAnggotaView'));
 
 // Public domain components
@@ -146,6 +147,13 @@ class RouteErrorBoundary extends React.Component {
   }
 }
 
+function AuditToKomisiRedirect() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  if (!params.get('tab')) params.set('tab', 'audit');
+  return <Navigate to={`/komisi/pengawasan?${params.toString()}`} replace />;
+}
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -187,7 +195,8 @@ export default function App() {
       'struktur',
       'komisi/keuangan',
       'komisi/kominfo',
-      'komisi/bendahara'
+      'komisi/bendahara',
+      'komisi/pengawasan'
     ];
     if (validTabs.includes(currentPathTab) && currentPathTab !== activeTab) {
       useStore.getState().setActiveTab(currentPathTab);
@@ -489,15 +498,19 @@ export default function App() {
                 <Route path="/template" element={<Navigate to="/transparansi?tab=template" replace />} />
 
                 <Route path="/audit" element={
-                  <PengawasanContainerView 
-                    onAuditLPJ={(proker) => setSelectedProkerForAudit(proker)}
-                    onOpenIssueSP={() => setIsIssueSPOpen(true)}
-                    onPrintDoc={(docData) => setPrintDocData(docData)}
-                  />
+                  isDpm ? (
+                    <AuditToKomisiRedirect />
+                  ) : (
+                    <PengawasanContainerView 
+                      onAuditLPJ={(proker) => setSelectedProkerForAudit(proker)}
+                      onOpenIssueSP={() => setIsIssueSPOpen(true)}
+                      onPrintDoc={(docData) => setPrintDocData(docData)}
+                    />
+                  )
                 } />
 
                 {/* Backward compatibility redirects for Pengawasan */}
-                <Route path="/sp" element={<Navigate to="/audit?tab=sp" replace />} />
+                <Route path="/sp" element={isDpm ? <Navigate to="/komisi/pengawasan?tab=sp" replace /> : <Navigate to="/audit?tab=sp" replace />} />
 
                 {/* Struktur Organisasi DPM (Khusus Role DPM) */}
                 <Route path="/struktur" element={isDpm ? <StrukturView /> : <Navigate to="/dashboard" replace />} />
@@ -506,6 +519,20 @@ export default function App() {
                 <Route path="/komisi/keuangan" element={isDpm ? <KomisiKeuanganView /> : <Navigate to="/dashboard" replace />} />
                 <Route path="/komisi/kominfo" element={isDpm ? <KomisiKominfoView /> : <Navigate to="/dashboard" replace />} />
                 <Route path="/komisi/bendahara" element={isDpm ? <KomisiBendaharaView /> : <Navigate to="/dashboard" replace />} />
+                <Route
+                  path="/komisi/pengawasan"
+                  element={
+                    isDpm ? (
+                      <KomisiPengawasanView
+                        onAuditLPJ={(proker) => setSelectedProkerForAudit(proker)}
+                        onOpenAddProker={() => handleOpenAddProker('')}
+                        onPrintDoc={(docData) => setPrintDocData(docData)}
+                      />
+                    ) : (
+                      <Navigate to="/dashboard" replace />
+                    )
+                  }
+                />
 
                 {/* Panel Persetujuan Anggota Pengurus (Khusus Ketua & Wakil DPM) */}
                 <Route 

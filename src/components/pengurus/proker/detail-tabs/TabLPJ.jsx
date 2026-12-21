@@ -1,5 +1,7 @@
 import React from 'react';
 import { useStore } from '@/store/useStore';
+import { canAuditProker } from '@/utils/permissions';
+import { getAuditAverage0to10 } from '@/utils/auditScoring';
 import { 
   FileCheck, 
   FileText, 
@@ -21,7 +23,8 @@ export default function DetailLpjTab({
   toggleProposalRevisionItem
 }) {
   const currentUser = useStore(state => state.currentUser);
-  const isGuest = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
+  const canAudit = canAuditProker(currentUser?.role);
+  const hasAuditScore = getAuditAverage0to10(proker) !== null;
 
   const handleOpenFile = (fileUrl, fileName) => {
     if (fileUrl) {
@@ -68,7 +71,7 @@ export default function DetailLpjTab({
           <div className="p-2.5 bg-white rounded-xl border border-slate-200/60">
             <span className="text-[10px] text-slate-400 font-bold block">Status Skor Audit DPM:</span>
             <span className="font-black text-slate-900">
-              {proker.lpj?.auditScore ? `${proker.lpj.auditScore} / 100 (Lulus Audit)` : 'Belum Diaudit'}
+              {hasAuditScore ? `${getAuditAverage0to10(proker)} / 10 (${proker.lpj?.auditDetails?.predikat || 'Dinilai'})` : 'Belum Diaudit'}
             </span>
           </div>
         </div>
@@ -93,7 +96,7 @@ export default function DetailLpjTab({
           </div>
         )}
 
-        {(!isGuest || proker.lpj?.auditScore) && (
+        {(canAudit || hasAuditScore) && (
           <div className="pt-1 flex items-center justify-end">
             <button
               type="button"
@@ -101,7 +104,7 @@ export default function DetailLpjTab({
               className="w-full sm:w-auto justify-center px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer text-center"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{proker.lpj?.auditScore ? 'Lihat Lembar Audit LPJ' : 'Buka Form Audit LPJ'}</span>
+              <span>{hasAuditScore ? 'Lihat Lembar Audit LPJ' : 'Buka Form Audit LPJ'}</span>
             </button>
           </div>
         )}
