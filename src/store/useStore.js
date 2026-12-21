@@ -5,9 +5,12 @@ import {
   INITIAL_PROKER, 
   INITIAL_SP, 
   INITIAL_ACTIVITY_LOGS, 
-  INITIAL_BUDGET_TRANSACTIONS,
-  INITIAL_USERS
+  INITIAL_BUDGET_TRANSACTIONS
 } from '../data/initialData';
+import { INITIAL_USERS } from '@initial-users';
+
+const IS_PUBLIC_APP = import.meta.env.VITE_APP_MODE === 'public';
+const IS_DEMO_LOGIN_ENABLED = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
 import { INITIAL_TEMPLATES } from '../data/templatesData';
 import {
   createLogEntry,
@@ -54,6 +57,9 @@ export const useStore = create(
 
       // Auth Methods
       login: async (identifier, password) => {
+        if (IS_PUBLIC_APP) {
+          return { success: false, message: 'Portal ini hanya untuk akses transparansi publik.' };
+        }
         const clean = (identifier || '').trim().toLowerCase();
         const rawIdentifier = (identifier || '').trim();
 
@@ -84,6 +90,11 @@ export const useStore = create(
           } catch (e) {
             console.warn('[useStore] Supabase login error:', e);
           }
+        }
+
+        // Jika mode demo mati dan Supabase aktif, wajib autentikasi via Supabase Auth (tanpa fallback lokal)
+        if (!IS_DEMO_LOGIN_ENABLED && isSupabaseConfigured) {
+          return { success: false, message: 'Gagal login. Periksa alamat Gmail/NIM dan kata sandi Anda.' };
         }
 
         // Validasi Akun Pengurus (Lokal / Fallback termasuk akun demo bawaan)
@@ -129,6 +140,9 @@ export const useStore = create(
 
       // Direct Login khusus akun komisi DPM (mode demo)
       directLogin: (identifier) => {
+        if (IS_PUBLIC_APP || !IS_DEMO_LOGIN_ENABLED) {
+          return { success: false, message: 'Akses demo tidak tersedia pada lingkungan ini.' };
+        }
         const clean = (identifier || '').trim().toLowerCase();
         const raw = (identifier || '').trim();
         const findApproved = (list) => list.find(u =>
@@ -1980,7 +1994,7 @@ export const useStore = create(
         budgetTransactions: state.budgetTransactions,
         deletionRequests: state.deletionRequests,
         notifications: state.notifications,
-        users: state.users,
+        users: IS_PUBLIC_APP ? [] : state.users,
         lastReadHistoryCount: state.lastReadHistoryCount,
         hasSeenTemplateTab: state.hasSeenTemplateTab
       }),
@@ -1988,7 +2002,7 @@ export const useStore = create(
         ...currentState,
         ...persistedState,
         currentUser: null,
-        users: (() => {
+        users: IS_PUBLIC_APP ? [] : (() => {
           const persistedUsers = (persistedState && Array.isArray(persistedState.users) && persistedState.users.length > 0)
             ? persistedState.users
             : currentState.users;

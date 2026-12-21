@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+const IS_DEMO_LOGIN_ENABLED = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+
 const DPM_DEMO_ACCOUNTS = [
   { username: 'ketua', title: 'Ketua', sub: 'Pimpinan', badge: 'KT', badgeBg: 'bg-slate-900 text-white' },
   { username: 'wakil', title: 'Wakil', sub: 'Pimpinan', badge: 'WK', badgeBg: 'bg-slate-800 text-white' },
@@ -102,6 +104,7 @@ export default function LoginView({
   };
 
   const handleDemoLogin = async (demoUsername) => {
+    if (!IS_DEMO_LOGIN_ENABLED) return;
     setLoading(true);
     setError('');
     try {
@@ -251,8 +254,12 @@ export default function LoginView({
                   Kata Sandi
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400 font-mono hidden sm:inline">Demo: 123</span>
-                  <span className="text-slate-300 hidden sm:inline">•</span>
+                  {IS_DEMO_LOGIN_ENABLED && (
+                    <>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">Demo: 123</span>
+                      <span className="text-slate-300 hidden sm:inline">•</span>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={onSwitchToForgotPassword}
@@ -308,6 +315,7 @@ export default function LoginView({
           </form>
 
           {/* Section: Direct Demo Login (1-Klik) */}
+          {IS_DEMO_LOGIN_ENABLED && (
           <div className="mt-5 p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1.5 uppercase tracking-wider">
@@ -343,6 +351,7 @@ export default function LoginView({
               *Klik komisi untuk langsung mencoba wewenang dan batasan fiturnya (sandi demo: 123).
             </p>
           </div>
+          )}
 
           <div className="mt-5 text-center">
             <p className="text-sm text-slate-500 font-medium">

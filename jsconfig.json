@@ -2,7 +2,9 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@app-entry": ["./src/apps/FullApp.jsx"],
+      "@initial-users": ["./src/data/demoUsers.js"]
     }
   },
   "include": ["src"]

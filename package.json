@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:public": "vite --mode public",
+    "dev:internal": "vite --mode internal",
     "build": "vite build",
+    "build:public": "vite build --mode public",
+    "build:internal": "vite build --mode internal",
     "lint": "oxlint",
     "preview": "vite preview"
   },
