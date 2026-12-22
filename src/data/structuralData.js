@@ -240,7 +240,7 @@ export const structuralMembers = [
     tupoksi: [
       'Memantau pelaksanaan program kerja organisasi mahasiswa (BEM, HIMTI, HIMSISFO).',
       'Melakukan evaluasi terhadap kegiatan dan kepatuhan kebijakan ormawa.',
-      'Meminta laporan pertanggungjawaban (LPJ) sesuai mekanisme yang berlaku (SLA H+14).',
+      'Meminta laporan pertanggungjawaban (LPJ) sesuai mekanisme yang berlaku (pengawalan H+14/H+21, batas akhir 1 bulan).',
       'Memberikan masukan, catatan kritis, dan rekomendasi perbaikan mutu kegiatan.',
       'Menerbitkan notifikasi teguran dan rekomendasi Surat Peringatan (SP) atas pelanggaran fatal.'
     ],

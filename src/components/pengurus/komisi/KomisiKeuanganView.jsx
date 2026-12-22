@@ -272,21 +272,21 @@ export default function KomisiKeuanganView() {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto">
       {/* 1. Header Bersih & Terarah */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
+      <div className="bg-white rounded-2xl p-3.5 sm:p-6 border border-slate-200/80 shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div className="space-y-0.5 sm:space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-600" />
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Komisi Keuangan &amp; Anggaran Ormawa
+              <p className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
+                Komisi Keuangan &amp; Anggaran
               </p>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
               Pusat Catatan &amp; Efisiensi Anggaran
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
+            <p className="text-[11px] sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
               Monitoring realisasi serapan dana fakultas dan penerbitan rekomendasi pos anggaran bagi ormawa.
             </p>
           </div>
@@ -294,7 +294,7 @@ export default function KomisiKeuanganView() {
           {canManage && (
             <button
               onClick={() => setIsModalOpen(true)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition active:scale-95 cursor-pointer shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition active:scale-95 cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4 text-emerald-400" />
               <span>Buat Catatan Ormawa</span>
@@ -303,88 +303,88 @@ export default function KomisiKeuanganView() {
         </div>
       </div>
 
-      {/* 2. Ringkasan Metrik Finansial (Desain Simpel & Minimalis) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      {/* 2. Ringkasan Metrik Finansial (2x2 Bento Ringkas di Mobile) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
         {/* Card 1: Pagu Anggaran */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>{activeOrmawaObj ? `Pagu ${activeOrmawaObj.shortName}` : 'Pagu Anggaran'}</span>
-            <PieChart className="w-4 h-4 text-slate-400" />
+        <div className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-semibold">
+            <span className="truncate">{activeOrmawaObj ? `Pagu ${activeOrmawaObj.shortName}` : 'Pagu Anggaran'}</span>
+            <PieChart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
           </div>
-          <div className="mt-3">
-            <p className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2 sm:mt-3">
+            <p className="text-sm sm:text-xl lg:text-2xl font-black text-slate-900 tracking-tight tabular-nums whitespace-nowrap">
               {formatRupiah(totalPagu)}
             </p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 truncate">
               Alokasi resmi fakultas
             </p>
           </div>
         </div>
 
         {/* Card 2: Dana Terpakai */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>{activeOrmawaObj ? `Dana Terpakai ${activeOrmawaObj.shortName}` : 'Dana Terpakai'}</span>
-            <TrendingUp className="w-4 h-4 text-slate-400" />
+        <div className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-semibold">
+            <span className="truncate">{activeOrmawaObj ? `Terpakai ${activeOrmawaObj.shortName}` : 'Dana Terpakai'}</span>
+            <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
           </div>
-          <div className="mt-3">
-            <p className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2 sm:mt-3">
+            <p className="text-sm sm:text-xl lg:text-2xl font-black text-slate-900 tracking-tight tabular-nums whitespace-nowrap">
               {formatRupiah(totalSerapan)}
             </p>
-            <p className="text-xs text-slate-400 mt-1">
-              {totalPagu > 0 ? `${rasioSerapan}% dari total pagu` : 'Belum ada pencairan'}
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 truncate">
+              {totalPagu > 0 ? `${rasioSerapan}% dari pagu` : 'Belum ada pencairan'}
             </p>
           </div>
         </div>
 
         {/* Card 3: Catatan Evaluasi */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Catatan Evaluasi</span>
-            <Lightbulb className="w-4 h-4 text-slate-400" />
+        <div className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-semibold">
+            <span className="truncate">Catatan Evaluasi</span>
+            <Lightbulb className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
           </div>
-          <div className="mt-3">
-            <p className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2 sm:mt-3">
+            <p className="text-sm sm:text-xl lg:text-2xl font-black text-slate-900 tracking-tight tabular-nums whitespace-nowrap">
               {filteredRecs.length} Catatan
             </p>
-            <p className="text-xs text-slate-400 mt-1">
-              {statusCounts.waiting > 0 ? `${statusCounts.waiting} butuh tindak lanjut` : 'Semua telah ditindaklanjuti'}
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 truncate">
+              {statusCounts.waiting > 0 ? `${statusCounts.waiting} menunggu` : 'Tuntas ditindaklanjuti'}
             </p>
           </div>
         </div>
 
         {/* Card 4: Sudah Diterapkan */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Sudah Diterapkan</span>
-            <CheckCircle2 className="w-4 h-4 text-slate-400" />
+        <div className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-semibold">
+            <span className="truncate">Sudah Diterapkan</span>
+            <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
           </div>
-          <div className="mt-3">
-            <p className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2 sm:mt-3">
+            <p className="text-sm sm:text-xl lg:text-2xl font-black text-slate-900 tracking-tight tabular-nums whitespace-nowrap">
               {completedRecsCount} Selesai
             </p>
-            <p className="text-xs text-slate-400 mt-1">
-              Telah disesuaikan ormawa
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 truncate">
+              Disesuaikan ormawa
             </p>
           </div>
         </div>
       </div>
 
       {/* 3. Pusat Catatan Evaluasi Anggaran (Konsep Grid Card EverDo) */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-6">
-        {/* Top Header & Ormawa Filter Pills (Aesthetic All, 1h, 2h, Work) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-3.5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4 sm:space-y-6">
+        {/* Top Header & Ormawa Filter Pills */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight">
               Evaluasi Finansial
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
               Telaah anggaran, kepatuhan SPJ, dan rekomendasi efisiensi dana ormawa
             </p>
           </div>
 
-          {/* Filter Dropdowns: Ormawa & Proker */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+          {/* Filter Dropdowns: 2 Kolom Sejajar di Mobile */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
             {/* Filter Ormawa */}
             <div className="w-full sm:w-44 md:w-52">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
@@ -470,10 +470,10 @@ export default function KomisiKeuanganView() {
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-bold transition active:scale-95 cursor-pointer shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-bold transition active:scale-95 cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5 text-slate-900" />
-              <span>+ Tambah Catatan</span>
+              <span>Tambah Catatan</span>
             </button>
           )}
         </div>

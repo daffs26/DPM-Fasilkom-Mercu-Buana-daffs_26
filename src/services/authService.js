@@ -1,6 +1,115 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 
 const DOMAIN_SUFFIX = '@gmail.com';
+const LOGIN_PROFILE_COLUMNS = 'id, name, username, nim, role, ormawa_id, status, rejection_reason, email, last_login';
+
+const rpcAvailability = {
+  rateLimit: true,
+  resolve: true,
+  session: true,
+};
+
+const isMissingRpcError = (error) => {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const msg = String(error.message || '').toLowerCase();
+  return (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    (msg.includes('could not find the function') || (msg.includes('function') && msg.includes('does not exist')))
+  );
+};
+
+const checkServerRateLimit = async (action, identifier) => {
+  if (!rpcAvailability.rateLimit) {
+    return { allowed: true };
+  }
+  try {
+    const { data: rlData, error: rlErr } = await supabase.rpc('check_auth_rate_limit', {
+      p_action: action,
+      p_identifier: identifier,
+    });
+    if (rlErr) {
+      if (isMissingRpcError(rlErr)) {
+        rpcAvailability.rateLimit = false;
+      }
+      return { allowed: true };
+    }
+    if (rlData && rlData.allowed === false) {
+      const waitSec = Number(rlData.retry_after_seconds) || 60;
+      const waitLabel = waitSec >= 60 ? `${Math.ceil(waitSec / 60)} menit` : `${waitSec} detik`;
+      return {
+        allowed: false,
+        message: `Terlalu banyak percobaan login dari akun ini. Silakan coba lagi dalam ${waitLabel}.`,
+      };
+    }
+    return { allowed: true };
+  } catch {
+    return { allowed: true };
+  }
+};
+
+const resolveNonEmailIdentifier = async (cleanInput) => {
+  const cleanNoAt = cleanInput.replace(/^@/, '').toLowerCase();
+  const fallbackEmail = getVirtualEmail(cleanInput);
+
+  if (rpcAvailability.resolve) {
+    try {
+      const { data: rpcRes, error: rpcErr } = await supabase.rpc('resolve_login_identifier', {
+        p_identifier: cleanInput,
+      });
+      if (!rpcErr && rpcRes?.found && rpcRes?.email) {
+        return rpcRes.email;
+      }
+      if (isMissingRpcError(rpcErr)) {
+        rpcAvailability.resolve = false;
+      } else if (!rpcErr && rpcRes && rpcRes.found === false) {
+        return fallbackEmail;
+      }
+    } catch (e) {
+      console.warn('[authService] Resolusi identifier error, fallback ke query profil:', e);
+    }
+  }
+
+  try {
+    const { data: profileMatch } = await supabase
+      .from('profiles')
+      .select('email, username')
+      .or(`email.ilike.${cleanInput.toLowerCase()},username.ilike.${cleanNoAt},nim.ilike.${cleanNoAt}`)
+      .maybeSingle();
+
+    if (profileMatch?.email) {
+      return profileMatch.email;
+    }
+    if (profileMatch?.username) {
+      return getVirtualEmail(profileMatch.username);
+    }
+  } catch (e) {
+    console.warn('[authService] Fallback query profil error:', e);
+  }
+
+  return fallbackEmail;
+};
+
+const trackUserSessionInBackground = (accessToken) => {
+  if (!rpcAvailability.session) return;
+  const deviceInfo = typeof window !== 'undefined' ? window.navigator.userAgent : 'Unknown Device';
+  const sessionToken = accessToken ? accessToken.slice(-16) : 'token';
+
+  supabase
+    .rpc('register_user_session', {
+      p_device_info: deviceInfo,
+      p_session_token: sessionToken,
+    })
+    .then(({ error }) => {
+      if (isMissingRpcError(error)) {
+        rpcAvailability.session = false;
+      }
+    })
+    .catch((sessionErr) => {
+      console.warn('[authService] Sesi multi-device tracking error:', sessionErr);
+    });
+};
 
 const getVirtualEmail = (username) => {
   const clean = (username || '')
@@ -107,51 +216,66 @@ export const authService = {
     }
 
     const cleanInput = (identifier || '').trim();
-    let email = cleanInput.includes('@') ? cleanInput.toLowerCase() : getVirtualEmail(cleanInput);
+    const isDirectEmail = cleanInput.includes('@');
+    const cleanKey = cleanInput.toLowerCase();
+    let email = isDirectEmail ? cleanKey : getVirtualEmail(cleanInput);
+    let authData = null;
+    let authError = null;
 
-    // 1. Resolusi Identifier (Gmail, NIM, atau Username)
-    try {
-      // Prioritas A: Coba melalui RPC resolve_login_identifier
-      const { data: rpcRes, error: rpcErr } = await supabase.rpc('resolve_login_identifier', {
-        p_identifier: cleanInput,
-      });
+    if (isDirectEmail) {
+      // Fast-path Gmail/email: jalankan rate-limit & signInWithPassword secara paralel (pangkas 2-3 RTT)
+      const [rlCheck, signInRes] = await Promise.all([
+        checkServerRateLimit('login', cleanKey),
+        supabase.auth.signInWithPassword({ email, password }),
+      ]);
 
-      if (!rpcErr && rpcRes?.found && rpcRes?.email) {
-        email = rpcRes.email;
-      } else {
-        // Prioritas B: Fallback query jika RPC belum diaplikasikan di Postgres
-        const cleanNoAt = cleanInput.replace(/^@/, '').toLowerCase();
-        const { data: profileMatch } = await supabase
-          .from('profiles')
-          .select('email, username')
-          .or(`email.ilike.${cleanInput.toLowerCase()},username.ilike.${cleanNoAt},nim.ilike.${cleanNoAt}`)
-          .maybeSingle();
-
-        if (profileMatch?.email) {
-          email = profileMatch.email;
-        } else if (profileMatch?.username) {
-          email = getVirtualEmail(profileMatch.username);
+      if (!rlCheck.allowed) {
+        if (signInRes.data?.session) {
+          supabase.auth.signOut().catch(() => {});
         }
+        return {
+          success: false,
+          rateLimited: true,
+          message: rlCheck.message,
+        };
       }
-    } catch (e) {
-      console.warn('[authService] Resolusi identifier error, fallback ke direct email:', e);
-    }
 
-    let { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+      authData = signInRes.data;
+      authError = signInRes.error;
+    } else {
+      // NIM/username: jalankan rate-limit & resolusi identifier secara paralel
+      const [rlCheck, resolvedEmail] = await Promise.all([
+        checkServerRateLimit('login', cleanKey),
+        resolveNonEmailIdentifier(cleanInput),
+      ]);
 
-    // Fallback jika akun terdaftar dengan domain legacy @auditmawa.com
-    if (authError && email.includes('.auditmawa@gmail.com')) {
-      const legacyEmail = `${cleanInput.replace(/^@/, '').toLowerCase()}@auditmawa.com`;
-      const legacyRes = await supabase.auth.signInWithPassword({
-        email: legacyEmail,
+      if (!rlCheck.allowed) {
+        return {
+          success: false,
+          rateLimited: true,
+          message: rlCheck.message,
+        };
+      }
+
+      email = resolvedEmail;
+      const signInRes = await supabase.auth.signInWithPassword({
+        email,
         password,
       });
-      if (!legacyRes.error && legacyRes.data?.user) {
-        authData = legacyRes.data;
-        authError = null;
+      authData = signInRes.data;
+      authError = signInRes.error;
+
+      // Fallback jika akun terdaftar dengan domain legacy @auditmawa.com
+      if (authError && email.includes('.auditmawa@gmail.com')) {
+        const legacyEmail = `${cleanInput.replace(/^@/, '').toLowerCase()}@auditmawa.com`;
+        const legacyRes = await supabase.auth.signInWithPassword({
+          email: legacyEmail,
+          password,
+        });
+        if (!legacyRes.error && legacyRes.data?.user) {
+          authData = legacyRes.data;
+          authError = null;
+        }
       }
     }
 
@@ -167,10 +291,10 @@ export const authService = {
 
     const user = authData.user;
 
-    // Ambil profile lengkap dari public.profiles
+    // Ambil hanya kolom profil yang diperlukan agar payload lebih ringkas
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('*')
+      .select(LOGIN_PROFILE_COLUMNS)
       .eq('id', user.id)
       .single();
 
@@ -184,6 +308,7 @@ export const authService = {
       await supabase.auth.signOut();
       return {
         success: false,
+        status: 'pending',
         message: 'Akun Anda masih dalam antrean verifikasi dan persetujuan pimpinan DPM. Silakan hubungi Sekretariat DPM untuk aktivasi.',
       };
     }
@@ -192,22 +317,14 @@ export const authService = {
       await supabase.auth.signOut();
       return {
         success: false,
+        status: 'rejected',
+        reason: profile.rejection_reason,
         message: `Pengajuan akun Anda ditolak oleh Pimpinan DPM.${profile.rejection_reason ? ` Alasan: ${profile.rejection_reason}` : ''}`,
       };
     }
 
-    // Registrasi sesi perangkat (Penegakan Maks 2 Device untuk Pengurus)
-    const deviceInfo = typeof window !== 'undefined' ? window.navigator.userAgent : 'Unknown Device';
-    const sessionToken = authData.session?.access_token ? authData.session.access_token.slice(-16) : 'token';
-
-    try {
-      await supabase.rpc('register_user_session', {
-        p_device_info: deviceInfo,
-        p_session_token: sessionToken,
-      });
-    } catch (sessionErr) {
-      console.warn('[authService] Sesi multi-device tracking error:', sessionErr);
-    }
+    // Registrasi sesi perangkat di latar belakang agar tidak menahan spinner login
+    trackUserSessionInBackground(authData.session?.access_token);
 
     return {
       success: true,

@@ -9,6 +9,7 @@ import {
   Award, 
   Network, 
   CalendarDays,
+  History,
   UserCheck,
   X, 
   LogOut,
@@ -28,6 +29,7 @@ function getActiveMenuId(path) {
   const clean = path.replace(/^\//, '') || 'dashboard';
   if (['proker', 'history'].includes(clean)) return 'proker';
   if (clean === 'kalender') return 'kalender';
+  if (clean === 'riwayat-aktivitas') return 'riwayat-aktivitas';
   if (clean === 'persetujuan') return 'persetujuan';
   if (['transparansi', 'berkas', 'anggaran', 'template'].includes(clean)) return 'transparansi';
   if (['audit', 'sp'].includes(clean)) return 'audit';
@@ -256,7 +258,7 @@ export default function Sidebar({ isOpen, onClose }) {
   }, [activeTab, currentPathTab, unreadProkerLogsCount, markHistoryAsRead, hasSeenTemplateTab, markTemplateTabAsSeen]);
 
   const isMobile = useIsMobile();
-  const isGuest = currentUser?.role === 'guest';
+  const isGuest = currentUser?.role === 'guest' || currentUser?.role === 'civitas';
   const isDpm = currentUser?.ormawaId === 'dpm' && !isGuest;
   const directPath = (isMobile && isDpm) ? getMobileDirectPathForRole(currentUser?.role) : null;
 
@@ -303,7 +305,7 @@ export default function Sidebar({ isOpen, onClose }) {
     },
     { 
       id: 'transparansi', 
-      label: 'Transparansi & Kas', 
+      label: 'Transparansi & Berkas', 
       icon: FolderOpen, 
       badge: (!hasSeenTemplateTab && !isGuest)
         ? { text: 'Baru', color: 'bg-red-50 text-red-700 border border-red-200/80' }
@@ -326,6 +328,12 @@ export default function Sidebar({ isOpen, onClose }) {
       badge: null 
     },
     { 
+      id: 'riwayat-aktivitas', 
+      label: 'Riwayat Aktivitas', 
+      icon: History, 
+      badge: null 
+    },
+    { 
       id: 'struktur', 
       label: 'Struktur DPM', 
       icon: Network, 
@@ -343,6 +351,10 @@ export default function Sidebar({ isOpen, onClose }) {
 
   const filteredMenuItems = menuItems.filter(item => {
     if (!currentUser) return false;
+    if (item.id === 'transparansi') {
+      // Sembunyikan fitur Transparansi & Berkas ketika diakses oleh tamu
+      return !isGuest;
+    }
     if (item.id === 'audit') {
       // Untuk pengurus DPM, Pengawasan & Audit sudah dipindahkan ke Komisi -> Pengawasan
       return !isDpm;

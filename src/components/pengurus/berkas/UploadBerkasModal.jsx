@@ -100,7 +100,7 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
 
   const currentProker = availableProkers.find(p => p.id === selectedProkerId);
 
-  // Cek SLA Warning (H-14 untuk Proposal)
+  // Cek SLA Warning (ideal H-2 s.d. H-1 bulan, paling lambat H-5 untuk Proposal)
   const checkEventDate = targetMode === 'existing' ? currentProker?.startDate : newDate;
   let isDadakan = false;
   let daysDiff = null;
@@ -108,7 +108,7 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
     const today = new Date();
     const eventObj = new Date(checkEventDate);
     daysDiff = Math.ceil((eventObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    isDadakan = daysDiff < 14;
+    isDadakan = daysDiff < 5;
   }
 
   const handleFileDrop = (e) => {
@@ -299,7 +299,7 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="font-bold text-[11px] sm:text-xs whitespace-nowrap truncate">Proposal & RAB</div>
-                  <div className="text-[9px] sm:text-[10px] text-slate-500 whitespace-nowrap truncate">Standar: ≥ H-14</div>
+                  <div className="text-[9px] sm:text-[10px] text-slate-500 whitespace-nowrap truncate">Ideal: H-2 s.d. H-1 bln (maks. H-5)</div>
                 </div>
               </button>
 
@@ -319,7 +319,7 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="font-bold text-[11px] sm:text-xs whitespace-nowrap truncate">LPJ & Kwitansi</div>
-                  <div className="text-[9px] sm:text-[10px] text-slate-500 whitespace-nowrap truncate">Tenggat: ≤ H+14</div>
+                  <div className="text-[9px] sm:text-[10px] text-slate-500 whitespace-nowrap truncate">Tenggat: ≤ 1 bln (H+14/21)</div>
                 </div>
               </button>
 
@@ -435,10 +435,10 @@ export default function UploadBerkasModal({ isOpen, onClose, defaultOrmawaId = '
               )}
               <div className="text-[11px] leading-relaxed">
                 <span className="font-bold block">
-                  {isDadakan ? 'Peringatan SLA: Pengajuan < H-14' : 'Kepatuhan SLA: Pengajuan Tepat Waktu (≥ H-14)'}
+                  {isDadakan ? 'Peringatan SLA: Pengajuan < H-5' : 'Kepatuhan SLA: Pengajuan Memenuhi Batas (≥ H-5)'}
                 </span>
                 {isDadakan ? (
-                  <span>Pengajuan {Math.abs(daysDiff)} hari sebelum acara. Akan diberi label <strong>Terlambat (&lt; H-14)</strong> dalam rekap audit DPM.</span>
+                  <span>Pengajuan {Math.abs(daysDiff)} hari sebelum acara. Akan diberi label <strong>Terlambat (&lt; H-5)</strong> dalam rekap audit DPM.</span>
                 ) : (
                   <span>Tenggat waktu pengajuan proposal terpenuhi sesuai SOP Pengawasan DPM Fasilkom.</span>
                 )}

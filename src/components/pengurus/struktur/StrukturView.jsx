@@ -375,7 +375,7 @@ export default function StrukturView() {
                 <button
                   type="button"
                   onClick={handleZoomOut}
-                  className="min-w-[36px] min-h-[36px] flex items-center justify-center hover:bg-slate-100 rounded-lg text-slate-600 transition cursor-pointer active:scale-95"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-slate-100 rounded-lg text-slate-600 transition cursor-pointer active:scale-95"
                   title="Perkecil Bagan"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
@@ -386,7 +386,7 @@ export default function StrukturView() {
                 <button
                   type="button"
                   onClick={handleZoomIn}
-                  className="min-w-[36px] min-h-[36px] flex items-center justify-center hover:bg-slate-100 rounded-lg text-slate-600 transition cursor-pointer active:scale-95"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-slate-100 rounded-lg text-slate-600 transition cursor-pointer active:scale-95"
                   title="Perbesar Bagan"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
@@ -396,7 +396,7 @@ export default function StrukturView() {
                 <button
                   type="button"
                   onClick={handleFitToScreen}
-                  className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer border-l border-slate-200 ml-0.5 flex items-center gap-1.5 active:scale-95 ${
+                  className={`min-h-[44px] px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer border-l border-slate-200 ml-0.5 flex items-center gap-1.5 active:scale-95 ${
                     isFitToScreen 
                       ? 'bg-red-50 text-red-700 border border-red-200/80' 
                       : 'text-slate-600 hover:bg-slate-100'
@@ -410,7 +410,7 @@ export default function StrukturView() {
                 <button
                   type="button"
                   onClick={handleZoomReset}
-                  className="min-w-[36px] min-h-[36px] flex items-center justify-center hover:bg-slate-100 rounded-lg text-slate-500 transition cursor-pointer active:scale-95"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-slate-100 rounded-lg text-slate-500 transition cursor-pointer active:scale-95"
                   title="Reset Ukuran 100%"
                 >
                   <RotateCcw className="w-3 h-3" />

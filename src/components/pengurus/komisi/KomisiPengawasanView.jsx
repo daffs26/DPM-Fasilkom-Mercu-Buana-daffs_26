@@ -15,7 +15,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { canAuditProker } from '@/utils/permissions';
-import { getAuditAverage0to10, getScoreCategory } from '@/utils/auditScoring';
+import { getAuditPercent, getScoreCategory } from '@/utils/auditScoring';
 import { formatDateIndo } from '@/utils/formatters';
 import AuditView from '../audit/AuditView';
 import FormPengawasanView from '../audit/FormPengawasanView';
@@ -23,8 +23,8 @@ import DropdownSelect from '@/components/ui/dropdown-select';
 
 const QUEUE_FILTERS = [
   { id: 'all', label: 'Semua' },
-  { id: 'uninspected', label: 'Belum Diinspeksi' },
-  { id: 'unscored', label: 'Belum Dinilai' },
+  { id: 'uninspected', label: 'Belum Diawasi' },
+  { id: 'unscored', label: 'Belum Diskor' },
   { id: 'done', label: 'Selesai Lengkap' },
 ];
 
@@ -84,17 +84,17 @@ export default function KomisiPengawasanView({
   const metrics = useMemo(() => {
     const total = prokers.length;
     const inspectedCount = prokers.filter((p) => Boolean(p.inspection?.inspected)).length;
-    const auditedList = prokers.filter((p) => getAuditAverage0to10(p) !== null);
+    const auditedList = prokers.filter((p) => getAuditPercent(p) !== null);
     const auditedCount = auditedList.length;
     const completedBothCount = prokers.filter(
-      (p) => Boolean(p.inspection?.inspected) && getAuditAverage0to10(p) !== null
+      (p) => Boolean(p.inspection?.inspected) && getAuditPercent(p) !== null
     ).length;
 
     const avgScore =
       auditedCount > 0
         ? Number(
             (
-              auditedList.reduce((acc, p) => acc + getAuditAverage0to10(p), 0) /
+              auditedList.reduce((acc, p) => acc + getAuditPercent(p), 0) /
               auditedCount
             ).toFixed(1)
           )
@@ -118,16 +118,16 @@ export default function KomisiPengawasanView({
       const list = prokers.filter((p) => p.ormawaId === o.id);
       const total = list.length;
       const inspected = list.filter((p) => Boolean(p.inspection?.inspected)).length;
-      const scoredList = list.filter((p) => getAuditAverage0to10(p) !== null);
+      const scoredList = list.filter((p) => getAuditPercent(p) !== null);
       const scored = scoredList.length;
       const pending = list.filter(
-        (p) => !p.inspection?.inspected || getAuditAverage0to10(p) === null
+        (p) => !p.inspection?.inspected || getAuditPercent(p) === null
       ).length;
       const avg =
         scored > 0
           ? Number(
               (
-                scoredList.reduce((acc, p) => acc + getAuditAverage0to10(p), 0) /
+                scoredList.reduce((acc, p) => acc + getAuditPercent(p), 0) /
                 scored
               ).toFixed(1)
             )
@@ -153,9 +153,9 @@ export default function KomisiPengawasanView({
     return {
       all: base.length,
       uninspected: base.filter((p) => !p.inspection?.inspected).length,
-      unscored: base.filter((p) => getAuditAverage0to10(p) === null).length,
+      unscored: base.filter((p) => getAuditPercent(p) === null).length,
       done: base.filter(
-        (p) => Boolean(p.inspection?.inspected) && getAuditAverage0to10(p) !== null
+        (p) => Boolean(p.inspection?.inspected) && getAuditPercent(p) !== null
       ).length,
     };
   }, [prokers, ormawaFilter]);
@@ -165,7 +165,7 @@ export default function KomisiPengawasanView({
       if (ormawaFilter !== 'all' && p.ormawaId !== ormawaFilter) return false;
 
       const isInspected = Boolean(p.inspection?.inspected);
-      const isScored = getAuditAverage0to10(p) !== null;
+      const isScored = getAuditPercent(p) !== null;
 
       if (queueFilter === 'uninspected' && isInspected) return false;
       if (queueFilter === 'unscored' && isScored) return false;
@@ -196,13 +196,13 @@ export default function KomisiPengawasanView({
       )}
 
       {/* Header Workspace & Segmented Sub-Tabs (Editorial Hierarchy, No Meta-Label Pill) */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-3 border-b border-slate-200/80">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 sm:gap-4 pb-2.5 sm:pb-3 border-b border-slate-200/80">
         <div className="min-w-0 max-w-2xl">
-          <h1 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-tight">
+          <h1 className="text-xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-tight">
             Pengawasan &amp; Audit
           </h1>
-          <p className="text-xs sm:text-[13px] text-slate-500 mt-1 leading-relaxed">
-            Pantau progress inspeksi Hari-H, rekap skor ormawa skala 0 sampai 10, dan kelola penilaian program kerja.
+          <p className="text-[11px] sm:text-[13px] text-slate-500 mt-0.5 sm:mt-1 leading-relaxed">
+            Pantau progress inspeksi Hari-H, rekap skor 5 pilar (20% × 5 = 100%), dan kelola penilaian program kerja.
           </p>
         </div>
 
@@ -215,7 +215,7 @@ export default function KomisiPengawasanView({
                 key={tab.id}
                 type="button"
                 onClick={() => setSearchParams({ tab: tab.id })}
-                className={`flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer select-none shrink-0 active:scale-[0.98] ${
+                className={`flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer select-none shrink-0 active:scale-[0.98] ${
                   isActive
                     ? 'bg-slate-950 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-950 hover:bg-white/70'
@@ -255,41 +255,41 @@ export default function KomisiPengawasanView({
       ) : (
         <div className="space-y-5">
       {/* Action Shortcuts on Progress Tab */}
-      <div className="flex items-center justify-end gap-2 flex-wrap">
+      <div className={canEdit ? "grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2" : "flex items-center justify-end gap-2"}>
         <button
           type="button"
           onClick={() => setSearchParams({ tab: 'audit' })}
-          className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]"
+          className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98]"
         >
-          <Award className="w-4 h-4 text-slate-500" />
-          <span>Lihat Audit &amp; Skor</span>
+          <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0" />
+          <span className="truncate">Audit &amp; Skor</span>
         </button>
         {canEdit && (
           <button
             type="button"
             onClick={() => setSearchParams({ tab: 'form' })}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]"
+            className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98]"
           >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>Buka Form Penilaian</span>
+            <ClipboardCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Form Penilaian</span>
           </button>
         )}
       </div>
 
-      {/* 4 Kartu Ringkasan KPI Progress (1 Dark Anchor + 3 Light Surfaces) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 grid-flow-dense gap-3.5">
-        <div className="bg-slate-950 text-white rounded-2xl p-5 border border-slate-800 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-400">Selesai Lengkap</span>
-            <div className="w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-4 h-4" />
+      {/* 4 Kartu Ringkasan KPI Progress (2x2 Bento Ringkas Mobile + 1 Dark Anchor) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 grid-flow-dense gap-2 sm:gap-3.5">
+        <div className="bg-slate-950 text-white rounded-2xl p-3 sm:p-5 border border-slate-800 shadow-sm space-y-2 sm:space-y-3">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 truncate">Selesai Lengkap</span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/10 text-white flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white tabular-nums tracking-tight">
+          <div className="flex items-baseline gap-1.5 sm:gap-2">
+            <span className="text-xl sm:text-3xl font-black text-white tabular-nums tracking-tight">
               {metrics.completedBothCount}
             </span>
-            <span className="text-xs font-medium text-slate-400 tabular-nums">
+            <span className="text-[10px] sm:text-xs font-medium text-slate-400 tabular-nums truncate">
               / {metrics.total} ({metrics.completedBothPct}%)
             </span>
           </div>
@@ -301,18 +301,18 @@ export default function KomisiPengawasanView({
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500">Inspeksi Hari-H</span>
-            <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200/70">
-              <ClipboardCheck className="w-4 h-4" />
+        <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 shadow-soft space-y-2 sm:space-y-2.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 truncate">Pengawasan</span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200/70">
+              <ClipboardCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900 tabular-nums">
+          <div className="flex items-baseline gap-1.5 sm:gap-2">
+            <span className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums">
               {metrics.inspectedCount}
             </span>
-            <span className="text-xs font-semibold text-slate-400 tabular-nums">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-400 tabular-nums truncate">
               / {metrics.total} ({metrics.inspectedPct}%)
             </span>
           </div>
@@ -324,18 +324,18 @@ export default function KomisiPengawasanView({
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500">Penilaian 5 Pilar</span>
-            <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 border border-red-200/60">
-              <ShieldCheck className="w-4 h-4" />
+        <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 shadow-soft space-y-2 sm:space-y-2.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 truncate">Skor Kinerja</span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 border border-red-200/60">
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900 tabular-nums">
+          <div className="flex items-baseline gap-1.5 sm:gap-2">
+            <span className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums">
               {metrics.auditedCount}
             </span>
-            <span className="text-xs font-semibold text-slate-400 tabular-nums">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-400 tabular-nums truncate">
               / {metrics.total} ({metrics.auditedPct}%)
             </span>
           </div>
@@ -347,108 +347,149 @@ export default function KomisiPengawasanView({
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500">Rata-rata Skor</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/70">
-              <Award className="w-4 h-4" />
+        <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 shadow-soft space-y-2 sm:space-y-2.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 truncate">Rata-rata Skor</span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/70">
+              <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-2xl font-black text-slate-900 tabular-nums">
-              {metrics.avgScore !== null ? `${metrics.avgScore}/10` : '-'}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <span className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums">
+              {metrics.avgScore !== null ? `${metrics.avgScore}%` : '-'}
             </span>
             {metrics.avgCategory && (
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${metrics.avgCategory.badgeCls}`}
+                className={`text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full border ${metrics.avgCategory.badgeCls}`}
               >
-                {metrics.avgCategory.label}
+                {metrics.avgCategory.shortLabel}
               </span>
             )}
           </div>
-          <p className="text-[10px] text-slate-400 font-medium">
-            0-3 Kurang, 4-7 Cukup, 8-10 Baik
+          <p className="text-[9px] sm:text-[10px] text-slate-400 font-medium truncate">
+            5 Pilar × 20% = 100%
           </p>
         </div>
       </div>
 
       {/* Progress per Ormawa */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-soft space-y-4">
-        <div className="pb-3 border-b border-slate-100">
-          <h2 className="text-sm font-extrabold text-slate-900">
-            Progress Pengawasan per Ormawa
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Perbandingan jumlah inspeksi lapangan dan penilaian 5 pilar yang sudah diselesaikan.
-          </p>
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-slate-200/80 shadow-soft space-y-3 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900">
+              Progress Pengawasan per Ormawa
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Pengawasan Proker (cek pelaksanaan acara) dan Skor Kinerja (nilai 5 pilar). Klik kartu untuk filter daftar proker.
+            </p>
+          </div>
+          {ormawaFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => setOrmawaFilter('all')}
+              className="self-start sm:self-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 transition cursor-pointer shrink-0"
+            >
+              Reset Filter Ormawa
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {ormawaBreakdown.map(({ ormawa, total, inspected, scored, pending, inspectedPct, scoredPct, avg, category }) => (
-            <div
-              key={ormawa.id}
-              className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-colors space-y-3"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
-                  {ormawa.logo ? (
-                    <img src={ormawa.logo} alt={ormawa.name} className="w-full h-full object-contain" />
+          {ormawaBreakdown.map(({ ormawa, total, inspected, scored, pending, inspectedPct, scoredPct, avg, category }) => {
+            const isSelected = ormawaFilter === ormawa.id;
+            const isEmpty = total === 0;
+            const isDone = total > 0 && pending === 0;
+
+            return (
+              <button
+                key={ormawa.id}
+                type="button"
+                onClick={() => setOrmawaFilter(isSelected ? 'all' : ormawa.id)}
+                className={`text-left p-4 rounded-2xl border transition-all space-y-3.5 cursor-pointer ${
+                  isSelected
+                    ? 'border-red-500 bg-red-50/30 ring-2 ring-red-500/15'
+                    : 'border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
+                      {ormawa.logo ? (
+                        <img src={ormawa.logo} alt={ormawa.name} className="w-full h-full object-contain" />
+                      ) : (
+                        <Building2 className="w-4 h-4 text-slate-400" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-extrabold text-slate-900 truncate">{ormawa.shortName}</h3>
+                      <p className="text-[11px] text-slate-500 tabular-nums">
+                        {isEmpty ? 'Belum ada proker' : `${total} proker terdaftar`}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 text-[11px]">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-slate-700 font-semibold">Pengawasan Proker</span>
+                      <span className="font-bold text-slate-800 tabular-nums">
+                        {inspected}/{total} ({inspectedPct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                        style={{ width: `${inspectedPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-slate-700 font-semibold">Skor Kinerja</span>
+                      <span className="font-bold text-slate-800 tabular-nums">
+                        {scored}/{total} ({scoredPct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-red-600 rounded-full transition-all duration-300"
+                        style={{ width: `${scoredPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">
+                  {isEmpty ? (
+                    <span className="text-slate-400 font-medium">Menunggu proker ditambahkan</span>
                   ) : (
-                    <Building2 className="w-4 h-4 text-slate-400" />
+                    <>
+                      {avg !== null && category ? (
+                        <span className={`font-bold px-2 py-0.5 rounded-full border text-[10px] ${category.badgeCls}`}>
+                          {avg}% ({category.shortLabel})
+                        </span>
+                      ) : (
+                        <span className="text-slate-500 font-medium">Menunggu skor</span>
+                      )}
+
+                      {isDone ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Selesai
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">
+                          {pending} tersisa
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
-                <div className="min-w-0">
-                  <h3 className="text-xs font-extrabold text-slate-900 truncate">{ormawa.shortName}</h3>
-                  <p className="text-[11px] text-slate-500 tabular-nums">{total} proker terdaftar</p>
-                </div>
-              </div>
-
-              <div className="space-y-2 text-[11px]">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-slate-600 font-medium">Inspeksi</span>
-                    <span className="font-bold text-slate-800 tabular-nums">
-                      {inspected}/{total} ({inspectedPct}%)
-                    </span>
-                  </div>
-                  <div className="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-emerald-500 rounded-full transition-all duration-300"
-                      style={{ width: `${inspectedPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-slate-600 font-medium">Penilaian</span>
-                    <span className="font-bold text-slate-800 tabular-nums">
-                      {scored}/{total} ({scoredPct}%)
-                    </span>
-                  </div>
-                  <div className="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-red-600 rounded-full transition-all duration-300"
-                      style={{ width: `${scoredPct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">
-                {avg !== null && category ? (
-                  <span className={`font-bold px-2 py-0.5 rounded-full border text-[10px] ${category.badgeCls}`}>
-                    {avg}/10 ({category.label})
-                  </span>
-                ) : (
-                  <span className="text-slate-400 font-medium">Belum dinilai</span>
-                )}
-                <span className="font-bold text-slate-600 tabular-nums">
-                  {pending > 0 ? `${pending} perlu aksi` : 'Tuntas'}
-                </span>
-              </div>
-            </div>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -460,7 +501,7 @@ export default function KomisiPengawasanView({
               Antrean Tindak Lanjut Pengawasan
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Daftar program kerja untuk melanjutkan inspeksi atau pengisian nilai 5 pilar.
+              Daftar program kerja untuk melanjutkan pengawasan proker atau pengisian skor kinerja 5 pilar.
             </p>
           </div>
 
@@ -526,7 +567,7 @@ export default function KomisiPengawasanView({
               {filteredQueue.map((p) => {
                 const ormawa = ormawas.find((o) => o.id === p.ormawaId);
                 const isInspected = Boolean(p.inspection?.inspected);
-                const avg = getAuditAverage0to10(p);
+                const avg = getAuditPercent(p);
                 const isScored = avg !== null;
                 const cat = isScored ? getScoreCategory(avg) : null;
                 const pct = (isInspected ? 50 : 0) + (isScored ? 50 : 0);
@@ -550,15 +591,15 @@ export default function KomisiPengawasanView({
 
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/60">
-                        <span className="text-[10px] text-slate-400 font-bold block">Inspeksi</span>
+                        <span className="text-[10px] text-slate-400 font-bold block">Pengawasan Proker</span>
                         <span className={`font-bold ${isInspected ? 'text-emerald-700' : 'text-amber-700'}`}>
                           {isInspected ? (p.inspection?.rundownAccuracy || 'Selesai') : 'Belum'}
                         </span>
                       </div>
                       <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/60">
-                        <span className="text-[10px] text-slate-400 font-bold block">Penilaian</span>
+                        <span className="text-[10px] text-slate-400 font-bold block">Skor Kinerja</span>
                         <span className={`font-bold tabular-nums ${isScored && cat ? cat.textCls : 'text-amber-700'}`}>
-                          {isScored && cat ? `${avg}/10 (${cat.label})` : 'Belum Dinilai'}
+                          {isScored && cat ? `${avg}% (${cat.shortLabel})` : 'Belum Diskor'}
                         </span>
                       </div>
                     </div>
@@ -592,8 +633,8 @@ export default function KomisiPengawasanView({
                 <thead>
                   <tr className="text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
                     <th className="pb-3 pr-4">Program Kerja &amp; Ormawa</th>
-                    <th className="pb-3 pr-4">Inspeksi Hari-H</th>
-                    <th className="pb-3 pr-4">Penilaian 5 Pilar</th>
+                    <th className="pb-3 pr-4">Pengawasan Proker</th>
+                    <th className="pb-3 pr-4">Skor Kinerja</th>
                     <th className="pb-3 pr-4">Progress</th>
                     <th className="pb-3 text-right">{canEdit ? 'Aksi' : 'Akses'}</th>
                   </tr>
@@ -602,7 +643,7 @@ export default function KomisiPengawasanView({
                   {filteredQueue.map((p) => {
                     const ormawa = ormawas.find((o) => o.id === p.ormawaId);
                     const isInspected = Boolean(p.inspection?.inspected);
-                    const avg = getAuditAverage0to10(p);
+                    const avg = getAuditPercent(p);
                     const isScored = avg !== null;
                     const cat = isScored ? getScoreCategory(avg) : null;
                     const pct = (isInspected ? 50 : 0) + (isScored ? 50 : 0);
@@ -624,7 +665,7 @@ export default function KomisiPengawasanView({
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                              Belum Diinspeksi
+                              Belum Diawasi
                             </span>
                           )}
                         </td>
@@ -632,11 +673,11 @@ export default function KomisiPengawasanView({
                         <td className="py-3.5 pr-4 whitespace-nowrap">
                           {isScored && cat ? (
                             <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums ${cat.badgeCls}`}>
-                              {avg}/10 ({cat.label})
+                              {avg}% ({cat.shortLabel})
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                              Belum Dinilai
+                              Belum Diskor
                             </span>
                           )}
                         </td>

@@ -14,12 +14,19 @@ import {
   Camera,
   ImageIcon,
   Trash2,
-  Check
+  Check,
+  FileSpreadsheet,
+  Download,
+  ExternalLink,
+  Loader2,
+  CheckCircle2
 } from 'lucide-react';
 import { canManageInternalBudget } from '@/utils/permissions';
 import { formatRupiah, formatCurrencyInput, parseCurrencyInput, formatDateRange, formatDateIndo } from '@/utils/formatters';
+import { exportBendaharaWorkbook } from '@/utils/bendaharaSpreadsheet';
 import DropdownSelect from '@/components/ui/dropdown-select';
 import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
+import BendaharaSpreadsheetModal from './BendaharaSpreadsheetModal';
 
 function getProkerStatusStyle(status) {
   switch (status) {
@@ -81,6 +88,28 @@ export default function KomisiBendaharaView() {
       console.warn('Gagal menyimpan cache kas bendahara proker:', e);
     }
   }, [prokerData]);
+
+  // State Integrasi Excel / Google Sheets
+  const [isSpreadsheetModalOpen, setIsSpreadsheetModalOpen] = useState(false);
+  const [isExportingXlsx, setIsExportingXlsx] = useState(false);
+  const [sheetNotice, setSheetNotice] = useState('');
+  const [sheetUrl, setSheetUrl] = useState(() => {
+    try {
+      return localStorage.getItem('dpm-bendahara-sheet-url-v1') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const handleSaveSheetUrl = (url) => {
+    setSheetUrl(url);
+    try {
+      if (url) localStorage.setItem('dpm-bendahara-sheet-url-v1', url);
+      else localStorage.removeItem('dpm-bendahara-sheet-url-v1');
+    } catch (e) {
+      console.warn('Gagal menyimpan tautan spreadsheet:', e);
+    }
+  };
 
   // Sinkronisasi proker yang dibuat oleh BPH (dari useStore.prokers)
   const combinedProkers = useMemo(() => {
@@ -448,6 +477,55 @@ export default function KomisiBendaharaView() {
     }
   };
 
+  // Impor Massal Transaksi dari Excel / CSV / Google Sheets
+  const handleImportTransactions = (targetProkerId, rows) => {
+    if (!targetProkerId || !Array.isArray(rows) || rows.length === 0) return;
+
+    setProkerData((prev) => {
+      const exists = prev.some((p) => p.id === targetProkerId);
+      if (exists) {
+        return prev.map((p) => {
+          if (p.id === targetProkerId) {
+            return { ...p, transactions: [...rows, ...(p.transactions || [])] };
+          }
+          return p;
+        });
+      }
+      const targetProkerObj = combinedProkers.find((p) => p.id === targetProkerId);
+      if (targetProkerObj) {
+        return [{ ...targetProkerObj, transactions: [...rows] }, ...prev];
+      }
+      return prev;
+    });
+
+    setSelectedProkerId(targetProkerId);
+    setSheetNotice(`${rows.length} transaksi berhasil diimpor dari spreadsheet.`);
+    setTimeout(() => setSheetNotice(''), 5000);
+  };
+
+  // Ekspor Buku Kas ke Excel (.xlsx)
+  const handleExportExcel = async (scope = 'all') => {
+    try {
+      setIsExportingXlsx(true);
+      await exportBendaharaWorkbook({
+        prokers: calculatedProkers,
+        activeProker,
+        scope
+      });
+      setSheetNotice(
+        scope === 'active' && activeProker
+          ? `File Excel "${activeProker.title}" berhasil diunduh.`
+          : 'Rekap Excel seluruh buku kas berhasil diunduh.'
+      );
+      setTimeout(() => setSheetNotice(''), 4000);
+    } catch (err) {
+      console.error('Gagal mengekspor Excel bendahara:', err);
+      setSheetNotice('Gagal membuat file Excel. Silakan coba lagi.');
+    } finally {
+      setIsExportingXlsx(false);
+    }
+  };
+
   // Tambah Proker Baru
   const handleAddProker = (e) => {
     e.preventDefault();
@@ -514,125 +592,181 @@ export default function KomisiBendaharaView() {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto">
       {/* 1. Header Utama Tenang & Bersih */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
+      <div className="bg-white rounded-2xl p-3.5 sm:p-6 border border-slate-200/80 shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div className="space-y-0.5 sm:space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-slate-900" />
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <p className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Pembukuan Kas &amp; Bendahara DPM
               </p>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
               Bendahara Internal DPM
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-              Pencatatan mutasi kas internal, realisasi anggaran per-kegiatan, dan arsip bukti kuitansi nota fisik.
+            <p className="text-[11px] sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
+              Pencatatan mutasi kas internal, realisasi anggaran per kegiatan, dan arsip bukti kuitansi nota fisik.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 self-start md:self-center shrink-0">
+          {canManage && (
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsAddProkerModalOpen(true)}
+                className="min-h-[40px] px-3 sm:px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer active:scale-95 flex items-center justify-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Input Proker</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormTx(prev => ({
+                    ...prev,
+                    targetProkerId: activeProker?.id || calculatedProkers[0]?.id
+                  }));
+                  setIsTxModalOpen(true);
+                }}
+                className="min-h-[40px] px-3 sm:px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="truncate">Mutasi Kas</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Bar Integrasi Excel & Google Sheets (Kompak di Mobile) */}
+        <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-[11px] text-slate-600 min-w-0">
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="font-semibold truncate">
+              Integrasi Excel &amp; Google Sheets
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             {canManage && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsAddProkerModalOpen(true)}
-                  className="min-h-[42px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer active:scale-95"
-                >
-                  + Input Proker Baru
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormTx(prev => ({
-                      ...prev,
-                      targetProkerId: activeProker?.id || calculatedProkers[0]?.id
-                    }));
-                    setIsTxModalOpen(true);
-                  }}
-                  className="min-h-[42px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4 text-emerald-400" />
-                  <span>Catat Mutasi Kas</span>
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => setIsSpreadsheetModalOpen(true)}
+                className="min-h-[38px] px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-emerald-800 text-[11px] sm:text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Import / Sheets</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => handleExportExcel(activeProker ? 'active' : 'all')}
+              disabled={isExportingXlsx}
+              className="min-h-[38px] px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+              title="Unduh Rekap Excel (.xlsx)"
+            >
+              {isExportingXlsx ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 shrink-0" />
+              ) : (
+                <Download className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              )}
+              <span className="truncate">{isExportingXlsx ? 'Menyiapkan...' : 'Export Excel'}</span>
+            </button>
+
+            {sheetUrl && (
+              <a
+                href={sheetUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="col-span-2 sm:col-span-1 min-h-[38px] px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span>Buka Sheet</span>
+              </a>
             )}
           </div>
         </div>
+
+        {sheetNotice && (
+          <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{sheetNotice}</span>
+          </div>
+        )}
       </div>
 
-      {/* 2. Global Metric Cards (Ringkasan Kas Dewan) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Saldo Kas Bersih Total</span>
-            <div className="w-8 h-8 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center">
-              <Wallet className="w-4 h-4" />
+      {/* 2. Global Metric Cards (Gapless Bento: Saldo Penuh + 2 Kolom Pemasukan/Pengeluaran di Mobile) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 grid-flow-dense gap-2 sm:gap-4">
+        <div className="col-span-2 sm:col-span-1 bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-slate-500">
+            <span>Saldo Kas Bersih</span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center shrink-0">
+              <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2 sm:mt-3">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight tabular-nums">
               {formatRupiah(globalStats.saldoBersih)}
             </p>
-            <p className="text-xs text-slate-400 mt-1">
-              Akumulasi dari {globalStats.totalProker} agenda dewan
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 tabular-nums">
+              Dari {globalStats.totalProker} agenda dewan
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Total Pemasukan</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <ArrowDownLeft className="w-4 h-4" />
+        <div className="col-span-1 bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-semibold text-slate-500">
+            <span className="truncate">Pemasukan</span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <ArrowDownLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">
+          <div className="mt-2 sm:mt-3">
+            <p className="text-sm sm:text-2xl lg:text-3xl font-black text-emerald-600 tracking-tight tabular-nums whitespace-nowrap">
               {formatRupiah(globalStats.totalPemasukan)}
             </p>
-            <p className="text-xs text-slate-400 mt-1">
-              Alokasi pagu dekanat &amp; iuran anggota
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 truncate">
+              Pagu &amp; iuran
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Total Pengeluaran</span>
-            <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-              <ArrowUpRight className="w-4 h-4" />
+        <div className="col-span-1 bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-semibold text-slate-500">
+            <span className="truncate">Pengeluaran</span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-rose-600 tracking-tight">
+          <div className="mt-2 sm:mt-3">
+            <p className="text-sm sm:text-2xl lg:text-3xl font-black text-rose-600 tracking-tight tabular-nums whitespace-nowrap">
               {formatRupiah(globalStats.totalPengeluaran)}
             </p>
-            <p className="text-xs text-slate-400 mt-1">
-              Realisasi belanja logistik &amp; perlengkapan
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 truncate">
+              Belanja kegiatan
             </p>
           </div>
         </div>
       </div>
 
       {/* 3. SISTEM TAHAP 1: PILIH / INPUT PROKER TERLEBIH DAHULU */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+      <div className="bg-white rounded-2xl p-3.5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4 sm:space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100 pb-3 sm:pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
             <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                 Tahap 1: Pilih Program Kerja
               </span>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+              <h2 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight">
                 Pilih Proker untuk Mengelola Buku Kas
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 self-start md:self-center shrink-0">
-            <div className="w-64 sm:w-80">
+          <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
+            <div className="flex-1 min-w-0 w-full sm:w-80">
               <DropdownSelect
                 value={currentSelectedId}
                 onChange={(val) => {
@@ -642,7 +776,7 @@ export default function KomisiBendaharaView() {
                 options={prokerDropdownOptions}
                 placeholder={prokerDropdownOptions.length > 0 ? "Pilih Program Kerja" : "Belum ada proker terdaftar"}
                 triggerClassName="min-h-[40px] h-10 py-2 px-3 rounded-xl text-xs sm:text-sm bg-slate-50 border-slate-200 w-full font-bold text-slate-800 hover:bg-white transition"
-                contentClassName="w-full sm:w-96 z-50 shadow-xl max-h-72"
+                contentClassName="w-[calc(100vw-2rem)] sm:w-96 z-50 shadow-xl max-h-72"
               />
             </div>
 
@@ -650,10 +784,10 @@ export default function KomisiBendaharaView() {
               <button
                 type="button"
                 onClick={() => setIsAddProkerModalOpen(true)}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition active:scale-95 cursor-pointer shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition active:scale-95 cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 text-emerald-600" />
-                <span>+ Input Proker</span>
+                <span>Input Proker</span>
               </button>
             )}
           </div>
@@ -1547,6 +1681,19 @@ export default function KomisiBendaharaView() {
             </div>
           </div>
         </div>
+      )}
+
+      {canManage && (
+        <BendaharaSpreadsheetModal
+          isOpen={isSpreadsheetModalOpen}
+          onClose={() => setIsSpreadsheetModalOpen(false)}
+          prokers={calculatedProkers}
+          activeProkerId={currentSelectedId}
+          currentUserName={currentUser?.name || 'Bendahara DPM'}
+          sheetUrl={sheetUrl}
+          onSaveSheetUrl={handleSaveSheetUrl}
+          onImportTransactions={handleImportTransactions}
+        />
       )}
     </div>
   );

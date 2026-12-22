@@ -12,50 +12,71 @@ const WORD_CHAR_OFFSETS = WORDS.reduce((acc, word, idx) => {
 }, []);
 const TOTAL_CHARS = WORDS.reduce((acc, word) => acc + word.length, 0);
 
+const PRELOADER_SESSION_KEY = 'dpm_preloader_seen_v1';
+
+function shouldSkipPreloader() {
+  if (typeof window === 'undefined') return true;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+  try {
+    return window.sessionStorage.getItem(PRELOADER_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function PublicPreloader() {
-  const [shouldRender, setShouldRender] = useState(true);
+  const [shouldRender, setShouldRender] = useState(() => !shouldSkipPreloader());
   const [phase, setPhase] = useState('loading'); // 'loading' | 'completed' | 'exit' | 'done'
   const [activeCharIndex, setActiveCharIndex] = useState(-1);
   const originalOverflowRef = useRef('');
+  const exitTimerRef = useRef(null);
+  const doneTimerRef = useRef(null);
+
+  const markSeen = React.useCallback(() => {
+    try {
+      window.sessionStorage.setItem(PRELOADER_SESSION_KEY, '1');
+    } catch {
+      // abaikan bila sessionStorage tidak tersedia
+    }
+  }, []);
 
   const finishImmediately = React.useCallback(() => {
+    if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+    if (doneTimerRef.current) window.clearTimeout(doneTimerRef.current);
+    markSeen();
     setPhase('done');
     setShouldRender(false);
     document.body.style.overflow = originalOverflowRef.current;
-  }, []);
+  }, [markSeen]);
 
   useEffect(() => {
+    if (!shouldRender) return undefined;
+
     originalOverflowRef.current = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Animasi huruf berjalan dari kiri ke kanan
+    // Animasi huruf berjalan cepat (1x per sesi)
     let currentIndex = 0;
-    const charInterval = setInterval(() => {
+    const charInterval = window.setInterval(() => {
       currentIndex += 1;
       setActiveCharIndex(currentIndex);
 
       if (currentIndex >= TOTAL_CHARS) {
-        clearInterval(charInterval);
+        window.clearInterval(charInterval);
+        markSeen();
         setPhase('completed');
 
-        // Jeda sejenak setelah seluruh huruf menyala sebelum transisi ke beranda
-        const tExit = setTimeout(() => {
+        exitTimerRef.current = window.setTimeout(() => {
           setPhase('exit');
-        }, 350);
+        }, 180);
 
-        // Selesai dan unmount layar preloader
-        const tDone = setTimeout(() => {
+        doneTimerRef.current = window.setTimeout(() => {
           setPhase('done');
           setShouldRender(false);
           document.body.style.overflow = originalOverflowRef.current;
-        }, 1050);
-
-        return () => {
-          clearTimeout(tExit);
-          clearTimeout(tDone);
-        };
+        }, 650);
       }
-    }, 42); // 42ms per huruf (~1.3 detik total animasi)
+    }, 24);
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -65,11 +86,13 @@ export default function PublicPreloader() {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      clearInterval(charInterval);
+      window.clearInterval(charInterval);
+      if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+      if (doneTimerRef.current) window.clearTimeout(doneTimerRef.current);
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflowRef.current;
     };
-  }, [finishImmediately]);
+  }, [shouldRender, finishImmediately, markSeen]);
 
   if (!shouldRender || phase === 'done') return null;
 

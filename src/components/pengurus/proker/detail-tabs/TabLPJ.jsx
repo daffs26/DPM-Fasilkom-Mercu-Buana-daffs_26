@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from '@/store/useStore';
 import { canAuditProker } from '@/utils/permissions';
-import { getAuditAverage0to10 } from '@/utils/auditScoring';
+import { getAuditPercent } from '@/utils/auditScoring';
 import { 
   FileCheck, 
   FileText, 
@@ -23,10 +23,13 @@ export default function DetailLpjTab({
   toggleProposalRevisionItem
 }) {
   const currentUser = useStore(state => state.currentUser);
-  const canAudit = canAuditProker(currentUser?.role);
-  const hasAuditScore = getAuditAverage0to10(proker) !== null;
+  const isGuest = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
+  const canAudit = !isGuest && canAuditProker(currentUser?.role);
+  const auditPct = getAuditPercent(proker);
+  const hasAuditScore = auditPct !== null;
 
   const handleOpenFile = (fileUrl, fileName) => {
+    if (isGuest) return;
     if (fileUrl) {
       window.open(fileUrl, '_blank', 'noopener,noreferrer');
       return;
@@ -71,7 +74,7 @@ export default function DetailLpjTab({
           <div className="p-2.5 bg-white rounded-xl border border-slate-200/60">
             <span className="text-[10px] text-slate-400 font-bold block">Status Skor Audit DPM:</span>
             <span className="font-black text-slate-900">
-              {hasAuditScore ? `${getAuditAverage0to10(proker)} / 10 (${proker.lpj?.auditDetails?.predikat || 'Dinilai'})` : 'Belum Diaudit'}
+              {hasAuditScore ? `${auditPct}% (${proker.lpj?.auditDetails?.predikat || 'Dinilai'})` : 'Belum Diaudit'}
             </span>
           </div>
         </div>
@@ -85,14 +88,20 @@ export default function DetailLpjTab({
                 <span className="text-[10px] text-slate-400">Diunggah: {proker.lpj.uploadDate || '-'}</span>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => handleOpenFile(proker.lpj?.fileUrl, proker.lpj.fileName)}
-              className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition active:scale-95"
-            >
-              <Download className="w-3 h-3" />
-              <span>Unduh</span>
-            </button>
+            {!isGuest ? (
+              <button
+                type="button"
+                onClick={() => handleOpenFile(proker.lpj?.fileUrl, proker.lpj.fileName)}
+                className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition active:scale-95"
+              >
+                <Download className="w-3 h-3" />
+                <span>Unduh</span>
+              </button>
+            ) : (
+              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
+                Khusus Pengurus
+              </span>
+            )}
           </div>
         )}
 
@@ -152,7 +161,7 @@ export default function DetailLpjTab({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {proker.proposal?.fileName && (
+            {proker.proposal?.fileName && !isGuest && (
               <button
                 type="button"
                 onClick={() => handleOpenFile(proker.proposal?.fileUrl, proker.proposal.fileName)}
@@ -161,6 +170,11 @@ export default function DetailLpjTab({
                 <Download className="w-3 h-3 text-slate-500" />
                 <span>Unduh</span>
               </button>
+            )}
+            {proker.proposal?.fileName && isGuest && (
+              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-xl">
+                Khusus Pengurus
+              </span>
             )}
             {!isGuest && (
               <button

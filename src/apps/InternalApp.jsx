@@ -3,12 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-
 import { Analytics } from '@vercel/analytics/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '@/store/useStore';
-import Sidebar from '@/components/pengurus/layout/Sidebar';
-import Header from '@/components/pengurus/layout/Header';
-import DashboardView from '@/components/pengurus/dashboard/DashboardView';
 import LoginView from '@/components/pengurus/auth/LoginView';
-import RegisterView from '@/components/pengurus/auth/RegisterView';
-import ForgotPasswordView from '@/components/pengurus/auth/ForgotPasswordView';
 import RouteErrorBoundary from '@/components/shared/RouteErrorBoundary';
 import { notificationService } from '@/services/notificationService';
 import { canPrintSP, useIsMobile, getMobileDirectPathForRole } from '@/utils/permissions';
@@ -26,10 +21,20 @@ import {
   GenericPageSkeleton,
 } from '@/components/ui/skeleton';
 
+const loadSidebar = () => import('@/components/pengurus/layout/Sidebar');
+const loadHeader = () => import('@/components/pengurus/layout/Header');
+const loadDashboardView = () => import('@/components/pengurus/dashboard/DashboardView');
+
+const Sidebar = lazy(loadSidebar);
+const Header = lazy(loadHeader);
+const DashboardView = lazy(loadDashboardView);
+const RegisterView = lazy(() => import('@/components/pengurus/auth/RegisterView'));
+const ForgotPasswordView = lazy(() => import('@/components/pengurus/auth/ForgotPasswordView'));
 const ProkerContainerView = lazy(() => import('@/components/pengurus/proker/ProkerContainerView'));
 const TransparansiContainerView = lazy(() => import('@/components/pengurus/berkas/TransparansiContainerView'));
 const PengawasanContainerView = lazy(() => import('@/components/pengurus/audit/PengawasanContainerView'));
 const KalenderContainerView = lazy(() => import('@/components/pengurus/kalender/KalenderContainerView'));
+const RiwayatAktivitasView = lazy(() => import('@/components/pengurus/history/RiwayatAktivitasView'));
 const StrukturView = lazy(() => import('@/components/pengurus/struktur/StrukturView'));
 const KomisiKeuanganView = lazy(() => import('@/components/pengurus/komisi/KomisiKeuanganView'));
 const KomisiKominfoView = lazy(() => import('@/components/pengurus/komisi/KomisiKominfoView'));
@@ -43,8 +48,6 @@ const DetailProkerModal = lazy(() => import('@/components/pengurus/proker/Detail
 const AuditLPJModal = lazy(() => import('@/components/pengurus/audit/AuditLpjModal'));
 const IssueSPModal = lazy(() => import('@/components/pengurus/sp/SuratPeringatanModals'));
 const PrintDocModal = lazy(() => import('@/components/pengurus/print/PrintDocModal'));
-const SetPaguModal = lazy(() => import('@/components/pengurus/anggaran/AturPaguModal'));
-const AddTransactionModal = lazy(() => import('@/components/pengurus/anggaran/TambahTransaksiModal'));
 
 const SKELETON_MAP = {
   dashboard: DashboardSkeleton,
@@ -53,6 +56,7 @@ const SKELETON_MAP = {
   anggaran: AnggaranSkeleton,
   audit: AuditSkeleton,
   kalender: KalenderSkeleton,
+  'riwayat-aktivitas': HistorySkeleton,
   berkas: BerkasSkeleton,
   template: TemplateSkeleton,
   sp: SuratPeringatanSkeleton,
@@ -89,7 +93,7 @@ export default function InternalApp() {
     }))
   );
 
-  const isGuest = currentUser?.role === 'guest';
+  const isGuest = currentUser?.role === 'guest' || currentUser?.role === 'civitas';
   const isDpm = currentUser?.ormawaId === 'dpm' && !isGuest;
   const isMobile = useIsMobile();
   const directPath = isMobile && isDpm ? getMobileDirectPathForRole(currentUser?.role) : null;
@@ -112,6 +116,7 @@ export default function InternalApp() {
   const getActiveTabFromPath = (path) => {
     if (['proker', 'history'].includes(path)) return 'proker';
     if (path === 'kalender') return 'kalender';
+    if (path === 'riwayat-aktivitas') return 'riwayat-aktivitas';
     if (['transparansi', 'berkas', 'anggaran', 'template'].includes(path)) return 'transparansi';
     if (['audit', 'sp'].includes(path)) return 'audit';
     return path || 'dashboard';
@@ -125,6 +130,7 @@ export default function InternalApp() {
       'transparansi',
       'audit',
       'kalender',
+      'riwayat-aktivitas',
       'struktur',
       'komisi/keuangan',
       'komisi/kominfo',
@@ -202,9 +208,9 @@ export default function InternalApp() {
     };
   }, [currentUser, isGuest]);
 
-  // Initial Cloud Data Sync & Supabase Realtime Channel
+  // Initial Cloud Data Sync & Supabase Realtime Channel (hanya setelah pengurus login)
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !currentUser || isGuest) return;
 
     syncOrmawas?.();
     syncUsers?.();
@@ -246,7 +252,7 @@ export default function InternalApp() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [syncOrmawas, syncUsers, syncProkers, syncBudgetTransactions]);
+  }, [currentUser, isGuest, syncOrmawas, syncUsers, syncProkers, syncBudgetTransactions]);
 
   // Modal States
   const [isAddProkerOpen, setIsAddProkerOpen] = useState(false);
@@ -257,16 +263,7 @@ export default function InternalApp() {
   const [selectedProkerForAudit, setSelectedProkerForAudit] = useState(null);
   const [isIssueSPOpen, setIsIssueSPOpen] = useState(false);
   const [printDocData, setPrintDocData] = useState(null);
-  const [isSetPaguOpen, setIsSetPaguOpen] = useState(false);
-  const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
-  const [addTransactionConfig, setAddTransactionConfig] = useState({ mode: 'pengeluaran', ormawaId: '' });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  const handleOpenAddTransaction = (mode = 'pengeluaran', ormawaId = '') => {
-    if (isGuest) return;
-    setAddTransactionConfig({ mode, ormawaId });
-    setIsAddTransactionOpen(true);
-  };
 
   const handleOpenAddProker = (date = '') => {
     if (isGuest) return;
@@ -279,6 +276,22 @@ export default function InternalApp() {
     location.pathname === '/register' ||
     location.pathname === '/forgot-password';
 
+  // Prefetch shell dashboard saat browser idle di halaman login agar transisi masuk terasa instan
+  useEffect(() => {
+    if (!isAuthRoute) return undefined;
+    const prefetch = () => {
+      loadSidebar();
+      loadHeader();
+      loadDashboardView();
+    };
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(prefetch, { timeout: 1500 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timerId = window.setTimeout(prefetch, 400);
+    return () => window.clearTimeout(timerId);
+  }, [isAuthRoute]);
+
   // 1. Autentikasi Pengurus (Login / Register / Forgot Password)
   if (isAuthRoute) {
     if (currentUser && currentUser.role !== 'guest' && currentUser.role !== 'civitas') {
@@ -286,35 +299,37 @@ export default function InternalApp() {
     }
     return (
       <>
-        <Routes>
-          <Route
-            path="/register"
-            element={<RegisterView onSwitchToLogin={() => navigate('/login')} />}
-          />
-          <Route
-            path="/forgot-password"
-            element={
-              <ForgotPasswordView
-                onSwitchToLogin={() => navigate('/login')}
-                onPasswordResetSuccess={(email) => {
-                  setPrefilledLoginEmail(email);
-                }}
-              />
-            }
-          />
-          <Route
-            path="/login"
-            element={
-              <LoginView
-                onSwitchToRegister={() => navigate('/register')}
-                onSwitchToForgotPassword={() => navigate('/forgot-password')}
-                prefilledIdentifier={prefilledLoginEmail}
-                notice={idleNotice}
-                onClearNotice={() => setIdleNotice('')}
-              />
-            }
-          />
-        </Routes>
+        <Suspense fallback={<div className="min-h-screen bg-[#f3f4f9]" />}>
+          <Routes>
+            <Route
+              path="/register"
+              element={<RegisterView onSwitchToLogin={() => navigate('/login')} />}
+            />
+            <Route
+              path="/forgot-password"
+              element={
+                <ForgotPasswordView
+                  onSwitchToLogin={() => navigate('/login')}
+                  onPasswordResetSuccess={(email) => {
+                    setPrefilledLoginEmail(email);
+                  }}
+                />
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <LoginView
+                  onSwitchToRegister={() => navigate('/register')}
+                  onSwitchToForgotPassword={() => navigate('/forgot-password')}
+                  prefilledIdentifier={prefilledLoginEmail}
+                  notice={idleNotice}
+                  onClearNotice={() => setIdleNotice('')}
+                />
+              }
+            />
+          </Routes>
+        </Suspense>
         <Analytics />
       </>
     );
@@ -337,20 +352,24 @@ export default function InternalApp() {
           />
         )}
 
-        <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+        <Suspense fallback={<aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200/80 bg-white" aria-hidden="true" />}>
+          <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+        </Suspense>
 
         <div className="flex-1 flex flex-col min-w-0 h-screen h-[100dvh] overflow-y-auto">
-          <Header
-            onOpenAddProker={() => {
-              if (currentPathTab === 'kalender' && calendarSelectedDate) {
-                handleOpenAddProker(calendarSelectedDate);
-              } else {
-                handleOpenAddProker('');
-              }
-            }}
-            onOpenIssueSP={() => setIsIssueSPOpen(true)}
-            onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-          />
+          <Suspense fallback={<header className="h-16 shrink-0 border-b border-slate-200/80 bg-white" aria-hidden="true" />}>
+            <Header
+              onOpenAddProker={() => {
+                if (currentPathTab === 'kalender' && calendarSelectedDate) {
+                  handleOpenAddProker(calendarSelectedDate);
+                } else {
+                  handleOpenAddProker('');
+                }
+              }}
+              onOpenIssueSP={() => setIsIssueSPOpen(true)}
+              onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+            />
+          </Suspense>
 
           <main className="flex-1 p-3 sm:p-5 lg:p-7 xl:p-8 max-w-[1440px] w-full mx-auto overflow-x-hidden">
             <Suspense fallback={<ViewLoadingFallback tab={currentPathTab} />}>
@@ -403,21 +422,27 @@ export default function InternalApp() {
                   />
 
                   <Route
+                    path="/riwayat-aktivitas"
+                    element={<RiwayatAktivitasView />}
+                  />
+
+                  <Route
                     path="/transparansi"
                     element={
-                      <TransparansiContainerView
-                        onReviewProposal={(proker) => setSelectedProkerForReview(proker)}
-                        onAuditLPJ={(proker) => setSelectedProkerForAudit(proker)}
-                        onOpenSetPagu={() => setIsSetPaguOpen(true)}
-                        onOpenAddTransaction={handleOpenAddTransaction}
-                        onPrintDoc={(docData) => setPrintDocData(docData)}
-                      />
+                      isGuest ? (
+                        <Navigate to="/dashboard" replace />
+                      ) : (
+                        <TransparansiContainerView
+                          onReviewProposal={(proker) => setSelectedProkerForReview(proker)}
+                          onAuditLPJ={(proker) => setSelectedProkerForAudit(proker)}
+                        />
+                      )
                     }
                   />
 
-                  <Route path="/berkas" element={<Navigate to="/transparansi?tab=berkas" replace />} />
-                  <Route path="/anggaran" element={<Navigate to="/transparansi?tab=anggaran" replace />} />
-                  <Route path="/template" element={<Navigate to="/transparansi?tab=template" replace />} />
+                  <Route path="/berkas" element={isGuest ? <Navigate to="/dashboard" replace /> : <Navigate to="/transparansi?tab=berkas" replace />} />
+                  <Route path="/anggaran" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="/template" element={isGuest ? <Navigate to="/dashboard" replace /> : <Navigate to="/transparansi?tab=template" replace />} />
 
                   <Route
                     path="/audit"
@@ -520,19 +545,6 @@ export default function InternalApp() {
               isOpen={!!printDocData}
               onClose={() => setPrintDocData(null)}
               documentData={printDocData}
-            />
-          )}
-
-          {isSetPaguOpen && !isGuest && (
-            <SetPaguModal isOpen={isSetPaguOpen} onClose={() => setIsSetPaguOpen(false)} />
-          )}
-
-          {isAddTransactionOpen && !isGuest && (
-            <AddTransactionModal
-              isOpen={isAddTransactionOpen}
-              initialMode={addTransactionConfig.mode}
-              initialOrmawa={addTransactionConfig.ormawaId}
-              onClose={() => setIsAddTransactionOpen(false)}
             />
           )}
 

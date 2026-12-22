@@ -17,24 +17,24 @@ import {
 } from 'lucide-react';
 import { formatDateIndo, formatRupiah } from '@/utils/formatters';
 import { canAuditProker } from '@/utils/permissions';
-import { getScoreCategory, getAuditAverage0to10 } from '@/utils/auditScoring';
+import { getScoreCategory, getAuditPercent } from '@/utils/auditScoring';
 
 const AUDIT_PARAMETERS = [
-  { no: '01', title: 'Kedisiplinan Rundown', bobot: '0 - 10', pct: '20%', desc: 'Ketepatan waktu dan alur rundown sesi di lapangan.', icon: Clock },
-  { no: '02', title: 'Capaian Peserta', bobot: '0 - 10', pct: '20%', desc: 'Tingkat kehadiran peserta sesuai target proposal.', icon: Users },
-  { no: '03', title: 'Efisiensi Anggaran', bobot: '0 - 10', pct: '20%', desc: 'Realisasi sesuai RAB dan kelengkapan bukti nota sah.', icon: Coins },
-  { no: '04', title: 'Ketepatan Waktu Berkas', bobot: '0 - 10', pct: '20%', desc: 'Ketepatan waktu pengumpulan Proposal (H-14) & LPJ (H+14).', icon: FileCheck },
-  { no: '05', title: 'Sikap & Profesionalitas Panitia', bobot: '0 - 10', pct: '20%', desc: 'Etika, keramahan, koordinasi panitia, dan kepatuhan SOP lapangan.', icon: UserCheck }
+  { no: '01', title: 'Keselarasan & Dampak Kegiatan', bobot: '0 - 20%', pct: '20%', desc: 'Kesesuaian tujuan/konsep proposal, dampak nyata bagi peserta/mitra, dan citra Fasilkom UMB.', icon: FileCheck },
+  { no: '02', title: 'Disiplin Administrasi & Berkas', bobot: '0 - 20%', pct: '20%', desc: 'Proposal ideal H-2 s.d. H-1 bln (maks. H-5 hari), pengawalan LPJ H+14/H+21, batas akhir 1 bln.', icon: Clock },
+  { no: '03', title: 'Transparansi Anggaran & Bukti Nota', bobot: '0 - 20%', pct: '20%', desc: 'Pencairan didampingi DPM, kesesuaian realisasi RAB, dan kerapian bukti nota LPJ.', icon: Coins },
+  { no: '04', title: 'Koordinasi, Rundown & Tata Kelola', bobot: '0 - 20%', pct: '20%', desc: 'Komunikasi proaktif (mitra/dosen/DPM), ketepatan rundown, dan efektivitas jobdesk.', icon: UserCheck },
+  { no: '05', title: 'Partisipasi & Etika Organisasi', bobot: '0 - 20%', pct: '20%', desc: 'Kehadiran panitia & peserta/mitra sesuai target, etika komunikasi, sikap, dan kerapian PDL.', icon: Users }
 ];
 
 function AuditSlaStatus({ p }) {
   if (p.status === 'lpj_overdue') {
-    return <span className="text-rose-600 font-bold text-xs inline-flex items-center gap-1">Terlambat (&gt; H+14)</span>;
+    return <span className="text-rose-600 font-bold text-xs inline-flex items-center gap-1">Terlambat (&gt; 1 bln)</span>;
   }
   if (p.lpj?.fileName) {
     return <span className="text-emerald-600 font-medium text-xs inline-flex items-center gap-1">Tepat Waktu</span>;
   }
-  return <span className="text-slate-500 text-xs">Batas LPJ: {p.lpj?.deadlineDate || 'H+14'}</span>;
+  return <span className="text-slate-500 text-xs">Batas LPJ: {p.lpj?.deadlineDate || '1 bln pasca-acara'}</span>;
 }
 
 function AuditScoreBadge({ audit }) {
@@ -47,20 +47,18 @@ function AuditScoreBadge({ audit }) {
     );
   }
 
-  const avgScore =
-    audit.averageScore !== undefined && audit.averageScore !== null
-      ? Number(audit.averageScore)
-      : audit.totalScore !== undefined && audit.totalScore !== null
-        ? Number((Number(audit.totalScore) / 10).toFixed(1))
+  const totalPct =
+    audit.totalScore !== undefined && audit.totalScore !== null
+      ? Number(audit.totalScore)
+      : audit.averageScore !== undefined && audit.averageScore !== null
+        ? Number((Number(audit.averageScore) * 10).toFixed(1))
         : 0;
-  const category = getScoreCategory(avgScore);
-  const label = ['Kurang', 'Cukup', 'Baik'].includes(audit.predikat)
-    ? audit.predikat
-    : category.label;
+  const category = getScoreCategory(totalPct);
+  const label = category.label;
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs font-black text-slate-900 tabular-nums">{avgScore}/10</span>
+      <span className="text-xs font-black text-slate-900 tabular-nums">{totalPct}%</span>
       <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${category.badgeCls}`}>
         {label}
       </span>
@@ -106,7 +104,7 @@ const AuditEvaluasiDanPilarCard = React.memo(function AuditEvaluasiDanPilarCard(
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-red-50 border border-red-200 text-xs">
             <span className="text-red-700 font-medium text-[11px]">Rata-rata:</span>
             <span className="font-bold text-red-800 tabular-nums text-xs">
-              {avgScore !== null ? `${avgScore}/10` : '-'}
+              {avgScore !== null ? `${avgScore}%` : '-'}
             </span>
           </div>
 
@@ -222,9 +220,9 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
       <div className={`grid gap-4 mt-5 ${canViewAll ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 max-w-xl'}`}>
         {displayedOrmawas.map((o) => {
           const oProkers = prokers.filter(p => p.ormawaId === o.id);
-          const auditedProkers = oProkers.filter(p => getAuditAverage0to10(p) !== null);
+          const auditedProkers = oProkers.filter(p => getAuditPercent(p) !== null);
           const ormawaAvgScore = auditedProkers.length > 0
-            ? Number((auditedProkers.reduce((acc, p) => acc + getAuditAverage0to10(p), 0) / auditedProkers.length).toFixed(1))
+            ? Number((auditedProkers.reduce((acc, p) => acc + getAuditPercent(p), 0) / auditedProkers.length).toFixed(1))
             : null;
           const ormawaCategory = ormawaAvgScore !== null ? getScoreCategory(ormawaAvgScore) : null;
           const hasOverdue = oProkers.some(p => p.status === 'lpj_overdue');
@@ -326,7 +324,7 @@ const AuditOrmawaReport = React.memo(function AuditOrmawaReport({ ormawas, proke
                   <span className="text-[11px] font-medium text-slate-500">Rata-rata Skor</span>
                   {ormawaAvgScore !== null && ormawaCategory ? (
                     <div className="flex items-center gap-1.5">
-                      <span className="font-black text-slate-900 tabular-nums">{ormawaAvgScore}/10</span>
+                      <span className="font-black text-slate-900 tabular-nums">{ormawaAvgScore}%</span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${ormawaCategory.badgeCls}`}>
                         {ormawaCategory.label}
                       </span>
@@ -706,12 +704,12 @@ export default function AuditView({ onAuditLPJ, onOpenFormPengawasan, onPrintDoc
   const displayedProkers = canViewAll ? prokers : prokers.filter(p => p.ormawaId === currentUser?.ormawaId);
   const displayedOrmawas = canViewAll ? ormawas : ormawas.filter(o => o.id === currentUser?.ormawaId);
 
-  // Quick Stats (Skala 0 - 10)
-  const auditedList = displayedProkers.filter(p => getAuditAverage0to10(p) !== null);
+  // Quick Stats (5 Pilar x 20% = 100%)
+  const auditedList = displayedProkers.filter(p => getAuditPercent(p) !== null);
   const avgScore = auditedList.length > 0 
-    ? Number((auditedList.reduce((acc, p) => acc + getAuditAverage0to10(p), 0) / auditedList.length).toFixed(1))
+    ? Number((auditedList.reduce((acc, p) => acc + getAuditPercent(p), 0) / auditedList.length).toFixed(1))
     : null;
-  const passedCount = auditedList.filter(p => getAuditAverage0to10(p) >= 8).length;
+  const passedCount = auditedList.filter(p => getAuditPercent(p) >= 70).length;
 
   return (
     <div className="space-y-5">

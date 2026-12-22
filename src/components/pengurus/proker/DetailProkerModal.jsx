@@ -246,7 +246,7 @@ export default function DetailProkerModal({
   const realisasiDana = proker.realisasiDana || 0;
   const selisihRab = totalRabCurrent - realisasiDana;
 
-  const lpjDeadline = proker.lpj?.deadlineDate ? formatDateIndo(proker.lpj.deadlineDate) : 'H+14 setelah acara';
+  const lpjDeadline = proker.lpj?.deadlineDate ? formatDateIndo(proker.lpj.deadlineDate) : '1 bulan setelah acara';
   const isLPJUploaded = !!proker.lpj?.fileName;
   const isLPJOverdue = !isLPJUploaded && proker.lpj?.deadlineDate && new Date() > new Date(proker.lpj.deadlineDate);
 

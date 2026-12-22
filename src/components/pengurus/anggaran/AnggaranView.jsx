@@ -3,7 +3,6 @@ import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { 
   Wallet, 
-  Settings2, 
   FileSpreadsheet, 
   Printer, 
   Download,
@@ -32,7 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import { exportFinancialWorkbook, exportFormattedCSV } from '@/utils/exportExcel';
 import { formatRupiah, getTransactionTypeBadge } from '@/utils/formatters';
-import { canManageOrmawaBudget, canAddTransaction } from '@/utils/permissions';
+import { canAddTransaction } from '@/utils/permissions';
 
 const ORMAWA_DISPLAY_NAMES = {
   dpm: 'DPM Fasilkom',
@@ -154,7 +153,6 @@ function AnggaranKpiCards({
 
 function AnggaranOrmawaGrid({ 
   filteredOrmawas, 
-  onOpenSetPagu,
   selectedOrmawaFilter,
   setSelectedOrmawaFilter,
   onOpenAddTransaction
@@ -181,16 +179,6 @@ function AnggaranOrmawaGrid({
             Klik pada salah satu kartu ormawa untuk mengelola pencatatan kas masuk &amp; keluar
           </p>
         </div>
-        {onOpenSetPagu && canManageOrmawaBudget(currentUser?.role) && (
-          <button
-            type="button"
-            onClick={onOpenSetPagu}
-            className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 cursor-pointer self-start sm:self-center"
-          >
-            <Settings2 className="w-3.5 h-3.5" />
-            <span>Ubah Anggaran</span>
-          </button>
-        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">
@@ -608,7 +596,7 @@ function AnggaranReceiptModal({ receiptPreviewData, onClose }) {
   );
 }
 
-export default function AnggaranView({ onOpenSetPagu, onOpenAddTransaction, onPrintDoc }) {
+export default function AnggaranView({ onOpenAddTransaction, onPrintDoc }) {
   const { 
     ormawas, 
     prokers, 
@@ -794,24 +782,6 @@ export default function AnggaranView({ onOpenSetPagu, onOpenAddTransaction, onPr
               <Printer className="w-4 h-4 text-slate-600 group-hover:text-slate-900 group-hover:scale-105 transition-transform" />
               <span>Cetak PDF</span>
             </button>
-
-            {/* Pemisah Halus Desktop */}
-            {!isGuest && onOpenSetPagu && canManageOrmawaBudget(currentUser?.role) && (
-              <div className="hidden sm:block w-px h-5 bg-slate-200" />
-            )}
-
-            {/* Tombol Primary: Atur Anggaran */}
-            {!isGuest && onOpenSetPagu && canManageOrmawaBudget(currentUser?.role) && (
-              <button
-                type="button"
-                onClick={onOpenSetPagu}
-                className="w-full sm:w-auto h-9 px-4 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 group"
-                title="Atur Alokasi Pagu Anggaran Ormawa"
-              >
-                <Settings2 className="w-4 h-4 text-red-100 group-hover:rotate-45 transition-transform duration-300" />
-                <span>Atur Anggaran</span>
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -828,7 +798,6 @@ export default function AnggaranView({ onOpenSetPagu, onOpenAddTransaction, onPr
 
       <AnggaranOrmawaGrid
         filteredOrmawas={filteredOrmawas}
-        onOpenSetPagu={isGuest ? null : onOpenSetPagu}
         selectedOrmawaFilter={selectedOrmawaFilter}
         setSelectedOrmawaFilter={setSelectedOrmawaFilter}
         onOpenAddTransaction={isGuest ? null : onOpenAddTransaction}

@@ -15,6 +15,8 @@ import {
   AlertCircle 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { RATE_LIMIT_POLICIES } from '@/utils/rateLimiter';
+import { useRateLimit } from '@/hooks/useRateLimit';
 
 export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuccess }) {
   const { verifyResetIdentity, resetPassword } = useStore(useShallow(state => ({
@@ -41,6 +43,7 @@ export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuc
   const [error, setError] = useState('');
   const [submittedStep1, setSubmittedStep1] = useState(false);
   const [submittedStep2, setSubmittedStep2] = useState(false);
+  const resetRateLimit = useRateLimit('auth:reset', RATE_LIMIT_POLICIES.PASSWORD_RESET);
 
   // Masking nama demi privasi (contoh: Muhammad Daffa -> M*******d D***a)
   const maskName = (fullName) => {
@@ -77,6 +80,12 @@ export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuc
     setError('');
     setSubmittedStep1(true);
 
+    const rateStatus = resetRateLimit.check();
+    if (!rateStatus.allowed) {
+      setError(rateStatus.message);
+      return;
+    }
+
     const cleanNim = nim.trim();
     const cleanGmail = gmail.trim().toLowerCase();
 
@@ -98,9 +107,11 @@ export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuc
         setStep(2);
         setError('');
       } else {
-        setError(res.message || 'Kombinasi NIM dan Alamat Gmail tidak cocok dengan data pengurus terdaftar.');
+        const hit = resetRateLimit.recordAttempt();
+        setError(!hit.allowed ? hit.message : (res.message || 'Kombinasi NIM dan Alamat Gmail tidak cocok dengan data pengurus terdaftar.'));
       }
-    } catch (err) {
+    } catch {
+      resetRateLimit.recordAttempt();
       setError('Terjadi kendala saat memeriksa identitas. Periksa koneksi dan coba lagi.');
     } finally {
       setLoading(false);
@@ -112,6 +123,12 @@ export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuc
     e.preventDefault();
     setError('');
     setSubmittedStep2(true);
+
+    const rateStatus = resetRateLimit.check();
+    if (!rateStatus.allowed) {
+      setError(rateStatus.message);
+      return;
+    }
 
     if (!newPassword || !confirmPassword) {
       setError('Mohon masukkan kata sandi baru dan konfirmasinya.');
@@ -137,15 +154,18 @@ export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuc
       });
 
       if (res.success) {
+        resetRateLimit.reset();
         setStep(3);
         setError('');
         if (onPasswordResetSuccess) {
           onPasswordResetSuccess(gmail.trim().toLowerCase());
         }
       } else {
-        setError(res.message || 'Gagal memperbarui kata sandi. Silakan coba lagi.');
+        const hit = resetRateLimit.recordAttempt();
+        setError(!hit.allowed ? hit.message : (res.message || 'Gagal memperbarui kata sandi. Silakan coba lagi.'));
       }
-    } catch (err) {
+    } catch {
+      resetRateLimit.recordAttempt();
       setError('Terjadi kesalahan koneksi saat memperbarui kata sandi.');
     } finally {
       setLoading(false);
@@ -315,14 +335,16 @@ export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuc
 
               <Button
                 type="submit"
-                disabled={loading}
-                className="w-full h-11 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20 transition-all mt-2 cursor-pointer"
+                disabled={loading || resetRateLimit.isBlocked}
+                className="w-full h-11 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white shadow-md shadow-red-500/20 disabled:shadow-none transition-all mt-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     <span>Memverifikasi Akun...</span>
                   </div>
+                ) : resetRateLimit.isBlocked ? (
+                  <span>Tunggu {resetRateLimit.cooldownLabel}</span>
                 ) : (
                   <div className="flex items-center justify-center gap-2">
                     <span>Lanjutkan ke Atur Sandi</span>
@@ -435,14 +457,16 @@ export default function ForgotPasswordView({ onSwitchToLogin, onPasswordResetSuc
                 </Button>
                 <Button
                   type="submit"
-                  disabled={loading}
-                  className="flex-1 h-11 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20 transition-all cursor-pointer"
+                  disabled={loading || resetRateLimit.isBlocked}
+                  className="flex-1 h-11 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white shadow-md shadow-red-500/20 disabled:shadow-none transition-all cursor-pointer disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <div className="flex items-center justify-center gap-2">
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       <span>Menyimpan Sandi...</span>
                     </div>
+                  ) : resetRateLimit.isBlocked ? (
+                    <span>Tunggu {resetRateLimit.cooldownLabel}</span>
                   ) : (
                     <span>Perbarui Kata Sandi</span>
                   )}

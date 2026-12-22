@@ -24,7 +24,7 @@ export function TerbitkanSPModal({ isOpen, onClose }) {
   const [prokerId, setProkerId] = useState('');
   const [level, setLevel] = useState(1);
   const [reason, setReason] = useState(
-    'Keterlambatan penyerahan Laporan Pertanggungjawaban (LPJ) yang telah melampaui tenggat waktu H+14 dan belum mengindahkan peringatan berkala DPM.'
+    'Keterlambatan penyerahan Laporan Pertanggungjawaban (LPJ) yang telah melampaui tenggat waktu 1 bulan pasca-acara (pengawalan H+14 & H+21) dan belum mengindahkan peringatan berkala DPM.'
   );
 
   if (!isOpen) return null;

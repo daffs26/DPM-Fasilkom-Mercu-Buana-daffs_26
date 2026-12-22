@@ -283,7 +283,7 @@ export default function PublicKalenderView({ onOpenDetailProker, onReviewProposa
         <div className="flex flex-col lg:flex-row items-stretch">
           
           {/* KOLOM KIRI: KALENDER UTAMA LEBIH BESAR & PAST EVENTS */}
-          <div className="w-full lg:w-[480px] xl:w-[540px] p-6 sm:p-8 xl:p-9 border-b lg:border-b-0 lg:border-r border-slate-100 flex flex-col justify-between shrink-0">
+          <div className="w-full lg:w-[400px] xl:w-[480px] p-5 sm:p-8 xl:p-9 border-b lg:border-b-0 lg:border-r border-slate-100 flex flex-col justify-between shrink-0">
             <div>
               {/* Header Kalender: Bulan Lebih Besar & Navigasi Panah */}
               <div className="flex items-center justify-between gap-3 mb-6 sm:mb-8">

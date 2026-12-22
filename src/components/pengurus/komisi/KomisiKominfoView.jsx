@@ -204,26 +204,26 @@ export default function KomisiKominfoView() {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto">
-      {/* 1. Header dengan Nuansa Ungu Khas Kominfo */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
+    <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto">
+      {/* 1. Header Ringkas Kominfo */}
+      <div className="bg-white rounded-2xl p-3.5 sm:p-6 border border-slate-200/80 shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div className="space-y-0.5 sm:space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-purple-600" />
-              <p className="text-xs font-bold text-purple-900 uppercase tracking-wider">
+              <p className="text-[10px] sm:text-xs font-bold text-purple-900 uppercase tracking-wider">
                 Komisi Komunikasi &amp; Informasi
               </p>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Pusat Desain Media Sosial &amp; Media Partner DPM
+            <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+              Pusat Desain Media Sosial &amp; Media Partner
             </h1>
           </div>
 
           {canEdit && (
             <button
               onClick={() => setIsModalOpen(true)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition active:scale-95 cursor-pointer shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition active:scale-95 cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4 text-emerald-400" />
               <span>
@@ -234,9 +234,9 @@ export default function KomisiKominfoView() {
         </div>
       </div>
 
-      {/* 2. EverDo Clean Section: Tabs & Konten Kominfo */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      {/* 2. Tabs & Konten Kominfo */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-3.5 sm:p-6 space-y-4 sm:space-y-6">
+        <div className="hidden sm:flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
               Publikasi &amp; Desain
@@ -257,14 +257,14 @@ export default function KomisiKominfoView() {
             >
               <Plus className="w-3.5 h-3.5 text-slate-900" />
               <span>
-                {activeTab === 'konten' ? '+ Jadwalkan Konten' : activeTab === 'desain' ? '+ Tambah Tugas Desain' : '+ Catat Media Partner'}
+                {activeTab === 'konten' ? 'Jadwalkan Konten' : activeTab === 'desain' ? 'Tambah Tugas Desain' : 'Catat Media Partner'}
               </span>
             </button>
           )}
         </div>
 
         {/* Sub-navigation Tabs with Counts */}
-        <div className="flex items-center gap-4 sm:gap-6 border-b border-slate-100 overflow-x-auto pb-px">
+        <div className="flex items-center gap-2 sm:gap-6 border-b border-slate-100 overflow-x-auto pb-px hide-scrollbar">
           {[
             { id: 'konten', label: 'Jadwal Konten', count: contentSchedules.length, icon: Calendar },
             { id: 'desain', label: 'Progres Desain', count: designTasks.length, icon: Palette },
@@ -277,14 +277,14 @@ export default function KomisiKominfoView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 pb-3 text-xs sm:text-sm font-bold transition-all relative cursor-pointer whitespace-nowrap ${
+                className={`min-h-[40px] flex items-center gap-1.5 sm:gap-2 px-1 sm:px-0 pb-2.5 sm:pb-3 text-[11px] sm:text-sm font-bold transition-all relative cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive 
                     ? 'text-slate-900' 
                     : 'text-slate-400 hover:text-slate-600'
                 }`}
               >
-                <TabIcon className="w-3.5 h-3.5" />
-                <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                <TabIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold tabular-nums ${
                   isActive 
                     ? 'bg-slate-900 text-white' 
                     : 'bg-slate-100 text-slate-600'

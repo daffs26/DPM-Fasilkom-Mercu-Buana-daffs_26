@@ -7,8 +7,8 @@ import { Search } from 'lucide-react';
 
 export default function PublicDashboardView() {
   useSeo({
-    title: 'Dashboard Transparansi Anggaran Kas Ormawa | DPM Fasilkom Universitas Mercu Buana',
-    description: 'Pantau realisasi anggaran kas operasional, pagu dana kemahasiswaan, dan transparansi alokasi dana BEM, HIMTI, HIMSISFO, dan DPM Fasilkom UMB secara terbuka.',
+    title: 'Dashboard Anggaran & Program Kerja Ormawa | DPM Fasilkom Universitas Mercu Buana',
+    description: 'Pantau alokasi pagu anggaran, pengajuan RAB, dan perkembangan program kerja BEM, HIMTI, HIMSISFO, dan DPM Fasilkom UMB.',
     path: '/publik/dashboard'
   });
 
@@ -26,16 +26,16 @@ export default function PublicDashboardView() {
             </div>
             <div>
               <h1 className="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight">
-                Dashboard Transparansi Anggaran Kas Ormawa
+                Dashboard Anggaran &amp; Program Kerja Ormawa
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Monitoring realisasi anggaran kas dan rekapitulasi program kerja Fakultas Ilmu Komputer Universitas Mercu Buana.
+                Monitoring alokasi anggaran, realisasi dana, dan rekapitulasi program kerja Fakultas Ilmu Komputer Universitas Mercu Buana.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               Akses Publik Terbuka
             </span>
           </div>

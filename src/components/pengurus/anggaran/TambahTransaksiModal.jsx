@@ -13,12 +13,15 @@ import {
   CheckCircle2, 
   Camera, 
   Trash2, 
-  FileImage
+  FileImage,
+  AlertCircle
 } from 'lucide-react';
 import DropdownSelect from '@/components/ui/dropdown-select';
 import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
+import { RATE_LIMIT_POLICIES } from '@/utils/rateLimiter';
+import { useRateLimit } from '@/hooks/useRateLimit';
 
 export default function AddTransactionModal({ 
   isOpen, 
@@ -43,6 +46,8 @@ export default function AddTransactionModal({
   const [type, setType] = useState('termin1');
   const [category, setCategory] = useState('Dana Kampus / Fakultas');
   const [title, setTitle] = useState('');
+  const [formError, setFormError] = useState('');
+  const txRateLimit = useRateLimit('form:transaksi', RATE_LIMIT_POLICIES.FORM_MUTATION);
   const [nominal, setNominal] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [pic, setPic] = useState(currentUserName);
@@ -190,9 +195,10 @@ export default function AddTransactionModal({
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('Ukuran foto terlalu besar! Maksimal 5 MB.');
+      setFormError('Ukuran foto terlalu besar. Maksimal 5 MB.');
       return;
     }
+    setFormError('');
 
     setReceiptPhotoName(file.name);
     const sizeInKb = Math.round(file.size / 1024);
@@ -214,10 +220,18 @@ export default function AddTransactionModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setFormError('');
+
+    const rateStatus = txRateLimit.check();
+    if (!rateStatus.allowed) {
+      setFormError(rateStatus.message);
+      return;
+    }
+
     const rawNominal = Number(String(nominal).replace(/\D/g, '')) || 0;
 
     if (!rawNominal) {
-      alert('Jumlah uang wajib diisi!');
+      setFormError('Jumlah nominal wajib diisi.');
       return;
     }
 
@@ -237,6 +251,7 @@ export default function AddTransactionModal({
       notes: notes.trim()
     });
 
+    txRateLimit.recordAttempt();
     handleRemovePhoto();
     onClose();
   };
@@ -276,6 +291,15 @@ export default function AddTransactionModal({
 
           {/* Body Scrollable */}
           <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-3.5 text-xs">
+            {formError && (
+              <div
+                role="alert"
+                className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-rose-800"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span className="text-xs font-medium flex-1">{formError}</span>
+              </div>
+            )}
             {/* Segmented Switcher Minimalis: Pemasukan vs Pengeluaran */}
             <div className="grid grid-cols-2 p-1 bg-slate-100/80 rounded-xl border border-slate-200/70">
               <button

@@ -34,13 +34,13 @@ export function createLogEntry({
   };
 }
 
-export function calculateLpjDeadline(startDate, endDate = null, daysOffset = 14) {
+export function calculateLpjDeadline(startDate, endDate = null, daysOffset = 30) {
   const targetDate = new Date(endDate || startDate || new Date());
   targetDate.setDate(targetDate.getDate() + daysOffset);
   return targetDate.toISOString().split('T')[0];
 }
 
-export function checkIsDadakan(eventStartDate, uploadDateStr = null, thresholdDays = 14) {
+export function checkIsDadakan(eventStartDate, uploadDateStr = null, thresholdDays = 5) {
   const todayStr = uploadDateStr || new Date().toISOString().split('T')[0];
   const startDateObj = new Date(eventStartDate);
   const uploadDateObj = new Date(todayStr);

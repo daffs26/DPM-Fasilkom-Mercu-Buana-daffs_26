@@ -9,7 +9,7 @@ import { TrendingUp } from 'lucide-react';
 export default function PublicProkerView() {
   useSeo({
     title: 'Kalender & Linimasa Program Kerja Ormawa | DPM Fasilkom Universitas Mercu Buana',
-    description: 'Daftar terpadu agenda dan program kerja ormawa Fasilkom Mercu Buana beserta linimasa pelaksanaan dan status berkas proposal.',
+    description: 'Daftar terpadu agenda dan program kerja ormawa Fasilkom Mercu Buana beserta linimasa pelaksanaan dan status kegiatan.',
     path: '/publik/proker'
   });
 
@@ -37,7 +37,7 @@ export default function PublicProkerView() {
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               Linimasa Terintegrasi
             </span>
           </div>

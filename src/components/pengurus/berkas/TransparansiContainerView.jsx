@@ -2,17 +2,13 @@ import React, { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
-import { FolderOpen, Wallet, ScrollText } from 'lucide-react';
+import { FolderOpen, ScrollText } from 'lucide-react';
 import BerkasView from './BerkasView';
-import AnggaranView from '../anggaran/AnggaranView';
 import TemplateView from '../template/TemplateDokumenView';
 
 export default function TransparansiContainerView({
   onReviewProposal,
-  onAuditLPJ,
-  onOpenSetPagu,
-  onOpenAddTransaction,
-  onPrintDoc
+  onAuditLPJ
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab') || 'berkas';
@@ -27,8 +23,8 @@ export default function TransparansiContainerView({
     markTemplateTabAsSeen: state.markTemplateTabAsSeen
   })));
 
-  const isGuest = currentUser?.role === 'guest';
-  const currentTab = (isGuest && rawTab === 'template') ? 'berkas' : rawTab;
+  const isGuest = currentUser?.role === 'guest' || currentUser?.role === 'civitas';
+  const currentTab = (rawTab === 'template' && !isGuest) ? 'template' : 'berkas';
 
   useEffect(() => {
     if (currentTab === 'template' && !hasSeenTemplateTab) {
@@ -41,13 +37,6 @@ export default function TransparansiContainerView({
       id: 'berkas',
       label: 'Berkas Dokumen',
       icon: FolderOpen,
-      badge: null,
-      allowed: true
-    },
-    {
-      id: 'anggaran',
-      label: 'Anggaran & Kas',
-      icon: Wallet,
       badge: null,
       allowed: true
     },
@@ -68,10 +57,10 @@ export default function TransparansiContainerView({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-1">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Transparansi &amp; Kas
+            Transparansi &amp; Berkas
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Pusat berkas resmi, laporan kas anggaran, dan template dokumen standar.
+            Pusat berkas resmi dan template dokumen standar ormawa.
           </p>
         </div>
 
@@ -104,17 +93,9 @@ export default function TransparansiContainerView({
       </div>
 
       {/* Active Tab View */}
-      {currentTab === 'template' && !isGuest && (
+      {currentTab === 'template' && !isGuest ? (
         <TemplateView />
-      )}
-      {currentTab === 'anggaran' && (
-        <AnggaranView 
-          onOpenSetPagu={onOpenSetPagu}
-          onOpenAddTransaction={onOpenAddTransaction}
-          onPrintDoc={onPrintDoc}
-        />
-      )}
-      {(currentTab === 'berkas' || (currentTab !== 'anggaran' && currentTab !== 'template')) && (
+      ) : (
         <BerkasView 
           onReviewProposal={onReviewProposal}
           onAuditLPJ={onAuditLPJ}

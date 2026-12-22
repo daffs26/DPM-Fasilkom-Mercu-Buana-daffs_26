@@ -82,7 +82,7 @@ function ProfileMenuDropdown({
       {!isViewer && (
         <button 
           onClick={onOpenProfile} 
-          className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer active:scale-98"
+          className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer active:scale-98"
         >
           <User className="w-4 h-4 text-red-600 shrink-0" />
           <span>Profil Saya &amp; Password</span>
@@ -92,7 +92,7 @@ function ProfileMenuDropdown({
       {canDelete && pendingDeletionCount > 0 && (
         <button 
           onClick={onOpenDeletion} 
-          className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50 rounded-xl transition cursor-pointer active:scale-98"
+          className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50 rounded-xl transition cursor-pointer active:scale-98"
         >
           <Trash2 className="w-4 h-4 shrink-0" />
           <span>Permohonan Hapus ({pendingDeletionCount})</span>
@@ -101,7 +101,7 @@ function ProfileMenuDropdown({
 
       <button 
         onClick={onLogout} 
-        className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer active:scale-98"
+        className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer active:scale-98"
       >
         <LogOut className="w-4 h-4 shrink-0" />
         <span>{isViewer ? 'Keluar Mode Pelihat' : 'Keluar Akun'}</span>
@@ -285,19 +285,23 @@ export default function Header({ onOpenAddProker, onOpenIssueSP, onToggleSidebar
     markNotificationAsRead(notif.id);
     if (notif.linkTab) {
       const tab = notif.linkTab;
+      const isGuestUser = currentUser?.role === 'guest' || currentUser?.role === 'civitas';
       const routeMap = {
-        history: '/proker?tab=histori',
+        history: '/riwayat-aktivitas',
+        'riwayat-aktivitas': '/riwayat-aktivitas',
         proker: '/proker',
         kalender: '/kalender',
-        anggaran: '/transparansi?tab=anggaran',
-        template: '/transparansi?tab=template',
-        berkas: '/transparansi?tab=berkas',
-        transparansi: '/transparansi?tab=berkas',
+        anggaran: '/dashboard',
+        template: isGuestUser ? '/dashboard' : '/transparansi?tab=template',
+        berkas: isGuestUser ? '/dashboard' : '/transparansi?tab=berkas',
+        transparansi: isGuestUser ? '/dashboard' : '/transparansi?tab=berkas',
         sp: '/komisi/pengawasan?tab=sp',
         audit: '/komisi/pengawasan?tab=audit'
       };
-      const activeTabTarget = ['proker', 'history'].includes(tab) ? 'proker'
-        : ['transparansi', 'berkas', 'anggaran', 'template'].includes(tab) ? 'transparansi'
+      const activeTabTarget = ['proker'].includes(tab) ? 'proker'
+        : ['history', 'riwayat-aktivitas'].includes(tab) ? 'riwayat-aktivitas'
+        : ['anggaran'].includes(tab) ? 'dashboard'
+        : ['transparansi', 'berkas', 'template'].includes(tab) ? (isGuestUser ? 'dashboard' : 'transparansi')
         : ['audit', 'sp'].includes(tab) ? 'komisi/pengawasan' : tab;
 
       setActiveTab(activeTabTarget);
@@ -403,12 +407,12 @@ export default function Header({ onOpenAddProker, onOpenIssueSP, onToggleSidebar
                 aria-label="Notifikasi"
               >
                 {unreadNotifCount > 0 ? (
-                  <BellRing className="w-4.5 h-4.5 text-amber-600 animate-bounce" />
+                  <BellRing className="w-4.5 h-4.5 text-amber-600" />
                 ) : (
                   <Bell className="w-4.5 h-4.5 text-slate-600" />
                 )}
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center animate-pulse tabular-nums ring-2 ring-white">
+                  <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-white">
                     {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
                   </span>
                 )}
@@ -588,12 +592,12 @@ export default function Header({ onOpenAddProker, onOpenIssueSP, onToggleSidebar
                 title="Notifikasi Sistem"
               >
                 {unreadNotifCount > 0 ? (
-                  <BellRing className="w-4 h-4 text-amber-600 animate-bounce" />
+                  <BellRing className="w-4 h-4 text-amber-600" />
                 ) : (
                   <Bell className="w-4 h-4 text-slate-600" />
                 )}
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center animate-pulse border-2 border-white">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-white">
                     {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
                   </span>
                 )}

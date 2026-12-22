@@ -68,7 +68,7 @@ function FileInspectorBody({ file, isGuest, onDownload, onAction, isMobile = fal
           </div>
         ) : file.isDadakan ? (
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs font-semibold">
-            ⚠️ Mendekati H-14
+            ⚠️ Mendekati H-5
           </div>
         ) : (
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 text-xs font-semibold">
@@ -497,7 +497,7 @@ export default function BerkasView({ onReviewProposal, onAuditLPJ }) {
                           : file.status === 'revisi'
                           ? 'Perlu Revisi'
                           : file.isDadakan
-                          ? '⚠️ Terlambat (< H-14)'
+                          ? '⚠️ Terlambat (< H-5)'
                           : 'Menunggu Review'}
                       </span>
                     </div>

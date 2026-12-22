@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import DatePickerDropdown from '@/components/ui/date-picker-dropdown';
+import { RATE_LIMIT_POLICIES } from '@/utils/rateLimiter';
+import { useRateLimit } from '@/hooks/useRateLimit';
 import {
   UploadCloud,
   AlertTriangle,
@@ -138,6 +140,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
   const [singleName, setSingleName] = useState('');
 
   const [errorMessage, setErrorMessage] = useState('');
+  const submitRateLimit = useRateLimit('form:proker', RATE_LIMIT_POLICIES.FORM_MUTATION);
 
   useEffect(() => {
     if (isOpen) {
@@ -303,6 +306,12 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
     e.preventDefault();
     setErrorMessage('');
 
+    const rateStatus = submitRateLimit.check();
+    if (!rateStatus.allowed) {
+      setErrorMessage(rateStatus.message);
+      return;
+    }
+
     if (fileError) {
       setErrorMessage(
         'Berkas proposal melebihi batas 8 MB. Ganti dengan berkas yang sudah dikompresi.'
@@ -391,6 +400,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
         : null,
     });
 
+    submitRateLimit.recordAttempt();
     onClose();
   };
 
@@ -1012,10 +1022,15 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
             </Button>
             <Button
               type="submit"
-              className="rounded-xl font-bold h-10 px-5 bg-red-600 hover:bg-red-700 text-white shadow-none cursor-pointer flex items-center gap-1.5 text-xs active:scale-[0.98] transition"
+              disabled={submitRateLimit.isBlocked}
+              className="rounded-xl font-bold h-10 px-5 bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white shadow-none cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 text-xs active:scale-[0.98] transition"
             >
-              <CheckCircle2 className="w-4 h-4 text-white" />
-              <span>Simpan Program Kerja</span>
+              <CheckCircle2 className="w-4 h-4 text-current" />
+              <span>
+                {submitRateLimit.isBlocked
+                  ? `Tunggu ${submitRateLimit.cooldownLabel}`
+                  : 'Simpan Program Kerja'}
+              </span>
             </Button>
           </div>
         </form>

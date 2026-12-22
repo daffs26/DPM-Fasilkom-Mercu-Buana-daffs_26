@@ -24,13 +24,33 @@ function resolveDemoLoginEnabled(command, env) {
   return command !== 'build'
 }
 
-function appModeSeoPlugin(appMode, isBuild) {
+function resolveSupabaseOrigin(env) {
+  const rawUrl = (process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim()
+  if (!rawUrl || rawUrl.includes('your-project-id')) return ''
+  try {
+    return new URL(rawUrl).origin
+  } catch {
+    return ''
+  }
+}
+
+function appModeSeoPlugin(appMode, isBuild, supabaseOrigin) {
   return {
     name: 'auditmawa-app-mode-seo',
     transformIndexHtml(html) {
-      if (appMode !== 'internal') return html
+      let nextHtml = html
 
-      return html
+      // Preconnect ke origin Supabase agar DNS/TCP/TLS selesai sebelum user menekan tombol Login
+      if (supabaseOrigin) {
+        const preconnectTags =
+          `    <link rel="dns-prefetch" href="${supabaseOrigin}" />\n` +
+          `    <link rel="preconnect" href="${supabaseOrigin}" crossorigin />\n`
+        nextHtml = nextHtml.replace('</head>', `${preconnectTags}  </head>`)
+      }
+
+      if (appMode !== 'internal') return nextHtml
+
+      return nextHtml
         .replace(/<title>[\s\S]*?<\/title>/i, '<title>Portal Pengurus | DPM Fasilkom UMB</title>')
         .replace(
           /<meta\s+name="robots"[^>]*>/i,
@@ -73,8 +93,23 @@ export default defineConfig(({ command, mode }) => {
     ? path.resolve(import.meta.dirname, './src/data/demoUsers.js')
     : path.resolve(import.meta.dirname, './src/data/emptyUsers.js')
 
+  const supabaseOrigin = resolveSupabaseOrigin(env)
+
   return {
-    plugins: [react(), appModeSeoPlugin(appMode, command === 'build')],
+    plugins: [react(), appModeSeoPlugin(appMode, command === 'build', supabaseOrigin)],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 20 },
+              { name: 'vendor-supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 15 },
+              { name: 'vendor-ui', test: /node_modules[\\/](@radix-ui|lucide-react|class-variance-authority|clsx|tailwind-merge)[\\/]/, priority: 10 },
+            ],
+          },
+        },
+      },
+    },
     define: {
       'import.meta.env.VITE_APP_MODE': JSON.stringify(appMode),
       'import.meta.env.VITE_ENABLE_DEMO_LOGIN': JSON.stringify(demoLoginEnabled ? 'true' : 'false'),

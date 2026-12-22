@@ -63,6 +63,32 @@ export const useStore = create(
         const clean = (identifier || '').trim().toLowerCase();
         const rawIdentifier = (identifier || '').trim();
 
+        // Fast-path mode demo: langsung login lokal jika cocok akun demo resmi (tanpa tunggu Supabase)
+        if (IS_DEMO_LOGIN_ENABLED) {
+          const demoMatch = INITIAL_USERS.find((u) =>
+            (u.email?.toLowerCase() === clean ||
+              u.gmail?.toLowerCase() === clean ||
+              u.username?.toLowerCase() === clean ||
+              (u.nim && u.nim.trim() === rawIdentifier)) &&
+            u.password === password &&
+            u.status === 'approved'
+          );
+          if (demoMatch) {
+            const userWithLogin = {
+              ...demoMatch,
+              lastLogin: demoMatch.lastLogin || '27 September 2026',
+            };
+            const existsInStore = get().users.some((u) => u.id === demoMatch.id);
+            set((state) => ({
+              users: existsInStore ? state.users : [...state.users, userWithLogin],
+              currentUser: userWithLogin,
+              selectedOrmawaFilter: 'all',
+              activeTab: 'dashboard',
+            }));
+            return { success: true };
+          }
+        }
+
         if (isSupabaseConfigured) {
           try {
             const res = await authService.login(identifier, password);
@@ -85,7 +111,13 @@ export const useStore = create(
 
             // Jika ada pesan spesifik dari sistem autentikasi (misal status pending, ditolak, atau sandi salah)
             if (res?.message && !res.fallback) {
-              return { success: false, message: res.message };
+              return {
+                success: false,
+                status: res.status,
+                reason: res.reason,
+                rateLimited: res.rateLimited,
+                message: res.message,
+              };
             }
           } catch (e) {
             console.warn('[useStore] Supabase login error:', e);
@@ -619,12 +651,7 @@ export const useStore = create(
         try {
           const cloudProkers = await prokerService.getProkers();
           if (Array.isArray(cloudProkers)) {
-            set((state) => {
-              if (cloudProkers.length === 0 && state.prokers.length === 0) return state;
-              const cloudIds = new Set(cloudProkers.map(p => p.id));
-              const localUnsynced = state.prokers.filter(p => !cloudIds.has(p.id));
-              return { prokers: [...cloudProkers, ...localUnsynced] };
-            });
+            set({ prokers: cloudProkers });
           }
         } catch (err) {
           console.warn('[useStore] syncProkers error:', err);
@@ -727,8 +754,8 @@ export const useStore = create(
       addProker: (newProker) => {
         const id = newProker.id || crypto.randomUUID();
         const todayStr = new Date().toISOString().split('T')[0];
-        const { isDadakan } = checkIsDadakan(newProker.startDate, todayStr, 14);
-        const lpjDeadline = calculateLpjDeadline(newProker.startDate, newProker.endDate, 14);
+        const { isDadakan } = checkIsDadakan(newProker.startDate, todayStr, 5);
+        const lpjDeadline = calculateLpjDeadline(newProker.startDate, newProker.endDate, 30);
 
         const prokerItem = {
           id,
@@ -766,7 +793,7 @@ export const useStore = create(
           ormawaId: newProker.ormawaId,
           type: 'proker_added',
           title: `Program Kerja Baru Ditambahkan: ${newProker.title}`,
-          description: `${ormawaName} mendaftarkan program kerja baru "${newProker.title}". Jadwal: ${newProker.startDate}. Status Proposal: ${prokerItem.proposal.fileName ? (isDadakan ? 'Diunggah di Luar Batas Waktu (< H-14)' : 'Diunggah Tepat Waktu (≥ H-14)') : 'Belum Ada Berkas Proposal'}.`,
+          description: `${ormawaName} mendaftarkan program kerja baru "${newProker.title}". Jadwal: ${newProker.startDate}. Status Proposal: ${prokerItem.proposal.fileName ? (isDadakan ? 'Diunggah di Luar Batas Waktu (< H-5)' : 'Diunggah Memenuhi Batas Waktu (≥ H-5)') : 'Belum Ada Berkas Proposal'}.`,
           actor: (get().currentUser?.name || 'Sistem'),
           prokerTitle: newProker.title,
           prokerId: id,
@@ -1000,7 +1027,7 @@ export const useStore = create(
           const proker = state.prokers.find(p => p.id === prokerId);
           if (!proker) return state;
 
-          const { diffDays, isDadakan } = checkIsDadakan(proker.startDate, todayStr, 14);
+          const { diffDays, isDadakan } = checkIsDadakan(proker.startDate, todayStr, 5);
 
           const updatedProposal = {
             fileName: fileInfo.name || 'Proposal_Kegiatan.pdf',
@@ -1022,7 +1049,7 @@ export const useStore = create(
             ormawaId: proker.ormawaId,
             type: 'proposal_uploaded',
             title: `Proposal Diunggah: ${proker.title}`,
-            description: `${ormawaName} mengunggah berkas proposal. Selisih ke Hari-H: ${diffDays} hari (${isDadakan ? 'DITANDAI TERLAMBAT < H-14' : 'TEPAT WAKTU ≥ H-14'}).`,
+            description: `${ormawaName} mengunggah berkas proposal. Selisih ke Hari-H: ${diffDays} hari (${isDadakan ? 'DITANDAI TERLAMBAT < H-5' : 'MEMENUHI BATAS ≥ H-5'}).`,
             actor: (get().currentUser?.name || 'Sistem'),
             formattedDate: get().getFormattedDate()
           });
@@ -1378,11 +1405,20 @@ export const useStore = create(
 
           const inspectionObj = {
             inspected: true,
-            inspectorName: (get().currentUser?.name || 'Sistem'),
+            inspectorName: (inspectionData.inspectorName || get().currentUser?.name || 'Sistem').trim(),
+            inspectorNim: (inspectionData.inspectorNim || get().currentUser?.nim || '').trim(),
+            inspectorRole: (inspectionData.inspectorRole || '').trim(),
+            sessionLabel: (inspectionData.sessionLabel || 'Hari 1').trim(),
+            mitraLocation: (inspectionData.mitraLocation || '').trim(),
             inspectionDate: todayStr,
             rundownAccuracy: inspectionData.rundownAccuracy || 'On-Time',
             sopCompliance: inspectionData.sopCompliance || 'Sangat Patuh',
             realisasiPeserta: Number.isFinite(parsedPeserta) && parsedPeserta >= 0 ? parsedPeserta : proker.targetPeserta,
+            highlights: (inspectionData.highlights || '').trim(),
+            obstacles: Array.isArray(inspectionData.obstacles) ? inspectionData.obstacles : [],
+            budgetOrScheduleChanges: (inspectionData.budgetOrScheduleChanges || '').trim(),
+            evidencePhotoUrl: (inspectionData.evidencePhotoUrl || '').trim(),
+            evidenceVideoUrl: (inspectionData.evidenceVideoUrl || '').trim(),
             inspectionNotes: (inspectionData.inspectionNotes || '').trim() || 'Pengawasan hari-H terlaksana dengan baik.'
           };
           syncedInspection = inspectionObj;
@@ -1447,7 +1483,7 @@ export const useStore = create(
             ormawaId: proker.ormawaId,
             type: 'lpj_uploaded',
             title: `Berkas LPJ Diunggah: ${proker.title}`,
-            description: `${ormawaName} mengunggah berkas LPJ dan nota keuangan. Status waktu: ${isOverdue ? 'MELAMPAUI BATAS WAKTU (> H+14)' : 'MEMENUHI BATAS WAKTU (≤ H+14)'}.`,
+            description: `${ormawaName} mengunggah berkas LPJ dan nota keuangan. Status waktu: ${isOverdue ? 'MELAMPAUI BATAS WAKTU (> 1 BULAN)' : 'MEMENUHI BATAS WAKTU (≤ 1 BULAN)'}.`,
             actor: (get().currentUser?.name || 'Sistem'),
             formattedDate: get().getFormattedDate()
           });
@@ -1518,7 +1554,7 @@ export const useStore = create(
         }
       },
 
-      // 6. AUDIT PARAMETER KEBERHASILAN PROKER DPM (Skala 0 - 10 per pilar)
+      // 6. AUDIT PARAMETER KEBERHASILAN PROKER DPM (5 Pilar x 20% = 100%)
       auditLPJ: (prokerId, auditData) => {
         if (!canAuditProker(get().currentUser?.role)) {
           return { success: false, error: 'Akses ditolak: hanya Komisi Pengawasan dan Wakil Ketua Umum yang dapat mengisi penilaian.' };
@@ -1534,9 +1570,9 @@ export const useStore = create(
           slaScore: summary.slaScore,
           outputScore: summary.outputScore,
           rawTotal: summary.rawTotal,
-          averageScore: summary.averageScore,
           totalScore: summary.totalScore,
           predikat: summary.predikat,
+          questionAnswers: auditData.questionAnswers && typeof auditData.questionAnswers === 'object' ? auditData.questionAnswers : undefined,
           catatanDPM: (auditData.catatanDPM || '').trim() || 'Pelaksanaan kegiatan telah diaudit dan disahkan oleh Komisi Pengawasan DPM Fasilkom UMB.',
           auditedBy: (get().currentUser?.name || 'Sistem'),
           auditDate: todayStr
@@ -1571,8 +1607,8 @@ export const useStore = create(
           const newLog = createLogEntry({
             ormawaId: proker.ormawaId,
             type: 'lpj_approved',
-            title: `Audit Selesai: ${proker.title} - Skor ${summary.averageScore}/10 (${summary.predikat})`,
-            description: `Komisi Pengawasan mengesahkan penilaian ${proker.title} dengan kategori ${summary.predikat} (Rata-rata: ${summary.averageScore}/10, Setara: ${summary.totalScore}/100). Catatan: "${auditDetails.catatanDPM}"`,
+            title: `Audit Selesai: ${proker.title} - Skor ${summary.totalScore}% (${summary.predikat})`,
+            description: `Komisi Pengawasan mengesahkan penilaian ${proker.title} dengan predikat ${summary.predikat} (Skor Akhir: ${summary.totalScore}%). Catatan: "${auditDetails.catatanDPM}"`,
             actor: (get().currentUser?.name || 'Sistem'),
             formattedDate: get().getFormattedDate()
           });
@@ -1778,43 +1814,6 @@ export const useStore = create(
             t.id === templateId ? { ...t, downloadCount: (t.downloadCount || 0) + 1 } : t
           )
         }));
-      },
-
-      // 10. KELOLA PAGU ANGGARAN ORMAWA
-      updateOrmawaPagu: (ormawaId, newPagu) => {
-        const sanitizedPagu = Number(newPagu) || 0;
-        set((state) => {
-          const updatedOrmawas = state.ormawas.map(o => 
-            o.id === ormawaId ? { ...o, paguAnggaran: sanitizedPagu } : o
-          );
-          const targetOrmawa = updatedOrmawas.find(o => o.id === ormawaId);
-          return {
-            ormawas: updatedOrmawas,
-            activityLogs: [
-              createLogEntry({
-                ormawaId,
-                type: 'budget_updated',
-                title: `Alokasi Anggaran ${targetOrmawa?.shortName || ormawaId} Diperbarui`,
-                description: `Alokasi anggaran ditetapkan sebesar Rp ${sanitizedPagu.toLocaleString('id-ID')}`,
-                actor: (get().currentUser?.name || 'Sistem'),
-                formattedDate: get().getFormattedDate()
-              }),
-              ...state.activityLogs
-            ]
-          };
-        });
-
-        if (isSupabaseConfigured) {
-          budgetService.updatePagu(ormawaId, sanitizedPagu)
-            .then(res => {
-              if (res && !res.success) {
-                console.warn('[useStore] updateOrmawaPagu cloud sync warning:', res.message);
-              }
-            })
-            .catch(err => {
-              console.warn('[useStore] updateOrmawaPagu cloud sync error:', err);
-            });
-        }
       },
 
       // 11. TAMBAH TRANSAKSI ANGGARAN

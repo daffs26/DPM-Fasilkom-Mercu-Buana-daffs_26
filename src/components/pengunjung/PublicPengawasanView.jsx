@@ -7,7 +7,7 @@ import { Layers } from 'lucide-react';
 export default function PublicPengawasanView() {
   useSeo({
     title: 'Hasil Audit & Kepatuhan LPJ Ormawa | DPM Fasilkom Universitas Mercu Buana',
-    description: 'Matriks evaluasi kepatuhan berkas LPJ, penilaian mutu kegiatan ormawa, dan catatan audit berkala Komisi Pengawasan DPM Fasilkom Universitas Mercu Buana.',
+    description: 'Matriks evaluasi kepatuhan LPJ, penilaian mutu kegiatan ormawa, dan catatan audit berkala Komisi Pengawasan DPM Fasilkom Universitas Mercu Buana.',
     path: '/publik/pengawasan'
   });
 
@@ -27,7 +27,7 @@ export default function PublicPengawasanView() {
                 Hasil Audit &amp; Kepatuhan LPJ Ormawa
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Transparansi penilaian kinerja, evaluasi ketepatan waktu berkas LPJ, dan kepatuhan regulasi Ormawa Fasilkom UMB.
+                Ringkasan penilaian kinerja, evaluasi ketepatan waktu LPJ, dan kepatuhan regulasi Ormawa Fasilkom UMB.
               </p>
             </div>
           </div>

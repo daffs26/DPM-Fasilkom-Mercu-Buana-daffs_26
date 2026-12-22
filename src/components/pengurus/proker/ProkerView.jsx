@@ -53,7 +53,7 @@ function ProkerStatusBadge({ p, isCompleted, isOverdue, isRevisi, pendingRevisio
   }
   if (isOverdue) {
     return (
-      <span className="bg-red-50 text-red-700 text-[10px] font-extrabold tracking-tight px-2.5 py-0.5 rounded-full border border-red-300 flex items-center gap-1 animate-pulse shrink-0">
+      <span className="bg-red-50 text-red-700 text-[10px] font-extrabold tracking-tight px-2.5 py-0.5 rounded-full border border-red-300 flex items-center gap-1 shrink-0">
         <AlertOctagon className="w-3 h-3 text-red-600" /> LPJ Terlambat
       </span>
     );
@@ -69,7 +69,7 @@ function ProkerStatusBadge({ p, isCompleted, isOverdue, isRevisi, pendingRevisio
     return <span className="bg-red-50 text-red-700 text-[10px] font-extrabold tracking-tight px-2.5 py-0.5 rounded-full border border-red-200 shrink-0">Proposal Disetujui</span>;
   }
   if (p.proposal?.isDadakan) {
-    return <span className="bg-amber-50 text-amber-800 text-[10px] font-extrabold tracking-tight px-2.5 py-0.5 rounded-full border border-amber-200 shrink-0">⚠️ Mendekati H-14</span>;
+    return <span className="bg-amber-50 text-amber-800 text-[10px] font-extrabold tracking-tight px-2.5 py-0.5 rounded-full border border-amber-200 shrink-0">⚠️ Mendekati H-5</span>;
   }
   return <span className="bg-slate-100 text-slate-700 text-[10px] font-extrabold tracking-tight px-2.5 py-0.5 rounded-full border border-slate-200 shrink-0">Menunggu Review</span>;
 }
@@ -380,7 +380,7 @@ export default function ProkerView({ onOpenAddProker, onReviewProposal, onOpenDe
                       </span>
                     ) : (
                       <span className="text-slate-400 tracking-tight">
-                        Deadline: {p.lpj?.deadlineDate ? formatDateIndo(p.lpj.deadlineDate) : 'H+14'}
+                        Deadline: {p.lpj?.deadlineDate ? formatDateIndo(p.lpj.deadlineDate) : '1 bln pasca-acara'}
                       </span>
                     )}
                   </div>

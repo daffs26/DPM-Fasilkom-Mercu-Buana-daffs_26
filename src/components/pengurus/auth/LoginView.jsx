@@ -14,6 +14,8 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { RATE_LIMIT_POLICIES } from '@/utils/rateLimiter';
+import { useRateLimit } from '@/hooks/useRateLimit';
 
 const IS_DEMO_LOGIN_ENABLED = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
 
@@ -45,6 +47,7 @@ export default function LoginView({
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [approvalModal, setApprovalModal] = useState(null); // null | { type: 'pending' | 'rejected', reason?: string, message?: string }
+  const loginRateLimit = useRateLimit('auth:login', RATE_LIMIT_POLICIES.LOGIN);
 
   const isNumericOnly = /^\d+$/.test(username.trim());
 
@@ -70,6 +73,12 @@ export default function LoginView({
     setError('');
     setSubmitted(true);
     onClearNotice?.();
+
+    const rateStatus = loginRateLimit.check();
+    if (!rateStatus.allowed) {
+      setError(rateStatus.message);
+      return;
+    }
     
     const cleanIdentifier = username.trim();
     if (!cleanIdentifier || !password || usernameError || passwordError) {
@@ -79,7 +88,9 @@ export default function LoginView({
     setLoading(true);
     try {
       const result = await login(cleanIdentifier, password);
-      if (!result.success) {
+      if (result.success) {
+        loginRateLimit.reset();
+      } else {
         if (result.status === 'pending') {
           setApprovalModal({
             type: 'pending',
@@ -92,34 +103,34 @@ export default function LoginView({
             message: result.message
           });
         } else {
-          setError(result.message);
+          const attemptResult = loginRateLimit.recordAttempt();
+          if (!attemptResult.allowed) {
+            setError(attemptResult.message);
+          } else if (attemptResult.remainingAttempts <= 2) {
+            setError(`${result.message} (Sisa ${attemptResult.remainingAttempts} percobaan sebelum jeda sementara.)`);
+          } else {
+            setError(result.message);
+          }
         }
       }
     } catch (err) {
       console.error('[LoginView] Error:', err);
+      loginRateLimit.recordAttempt();
       setError('Terjadi kendala saat login. Silakan periksa koneksi Anda dan coba lagi.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDemoLogin = async (demoUsername) => {
+  const handleDemoLogin = (demoUsername) => {
     if (!IS_DEMO_LOGIN_ENABLED) return;
-    setLoading(true);
     setError('');
-    try {
-      const res = await login(demoUsername, '123');
-      if (!res?.success) {
-        // Fallback langsung ke directLogin jika ada kendala jaringan / DB
-        const directRes = directLogin(demoUsername);
-        if (!directRes?.success) {
-          setError(res?.message || directRes?.message);
-        }
-      }
-    } catch {
-      directLogin(demoUsername);
-    } finally {
-      setLoading(false);
+    setSubmitted(false);
+    onClearNotice?.();
+
+    const directRes = directLogin(demoUsername);
+    if (!directRes?.success) {
+      setError(directRes?.message || 'Gagal masuk ke akun demo.');
     }
   };
 
@@ -130,6 +141,7 @@ export default function LoginView({
         <img 
           src="/umb-building.jpg" 
           alt="Universitas Mercu Buana" 
+          decoding="async"
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px]"></div>
@@ -169,7 +181,7 @@ export default function LoginView({
         <div className="w-full flex-1 flex flex-col justify-center px-3 sm:px-8 lg:px-12 py-5 sm:py-6">
           
           <div className="mb-1 sm:mb-2">
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-650 tracking-tight mb-2 sm:mb-3">Portal Pengurus DPM FASILKOM UNIVERSITAS MERCU BUANA</h1>
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight mb-2 sm:mb-3">Portal Pengurus DPM FASILKOM UNIVERSITAS MERCU BUANA</h1>
           </div>
 
           {notice && (
@@ -233,6 +245,7 @@ export default function LoginView({
                       : "border-slate-200 focus-visible:ring-red-600 focus-visible:border-red-600 shadow-sm"
                   )}
                   placeholder="nama.anda@gmail.com atau NIM"
+                  autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck="false"
@@ -281,6 +294,7 @@ export default function LoginView({
                       : "border-slate-200 focus-visible:ring-red-600 focus-visible:border-red-600 shadow-sm"
                   )}
                   placeholder="••••••••"
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
@@ -300,14 +314,16 @@ export default function LoginView({
 
             <Button
               type="submit"
-              disabled={loading}
-              className="w-full h-12 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/25 transition-all mt-4 cursor-pointer active:scale-98"
+              disabled={loading || loginRateLimit.isBlocked}
+              className="w-full h-12 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white shadow-lg shadow-red-500/25 disabled:shadow-none transition-all mt-4 cursor-pointer disabled:cursor-not-allowed active:scale-98"
             >
               {loading ? (
                 <div className="flex items-center justify-center gap-2">
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   <span>Memverifikasi...</span>
                 </div>
+              ) : loginRateLimit.isBlocked ? (
+                <span>Tunggu {loginRateLimit.cooldownLabel}</span>
               ) : (
                 <span>Masuk ke Sistem</span>
               )}
@@ -319,7 +335,7 @@ export default function LoginView({
           <div className="mt-5 p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1.5 uppercase tracking-wider">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
                 Akses Cepat Komisi DPM (1-Klik)
               </span>
               <span className="text-[10px] font-bold text-amber-700 bg-amber-100/70 border border-amber-300 px-2 py-0.5 rounded-full">

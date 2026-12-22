@@ -18,6 +18,8 @@ import {
 import DropdownSelect from '@/components/ui/dropdown-select';
 import { cn } from '@/lib/utils';
 import { authService } from '@/services/authService';
+import { RATE_LIMIT_POLICIES } from '@/utils/rateLimiter';
+import { useRateLimit } from '@/hooks/useRateLimit';
 
 const DPM_ROLE_OPTIONS = [
   { value: 'komisi_pengawasan', label: 'Komisi Pengawasan (Komisi I)' },
@@ -56,6 +58,7 @@ export default function RegisterView({ onSwitchToLogin }) {
   const [registeredData, setRegisteredData] = useState(null);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const registerRateLimit = useRateLimit('auth:register', RATE_LIMIT_POLICIES.REGISTER);
 
   // Debounced Availability State
   const [isCheckingGmail, setIsCheckingGmail] = useState(false);
@@ -220,6 +223,12 @@ export default function RegisterView({ onSwitchToLogin }) {
     setError('');
     setSubmitted(true);
 
+    const rateStatus = registerRateLimit.check();
+    if (!rateStatus.allowed) {
+      setError(rateStatus.message);
+      return;
+    }
+
     if (!name || !nim || !gmail || !password || !confirmPassword || !role) {
       setError('Mohon lengkapi semua data pendaftaran yang masih kosong.');
       return;
@@ -235,6 +244,7 @@ export default function RegisterView({ onSwitchToLogin }) {
       return;
     }
 
+    registerRateLimit.recordAttempt();
     setLoading(true);
     try {
       const cleanEmail = gmail.trim().toLowerCase();
@@ -514,14 +524,16 @@ export default function RegisterView({ onSwitchToLogin }) {
 
           <Button
             type="submit"
-            disabled={loading}
-            className="w-full h-12 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/25 transition-all mt-3 cursor-pointer"
+            disabled={loading || registerRateLimit.isBlocked}
+            className="w-full h-12 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white shadow-lg shadow-red-500/25 disabled:shadow-none transition-all mt-3 cursor-pointer disabled:cursor-not-allowed"
           >
             {loading ? (
               <div className="flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-white" />
                 <span>Memproses Pendaftaran...</span>
               </div>
+            ) : registerRateLimit.isBlocked ? (
+              <span>Tunggu {registerRateLimit.cooldownLabel}</span>
             ) : (
               <span>Daftarkan Akun Pengurus DPM</span>
             )}

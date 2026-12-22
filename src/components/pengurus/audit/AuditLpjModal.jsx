@@ -20,11 +20,13 @@ import { formatRupiah, formatDateRange } from '@/utils/formatters';
 import { canAuditProker } from '@/utils/permissions';
 import {
   AUDIT_PILLARS,
-  normalizePillarScore,
+  TOTAL_AUDIT_QUESTIONS,
+  buildInitialQuestionAnswers,
+  computeAllScoresFromAnswers,
   calculateAuditSummary,
 } from '@/utils/auditScoring';
 import { storageService } from '@/services/storageService';
-import PillarScoreControl from './PillarScoreControl';
+import WeightedPillarAccordion from './WeightedPillarAccordion';
 
 export default function AuditLPJModal({ isOpen, onClose, proker }) {
   const { auditLPJ, uploadLPJ, ormawas, currentUser } = useStore(useShallow(state => ({ 
@@ -34,7 +36,8 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
     currentUser: state.currentUser
   })));
 
-  const canAudit = canAuditProker(currentUser?.role);
+  const isPublicViewer = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
+  const canAudit = !isPublicViewer && canAuditProker(currentUser?.role);
   const isGuest = !canAudit;
   const ormawa = ormawas?.find(o => o.id === proker?.ormawaId);
 
@@ -68,14 +71,10 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
     setRealisasiDana(calculated.toLocaleString('id-ID'));
   };
   
-  // 5 Parameter Nilai (Skala 0 - 10)
+  // 5 Pilar Berbobot (20% x 5 = 100%, 20 pertanyaan)
   const existingAudit = proker?.lpj?.auditDetails;
-  const defaultSla = proker?.status === 'lpj_overdue' ? 4 : 8;
-  const [rundownScore, setRundownScore] = useState(normalizePillarScore(existingAudit?.rundownScore, existingAudit, 8));
-  const [pesertaScore, setPesertaScore] = useState(normalizePillarScore(existingAudit?.pesertaScore, existingAudit, 8));
-  const [anggaranScore, setAnggaranScore] = useState(normalizePillarScore(existingAudit?.anggaranScore, existingAudit, 8));
-  const [slaScore, setSlaScore] = useState(normalizePillarScore(existingAudit?.slaScore, existingAudit, defaultSla));
-  const [outputScore, setOutputScore] = useState(normalizePillarScore(existingAudit?.outputScore, existingAudit, 8));
+  const defaultRatio = proker?.status === 'lpj_overdue' ? 0.5 : 0.75;
+  const [questionAnswers, setQuestionAnswers] = useState(() => buildInitialQuestionAnswers(existingAudit, defaultRatio));
   const [catatanDPM, setCatatanDPM] = useState(existingAudit?.catatanDPM || '');
   const [isUploadingLPJ, setIsUploadingLPJ] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -83,47 +82,27 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
   useEffect(() => {
     if (!proker) return;
     const audit = proker.lpj?.auditDetails;
-    const slaFallback = proker.status === 'lpj_overdue' ? 4 : 8;
-    setRundownScore(normalizePillarScore(audit?.rundownScore, audit, 8));
-    setPesertaScore(normalizePillarScore(audit?.pesertaScore, audit, 8));
-    setAnggaranScore(normalizePillarScore(audit?.anggaranScore, audit, 8));
-    setSlaScore(normalizePillarScore(audit?.slaScore, audit, slaFallback));
-    setOutputScore(normalizePillarScore(audit?.outputScore, audit, 8));
+    const ratioFallback = proker.status === 'lpj_overdue' ? 0.5 : 0.75;
+    setQuestionAnswers(buildInitialQuestionAnswers(audit, ratioFallback));
     setCatatanDPM(audit?.catatanDPM || '');
     setActionError('');
   }, [proker?.id]);
 
-  // Reset or preset all scores
-  const handleSetAllScores = (val) => {
-    setRundownScore(val);
-    setPesertaScore(val);
-    setAnggaranScore(val);
-    setSlaScore(val);
-    setOutputScore(val);
+  // Preset seluruh jawaban pertanyaan berbobot
+  const handleSetAllRatios = (ratio) => {
+    setQuestionAnswers(buildInitialQuestionAnswers(null, ratio));
   };
 
   if (!isOpen || !proker) return null;
 
   const lpj = proker.lpj;
-  const summary = calculateAuditSummary({
-    rundownScore,
-    pesertaScore,
-    anggaranScore,
-    slaScore,
-    outputScore,
-  });
+  const computedScores = computeAllScoresFromAnswers(questionAnswers);
+  const summary = calculateAuditSummary(computedScores);
   const totalScore = summary.totalScore;
-  const averageScore = summary.averageScore;
-  const rawTotal = summary.rawTotal;
   const predikat = summary.predikat;
   const predikatBadge = summary.category.badgeCls;
   const predikatBar = summary.category.barCls;
-  const predikatText =
-    predikat === 'Baik'
-      ? '8 - 10 (Baik)'
-      : predikat === 'Cukup'
-        ? '4 - 7 (Cukup)'
-        : '0 - 3 (Kurang)';
+  const predikatText = `${predikat} (${summary.category.range})`;
   const heroScoreBg = `bg-gradient-to-br from-slate-900 to-slate-800 ${summary.category.heroBorderCls}`;
 
   // Hitung selisih keuangan
@@ -132,7 +111,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
   const isDefisit = numericRealisasi > rabAwal;
   const persentaseSerapan = rabAwal > 0 ? Math.round((numericRealisasi / rabAwal) * 100) : 0;
 
-  // Hitung status deadline H+14
+  // Hitung status deadline LPJ (maks. 1 bulan pasca-acara)
   const today = new Date();
   const deadlineDateObj = new Date(lpj?.deadlineDate || proker.endDate);
   const isOverdue = today.getTime() > deadlineDateObj.getTime();
@@ -179,6 +158,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
   };
 
   const handleDownloadLPJ = () => {
+    if (isPublicViewer) return;
     if (lpj?.fileUrl) {
       window.open(lpj.fileUrl, '_blank', 'noopener,noreferrer');
       return;
@@ -189,7 +169,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
         `Program Kerja: ${proker.title}\n` +
         `Ormawa: ${ormawa?.name || proker.ormawaId.toUpperCase()}\n` +
         `Pelaksanaan: ${formatDateRange(proker.startDate, proker.endDate)}\n` +
-        `Skor Rata-rata: ${averageScore} / 10 (${predikat} - Setara ${totalScore} / 100)\n` +
+        `Skor Akhir: ${totalScore}% (${predikat})\n` +
         `Realisasi Anggaran: Rp ${numericRealisasi.toLocaleString('id-ID')} (RAB: Rp ${rabAwal.toLocaleString('id-ID')})\n` +
         `Berkas: ${lpj.fileName}\n` +
         `Catatan DPM: ${catatanDPM || '-'}\n`
@@ -207,11 +187,8 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
 
   const handleSaveAudit = () => {
     const result = auditLPJ(proker.id, {
-      rundownScore,
-      pesertaScore,
-      anggaranScore,
-      slaScore,
-      outputScore,
+      ...computedScores,
+      questionAnswers,
       realisasiDana: numericRealisasi,
       catatanDPM: catatanDPM || 'Audit dan verifikasi LPJ disahkan resmi oleh Komisi Pengawasan DPM Fasilkom UMB.'
     });
@@ -290,10 +267,10 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
           <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-white flex flex-col items-center justify-center shrink-0 shadow-sm border-2 ${heroScoreBg}`}>
-                <span className="text-xl sm:text-2xl font-black tabular-nums leading-none tracking-tight">
-                  {averageScore}
+                <span className="text-lg sm:text-xl font-black tabular-nums leading-none tracking-tight">
+                  {totalScore}%
                 </span>
-                <span className="text-[9px] text-slate-400 font-bold uppercase mt-1">/ 10</span>
+                <span className="text-[9px] text-slate-400 font-bold uppercase mt-1">/ 100%</span>
               </div>
 
               <div>
@@ -302,7 +279,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                     {predikat}
                   </span>
                   <span className="text-xs font-bold text-slate-700 tabular-nums">
-                    Total {rawTotal}/50 (setara {totalScore}/100)
+                    5 Pilar × 20% = 100%
                   </span>
                 </div>
                 <div className="w-48 sm:w-60 bg-slate-100 h-2 rounded-full overflow-hidden mt-2 border border-slate-200/70">
@@ -314,7 +291,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
               </div>
             </div>
 
-            {/* Status Deadline Kepatuhan H+14 */}
+            {/* Status Deadline Kepatuhan LPJ */}
             <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 self-start md:self-auto">
               <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
                 {isOverdue ? <AlertTriangle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
@@ -324,7 +301,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                   {isOverdue ? 'Status LPJ: Terlambat' : 'Status LPJ: Tepat Waktu'}
                 </span>
                 <span className="text-slate-500">
-                  Tenggat: {lpj?.deadlineDate || 'H+14 pasca-acara'}
+                  Tenggat: {lpj?.deadlineDate || '1 bulan pasca-acara'}
                   {isOverdue && <strong className="text-rose-600 ml-1">(+{diffDays} hari)</strong>}
                 </span>
               </div>
@@ -384,7 +361,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                       />
                     </label>
                   )}
-                  {lpj?.fileName && (
+                  {lpj?.fileName && !isPublicViewer && (
                     <button
                       type="button"
                       onClick={handleDownloadLPJ}
@@ -394,6 +371,11 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                       <Download className="w-3.5 h-3.5 text-slate-500" />
                       <span>Unduh</span>
                     </button>
+                  )}
+                  {lpj?.fileName && isPublicViewer && (
+                    <span className="px-3 py-2 bg-slate-100 border border-slate-200 text-slate-500 font-bold text-[11px] rounded-xl">
+                      Berkas Khusus Pengurus
+                    </span>
                   )}
                 </div>
               </div>
@@ -542,69 +524,94 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
             <div className="lg:col-span-7 space-y-3">
               <div className="flex items-center justify-between gap-2 px-1 flex-wrap">
                 <div>
-                  <h4 className="font-extrabold text-slate-900 text-sm">5 Pilar Penilaian Mutu</h4>
-                  <p className="text-[11px] text-slate-500">Skala 0 - 10 per pilar (0-3 Kurang, 4-7 Cukup, 8-10 Baik)</p>
+                  <h4 className="font-extrabold text-slate-900 text-sm">5 Pilar Berbobot (20% × 5)</h4>
+                  <p className="text-[11px] text-slate-500">
+                    {isPublicViewer
+                      ? 'Ringkasan capaian skor per pilar penilaian'
+                      : `${TOTAL_AUDIT_QUESTIONS} pertanyaan berbobot (4 per pilar)`}
+                  </p>
                 </div>
                 {!isGuest && (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => handleSetAllScores(3)}
-                      className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer"
+                      onClick={() => handleSetAllRatios(0.5)}
+                      className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer"
                     >
-                      Semua 3
+                      Semua 50%
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSetAllScores(6)}
-                      className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition cursor-pointer"
+                      onClick={() => handleSetAllRatios(0.75)}
+                      className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition cursor-pointer"
                     >
-                      Semua 6
+                      Semua 75%
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSetAllScores(9)}
+                      onClick={() => handleSetAllRatios(1)}
                       className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
                     >
-                      Semua 9
+                      Semua 100%
                     </button>
                   </div>
                 )}
               </div>
 
-              <div className="space-y-2.5">
-                {AUDIT_PILLARS.map((pillar) => {
-                  const scoreMap = {
-                    rundownScore,
-                    pesertaScore,
-                    anggaranScore,
-                    slaScore,
-                    outputScore,
-                  };
-                  const setterMap = {
-                    rundownScore: setRundownScore,
-                    pesertaScore: setPesertaScore,
-                    anggaranScore: setAnggaranScore,
-                    slaScore: setSlaScore,
-                    outputScore: setOutputScore,
-                  };
-                  return (
-                    <PillarScoreControl
-                      key={pillar.key}
-                      pillarKey={pillar.pillarKey}
-                      title={pillar.title}
-                      subtitle={
-                        pillar.key === 'pesertaScore'
-                          ? `Realisasi: ${proker.realisasiPeserta || proker.targetPeserta} dari ${proker.targetPeserta} peserta`
-                          : pillar.subtitle
-                      }
-                      score={scoreMap[pillar.key]}
-                      onChange={setterMap[pillar.key]}
-                      disabled={isGuest}
-                    />
-                  );
-                })}
-              </div>
+              {isPublicViewer ? (
+                <div className="space-y-2.5">
+                  {AUDIT_PILLARS.map((pillar) => {
+                    const pillarScore = computedScores[pillar.key] ?? 0;
+                    const pctWidth = Math.min(100, Math.max(0, (pillarScore / 20) * 100));
+                    return (
+                      <div
+                        key={pillar.key}
+                        className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-3.5 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-extrabold text-red-700 bg-red-50 border border-red-200/80 px-1.5 py-0.5 rounded-md tabular-nums">
+                                Pilar {pillar.no}
+                              </span>
+                              <h4 className="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-snug">
+                                {pillar.title}
+                              </h4>
+                            </div>
+                            <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                              {pillar.key === 'pesertaScore'
+                                ? `Realisasi: ${proker.realisasiPeserta || proker.targetPeserta || 0} dari ${proker.targetPeserta || 0} peserta • ${pillar.subtitle}`
+                                : pillar.subtitle}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="text-xs sm:text-sm font-black text-slate-900 tabular-nums block leading-none">
+                              {pillarScore}%
+                            </span>
+                            <span className="text-[9px] font-semibold text-slate-400 tabular-nums">
+                              dari 20%
+                            </span>
+                          </div>
+                        </div>
+                        <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-red-600 rounded-full transition-all duration-300"
+                            style={{ width: `${pctWidth}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <WeightedPillarAccordion
+                  answers={questionAnswers}
+                  onChangeAnswer={(qId, ratio) => setQuestionAnswers((prev) => ({ ...prev, [qId]: ratio }))}
+                  disabled={isGuest}
+                  targetPeserta={proker.targetPeserta || 0}
+                  realisasiPeserta={proker.realisasiPeserta || proker.targetPeserta || 0}
+                />
+              )}
             </div>
 
           </div>
@@ -613,7 +620,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
         {/* Footer Modal */}
         <div className="px-4 sm:px-6 py-3 sm:py-3.5 bg-white border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
           <div className="text-[11px] sm:text-xs text-slate-500 font-medium tabular-nums">
-            Rata-rata: <strong className="text-slate-900 font-extrabold">{averageScore} / 10</strong> • Total: <strong className="text-slate-900 font-extrabold">{rawTotal} / 50</strong> • Kategori: <strong className="text-slate-900 font-extrabold">{predikatText}</strong>
+            Skor Akhir: <strong className="text-slate-900 font-extrabold">{totalScore}%</strong> • Predikat: <strong className="text-slate-900 font-extrabold">{predikatText}</strong>
           </div>
 
           <div className="flex items-center justify-end gap-2">
