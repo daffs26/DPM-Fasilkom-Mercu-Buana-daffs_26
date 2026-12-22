@@ -364,9 +364,19 @@ function DashboardBudgetCard({ totalSerapan, totalPagu, serapanPercent, ormawas 
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Realisasi Dana</span>
-                  <strong className="text-slate-800 font-bold">{formatRupiah(o.serapanAnggaran)}</strong>
+                <div className="space-y-1 text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between">
+                    <span>Alokasi Anggaran</span>
+                    <strong className="text-slate-900 font-bold">{formatRupiah(o.paguAnggaran || 0)}</strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Realisasi Dana</span>
+                    <strong className="text-slate-700 font-semibold">{formatRupiah(o.serapanAnggaran || 0)}</strong>
+                  </div>
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                    <span>Sisa Saldo</span>
+                    <strong className="text-emerald-700 font-bold">{formatRupiah(Math.max(0, (o.paguAnggaran || 0) - (o.serapanAnggaran || 0)))}</strong>
+                  </div>
                 </div>
               </div>
             );

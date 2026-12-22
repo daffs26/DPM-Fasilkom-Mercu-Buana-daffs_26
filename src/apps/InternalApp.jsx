@@ -77,11 +77,12 @@ export default function InternalApp() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { activeTab, currentUser, logout, syncProkers, syncBudgetTransactions, syncUsers } = useStore(
+  const { activeTab, currentUser, logout, syncOrmawas, syncProkers, syncBudgetTransactions, syncUsers } = useStore(
     useShallow((state) => ({
       activeTab: state.activeTab,
       currentUser: state.currentUser,
       logout: state.logout,
+      syncOrmawas: state.syncOrmawas,
       syncProkers: state.syncProkers,
       syncBudgetTransactions: state.syncBudgetTransactions,
       syncUsers: state.syncUsers,
@@ -205,12 +206,20 @@ export default function InternalApp() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
+    syncOrmawas?.();
     syncUsers?.();
     syncProkers?.();
     syncBudgetTransactions?.();
 
     const channel = supabase
       .channel('internal-schema-db-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ormawa' },
+        () => {
+          syncOrmawas?.();
+        }
+      )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'proker' },
@@ -237,7 +246,7 @@ export default function InternalApp() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [syncUsers, syncProkers, syncBudgetTransactions]);
+  }, [syncOrmawas, syncUsers, syncProkers, syncBudgetTransactions]);
 
   // Modal States
   const [isAddProkerOpen, setIsAddProkerOpen] = useState(false);

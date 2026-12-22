@@ -304,8 +304,12 @@ export default function PublicLandingPage() {
                     <strong className="text-slate-900 font-bold">{oProkers.length} Kegiatan</strong>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
+                    <span>Alokasi Anggaran:</span>
+                    <strong className="text-slate-900 font-bold">{formatRupiah(o.paguAnggaran || 0)}</strong>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-600">
                     <span>Serapan Kas:</span>
-                    <strong className="text-slate-900 font-bold">{pct}% ({formatRupiah(o.serapanAnggaran)})</strong>
+                    <strong className="text-slate-900 font-bold">{pct}% ({formatRupiah(o.serapanAnggaran || 0)})</strong>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
                     <span>Indeks Audit:</span>

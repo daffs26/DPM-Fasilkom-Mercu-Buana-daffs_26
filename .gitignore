@@ -25,6 +25,7 @@ KREDENSIAL_KEAMANAN.md
 .ai/
 .cursor/
 .codegraph/
+.recto/
 scratch/
 tasks/
 *.prompt

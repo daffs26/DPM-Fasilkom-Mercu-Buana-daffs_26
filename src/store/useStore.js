@@ -631,6 +631,32 @@ export const useStore = create(
         }
       },
 
+      // Sinkronisasi data Pagu & Serapan Ormawa dari Supabase ke store
+      syncOrmawas: async () => {
+        if (!isSupabaseConfigured) return;
+        try {
+          const cloudOrmawas = await budgetService.getOrmawaBudget();
+          if (Array.isArray(cloudOrmawas) && cloudOrmawas.length > 0) {
+            set((state) => ({
+              ormawas: state.ormawas.map((o) => {
+                const cloud = cloudOrmawas.find((c) => c.id === o.id);
+                if (!cloud) return o;
+                const cloudPagu = Number(cloud.pagu_anggaran);
+                const cloudSerapan = Number(cloud.serapan_anggaran);
+                return {
+                  ...o,
+                  // Pertahankan pagu resmi default bila database belum menjalankan migrasi pagu (masih 0)
+                  paguAnggaran: cloudPagu > 0 ? cloudPagu : o.paguAnggaran,
+                  serapanAnggaran: Number.isFinite(cloudSerapan) ? cloudSerapan : o.serapanAnggaran
+                };
+              })
+            }));
+          }
+        } catch (err) {
+          console.warn('[useStore] syncOrmawas error:', err);
+        }
+      },
+
       // Sinkronisasi data Transaksi Kas / Anggaran dari Supabase ke store
       syncBudgetTransactions: async () => {
         if (!isSupabaseConfigured) return;
@@ -1756,9 +1782,10 @@ export const useStore = create(
 
       // 10. KELOLA PAGU ANGGARAN ORMAWA
       updateOrmawaPagu: (ormawaId, newPagu) => {
+        const sanitizedPagu = Number(newPagu) || 0;
         set((state) => {
           const updatedOrmawas = state.ormawas.map(o => 
-            o.id === ormawaId ? { ...o, paguAnggaran: Number(newPagu) || 0 } : o
+            o.id === ormawaId ? { ...o, paguAnggaran: sanitizedPagu } : o
           );
           const targetOrmawa = updatedOrmawas.find(o => o.id === ormawaId);
           return {
@@ -1768,7 +1795,7 @@ export const useStore = create(
                 ormawaId,
                 type: 'budget_updated',
                 title: `Alokasi Anggaran ${targetOrmawa?.shortName || ormawaId} Diperbarui`,
-                description: `Alokasi anggaran ditetapkan sebesar Rp ${(Number(newPagu) || 0).toLocaleString('id-ID')}`,
+                description: `Alokasi anggaran ditetapkan sebesar Rp ${sanitizedPagu.toLocaleString('id-ID')}`,
                 actor: (get().currentUser?.name || 'Sistem'),
                 formattedDate: get().getFormattedDate()
               }),
@@ -1776,6 +1803,18 @@ export const useStore = create(
             ]
           };
         });
+
+        if (isSupabaseConfigured) {
+          budgetService.updatePagu(ormawaId, sanitizedPagu)
+            .then(res => {
+              if (res && !res.success) {
+                console.warn('[useStore] updateOrmawaPagu cloud sync warning:', res.message);
+              }
+            })
+            .catch(err => {
+              console.warn('[useStore] updateOrmawaPagu cloud sync error:', err);
+            });
+        }
       },
 
       // 11. TAMBAH TRANSAKSI ANGGARAN
@@ -2019,9 +2058,12 @@ export const useStore = create(
         })(),
         ormawas: currentState.ormawas.map((currentO) => {
           const persistedO = (persistedState?.ormawas || []).find((p) => p.id === currentO.id);
+          const persistedPagu = Number(persistedO?.paguAnggaran);
           return {
             ...currentO,
             ...(persistedO || {}),
+            // Pakai pagu resmi terbaru bila penyimpanan lokal lama masih 0
+            paguAnggaran: persistedPagu > 0 ? persistedPagu : currentO.paguAnggaran,
             ketua: currentO.ketua,
             color: currentO.color,
             pdhColorName: currentO.pdhColorName

@@ -15,8 +15,9 @@ const PublicProkerView = lazy(() => import('@/components/pengunjung/PublicProker
 const PublicStrukturView = lazy(() => import('@/components/pengunjung/PublicStrukturView'));
 
 export default function PublicApp() {
-  const { syncProkers, syncBudgetTransactions } = useStore(
+  const { syncOrmawas, syncProkers, syncBudgetTransactions } = useStore(
     useShallow((state) => ({
+      syncOrmawas: state.syncOrmawas,
       syncProkers: state.syncProkers,
       syncBudgetTransactions: state.syncBudgetTransactions,
     }))
@@ -26,11 +27,19 @@ export default function PublicApp() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
+    syncOrmawas?.();
     syncProkers?.();
     syncBudgetTransactions?.();
 
     const channel = supabase
       .channel('public-schema-db-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ormawa' },
+        () => {
+          syncOrmawas?.();
+        }
+      )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'proker' },
@@ -50,7 +59,7 @@ export default function PublicApp() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [syncProkers, syncBudgetTransactions]);
+  }, [syncOrmawas, syncProkers, syncBudgetTransactions]);
 
   return (
     <Suspense fallback={<GenericPageSkeleton />}>
