@@ -22,9 +22,9 @@ import { RATE_LIMIT_POLICIES } from '@/utils/rateLimiter';
 import { useRateLimit } from '@/hooks/useRateLimit';
 
 const DPM_ROLE_OPTIONS = [
-  { value: 'komisi_pengawasan', label: 'Komisi Pengawasan (Komisi I)' },
-  { value: 'komisi_keuangan', label: 'Komisi Keuangan (Komisi II)' },
-  { value: 'komisi_kominfo', label: 'Komisi Kominfo (Komisi III)' },
+  { value: 'komisi_pengawasan', label: 'Komisi Pengawasan' },
+  { value: 'komisi_keuangan', label: 'Komisi Keuangan' },
+  { value: 'komisi_kominfo', label: 'Komisi Kominfo' },
   { value: 'sekretaris', label: 'Sekretariat DPM' },
   { value: 'bendahara', label: 'Kebendaharaan DPM' },
   { value: 'anggota', label: 'Anggota DPM' }
