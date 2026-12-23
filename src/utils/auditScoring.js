@@ -64,7 +64,7 @@ export const AUDIT_PILLARS = [
     pillarKey: 'sla',
     no: '02',
     title: 'Disiplin Administrasi & Berkas',
-    subtitle: 'Proposal ideal H-2 s.d. H-1 bln (maks. H-5 hari), izin lengkap, pengawalan LPJ H+14/21, batas 1 bln',
+    subtitle: 'Proposal diajukan 1-2 bulan sebelum kegiatan (batas H-5 sebelum acara). LPJ dipantau hari ke-14/21, paling lambat selesai 1 bulan.',
     bobot: '0 - 20%',
     pct: '20%',
     subPillars: [

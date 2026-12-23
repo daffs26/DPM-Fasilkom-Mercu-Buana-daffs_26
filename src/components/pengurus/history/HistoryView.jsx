@@ -167,13 +167,14 @@ export default function HistoryView({ onOpenAddProker, onOpenDetailProker, hideH
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedArchivedLog, setSelectedArchivedLog] = useState(null);
 
-  // Filter logs that belong to proker lifecycle
+  // Filter logs that belong to proker lifecycle (pengunjung hanya melihat histori proker ditambahkan)
   const prokerLogs = useMemo(() => {
     return activityLogs.filter(log => {
       const t = log.type || '';
+      if (isGuest) return t === 'proker_added';
       return t.startsWith('proker_') || t.startsWith('proposal_') || t.startsWith('lpj_');
     });
-  }, [activityLogs]);
+  }, [activityLogs, isGuest]);
 
   // Status counts for tabs
   const statusCounts = useMemo(() => {
@@ -306,18 +307,20 @@ export default function HistoryView({ onOpenAddProker, onOpenDetailProker, hideH
             </div>
           )}
 
-          <div className="w-full sm:w-52">
-            <DropdownSelect
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={statusOptions}
-              placeholder="Pilih Status"
-              triggerClassName="min-h-[42px] py-2 rounded-xl text-xs bg-slate-50 border-slate-200 hover:bg-white hover:border-slate-300"
-              contentClassName="w-60 z-50 shadow-xl"
-            />
-          </div>
+          {!isGuest && (
+            <div className="w-full sm:w-52">
+              <DropdownSelect
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={statusOptions}
+                placeholder="Pilih Status"
+                triggerClassName="min-h-[42px] py-2 rounded-xl text-xs bg-slate-50 border-slate-200 hover:bg-white hover:border-slate-300"
+                contentClassName="w-60 z-50 shadow-xl"
+              />
+            </div>
+          )}
 
-          {(statusFilter !== 'all' || (canViewAll && selectedOrmawaFilter !== 'all') || searchQuery.trim()) && (
+          {((!isGuest && statusFilter !== 'all') || (canViewAll && selectedOrmawaFilter !== 'all') || searchQuery.trim()) && (
             <button
               type="button"
               onClick={() => {
@@ -365,7 +368,9 @@ export default function HistoryView({ onOpenAddProker, onOpenDetailProker, hideH
             <h3 className="font-extrabold text-slate-900 text-sm tracking-tight">Belum Ada Histori Proker</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto font-normal">
               {prokerLogs.length === 0 
-                ? 'Seluruh riwayat pembuatan, persetujuan, revisi, hingga penghapusan program kerja akan tercatat rapi di sini.'
+                ? (isGuest
+                    ? 'Riwayat program kerja ormawa yang ditambahkan ke sistem akan tercatat rapi di sini.'
+                    : 'Seluruh riwayat pembuatan, persetujuan, revisi, hingga penghapusan program kerja akan tercatat rapi di sini.')
                 : 'Tidak ada riwayat yang sesuai dengan filter pencarian Anda.'}
             </p>
             {prokerLogs.length === 0 && onOpenAddProker && (

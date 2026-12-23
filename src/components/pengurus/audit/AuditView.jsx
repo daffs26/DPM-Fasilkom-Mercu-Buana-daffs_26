@@ -21,7 +21,7 @@ import { getScoreCategory, getAuditPercent } from '@/utils/auditScoring';
 
 const AUDIT_PARAMETERS = [
   { no: '01', title: 'Keselarasan & Dampak Kegiatan', bobot: '0 - 20%', pct: '20%', desc: 'Kesesuaian tujuan/konsep proposal, dampak nyata bagi peserta/mitra, dan citra Fasilkom UMB.', icon: FileCheck },
-  { no: '02', title: 'Disiplin Administrasi & Berkas', bobot: '0 - 20%', pct: '20%', desc: 'Proposal ideal H-2 s.d. H-1 bln (maks. H-5 hari), pengawalan LPJ H+14/H+21, batas akhir 1 bln.', icon: Clock },
+  { no: '02', title: 'Disiplin Administrasi & Berkas', bobot: '0 - 20%', pct: '20%', desc: 'Proposal diajukan 1-2 bulan sebelum kegiatan (batas H-5 sebelum acara). LPJ dipantau hari ke-14/21, paling lambat selesai 1 bulan.', icon: Clock },
   { no: '03', title: 'Transparansi Anggaran & Bukti Nota', bobot: '0 - 20%', pct: '20%', desc: 'Pencairan didampingi DPM, kesesuaian realisasi RAB, dan kerapian bukti nota LPJ.', icon: Coins },
   { no: '04', title: 'Koordinasi, Rundown & Tata Kelola', bobot: '0 - 20%', pct: '20%', desc: 'Komunikasi proaktif (mitra/dosen/DPM), ketepatan rundown, dan efektivitas jobdesk.', icon: UserCheck },
   { no: '05', title: 'Partisipasi & Etika Organisasi', bobot: '0 - 20%', pct: '20%', desc: 'Kehadiran panitia & peserta/mitra sesuai target, etika komunikasi, sikap, dan kerapian PDL.', icon: Users }

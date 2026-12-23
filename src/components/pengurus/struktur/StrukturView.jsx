@@ -2,24 +2,16 @@ import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { 
   Network, 
   Users, 
-  ShieldCheck, 
-  CheckCircle2, 
   User,
-  Scale,
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Maximize2,
-  FileText,
-  Wallet,
-  Coins,
-  Megaphone
+  Maximize2
 } from 'lucide-react';
 import DetailAnggotaModal from './DetailAnggotaModal';
 import { 
   structuralMembers, 
-  structuralCategories, 
-  structuralRoleMatrix 
+  structuralCategories 
 } from '@/data/structuralData';
 
 /**
@@ -121,15 +113,6 @@ function InfographicNode({
   );
 }
 
-const ROLE_ICONS = {
-  pimpinan: ShieldCheck,
-  sekretaris: FileText,
-  bendahara: Wallet,
-  pengawasan: CheckCircle2,
-  keuangan: Coins,
-  kominfo: Megaphone
-};
-
 function KomisiColumn({ komisi, onSelect }) {
   if (!komisi?.lead) return null;
   return (
@@ -151,49 +134,6 @@ function KomisiColumn({ komisi, onSelect }) {
           </div>
         </React.Fragment>
       ))}
-    </div>
-  );
-}
-
-/**
- * RoleCard - Kartu Tupoksi Ringkas, Proporsional & Bebas Slop
- */
-function RoleCard({ item }) {
-  const Icon = ROLE_ICONS[item.id] || ShieldCheck;
-
-  return (
-    <div className="bg-slate-50/70 hover:bg-white rounded-2xl border border-slate-200/80 hover:border-red-300 p-5 transition-all duration-200 hover:shadow-xs flex flex-col justify-between space-y-3.5">
-      <div className="space-y-2.5">
-        {/* Header: Icon + Title & Clean Tag */}
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
-            <Icon className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h4 className="text-sm font-bold text-slate-900 leading-snug">
-              {item.role}
-            </h4>
-            <span className="text-[11px] font-medium text-red-600 block mt-0.5">
-              {item.tag}
-            </span>
-          </div>
-        </div>
-
-        {/* Short Scope Summary */}
-        <p className="text-xs text-slate-500 leading-relaxed min-h-[36px]">
-          {item.deskripsi}
-        </p>
-
-        {/* 3 Actionable Bullet Points */}
-        <ul className="space-y-1.5 pt-2 border-t border-slate-200/60">
-          {item.responsibilities.map((resp, idx) => (
-            <li key={idx} className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-1.5 shrink-0" />
-              <span>{resp}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }
@@ -691,48 +631,6 @@ export default function StrukturView() {
           )}
         </div>
       )}
-
-      {/* ── ROLE RESPONSIBILITY MATRIX (TUPOKSI RESMI) ─────────────────── */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-soft space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-              Wewenang & Tugas Pokok
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Pembagian peran, tanggung jawab, dan standar fungsi kerja DPM FASILKOM UMB.
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-            <Scale className="w-4 h-4 text-red-600" />
-            <span>Tata Kelola Parlemen</span>
-          </div>
-        </div>
-
-        {/* 1. Pimpinan & Badan Pengurus Harian (3 Kolom Seimbang) */}
-        <div className="space-y-3">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-            Pimpinan & Badan Pengurus Harian
-          </span>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {structuralRoleMatrix.filter(m => m.group === 'bph').map((item) => (
-              <RoleCard key={item.id} item={item} />
-            ))}
-          </div>
-        </div>
-
-        {/* 2. Komisi Parlemen (3 Kolom Seimbang) */}
-        <div className="space-y-3 pt-2">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-            Komisi Parlemen
-          </span>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {structuralRoleMatrix.filter(m => m.group === 'komisi').map((item) => (
-              <RoleCard key={item.id} item={item} />
-            ))}
-          </div>
-        </div>
-      </div>
 
       {/* ── DETAIL MEMBER MODAL ────────────────────────────────────────── */}
       <DetailAnggotaModal

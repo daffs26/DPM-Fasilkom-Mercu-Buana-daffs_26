@@ -21,16 +21,23 @@ export default function ProkerContainerView({
     prokers = [],
     activityLogs = [],
     lastReadHistoryCount = 0,
-    markHistoryAsRead
+    markHistoryAsRead,
+    currentUser
   } = useStore(useShallow(state => ({
     prokers: state.prokers,
     activityLogs: state.activityLogs,
     lastReadHistoryCount: state.lastReadHistoryCount,
-    markHistoryAsRead: state.markHistoryAsRead
+    markHistoryAsRead: state.markHistoryAsRead,
+    currentUser: state.currentUser
   })));
 
+  const isGuest = currentUser?.role === 'guest';
   const pendingProposalCount = prokers.filter(p => p.status === 'proposal_pending').length;
-  const totalProkerLogs = activityLogs.filter(l => l.type && (l.type.startsWith('proker_') || l.type.startsWith('proposal_') || l.type.startsWith('lpj_'))).length;
+  const totalProkerLogs = activityLogs.filter(l => {
+    const t = l.type || '';
+    if (isGuest) return t === 'proker_added';
+    return t.startsWith('proker_') || t.startsWith('proposal_') || t.startsWith('lpj_');
+  }).length;
   const unreadProkerLogsCount = Math.max(0, totalProkerLogs - (lastReadHistoryCount || 0));
 
   // Redirect legacy /proker?tab=kalender to standalone /kalender route
@@ -70,7 +77,7 @@ export default function ProkerContainerView({
             Program Kerja
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Kelola jadwal kegiatan, proposal, dan riwayat status program kerja ormawa.
+            riwayat jadwal kegiatan, dan riwayat status program kerja ormawa.
           </p>
         </div>
 
