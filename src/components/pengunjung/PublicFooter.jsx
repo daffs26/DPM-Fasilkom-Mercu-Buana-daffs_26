@@ -133,28 +133,6 @@ export default function PublicFooter() {
           </nav>
         </div>
 
-        {/* Komisi (Badge rapat satu baris bungkus, tanpa ruang kosong timpang) */}
-        <div className="space-y-2">
-          <h4 className="text-[10.5px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-            <span>Struktur &amp; Komisi</span>
-          </h4>
-          <div className="flex flex-wrap gap-1.5">
-            {KOMISI_ITEMS.map((k) => (
-              <span
-                key={k.label}
-                className={`px-2.5 py-1 rounded-lg border text-[11px] ${
-                  k.bold
-                    ? 'bg-red-50/70 border-red-200/70 text-[#8B1015] font-bold'
-                    : 'bg-white border-slate-200/80 text-slate-600 font-medium'
-                }`}
-              >
-                {k.label}
-              </span>
-            ))}
-          </div>
-        </div>
-
         {/* Kartu Sekretariat Horizontal Ringkas */}
         <div className="pt-4 border-t border-slate-100 space-y-2">
           <h4 className="text-[10.5px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
