@@ -1,0 +1,35 @@
+# DPM Fasilkom Universitas Mercu Buana
+
+> Portal informasi resmi Dewan Perwakilan Mahasiswa Fakultas Ilmu Komputer Universitas Mercu Buana (DPM Fasilkom UMB) untuk monitoring anggaran ormawa, evaluasi kinerja 5 pilar, dan linimasa program kerja.
+
+## Identitas Lembaga
+- Nama Resmi: Dewan Perwakilan Mahasiswa Fakultas Ilmu Komputer Universitas Mercu Buana (DPM Fasilkom UMB)
+- Jenis: Lembaga Legislatif Mahasiswa Tingkat Fakultas
+- Induk Institusi: Universitas Mercu Buana (https://mercubuana.ac.id)
+- Lokasi Sekretariat: Gedung Fasilkom, Jl. Meruya Selatan No. 1, Kembangan, Jakarta Barat 11650, DKI Jakarta, Indonesia
+- Instagram Resmi: https://www.instagram.com/dpmfasilkom.umb/
+- LinkedIn Resmi: https://www.linkedin.com/company/dewan-perwakilan-mahasiswa-dpm-fakultas-ilmu-komputer-universitas-mercu-buana/
+
+## Halaman Publik Utama
+- [Beranda Portal Publik](https://dpm-fasilkom.vercel.app/): Ringkasan visi-misi, fitur pemantauan, dan daftar organisasi mahasiswa yang diawasi.
+- [Dashboard Publik](https://dpm-fasilkom.vercel.app/publik/dashboard): Ringkasan pagu dan serapan anggaran ormawa Fasilkom UMB secara terbuka tanpa login.
+- [Pengawasan & Audit](https://dpm-fasilkom.vercel.app/publik/pengawasan): Indeks skor audit 5 pilar untuk program kerja ormawa yang telah dievaluasi.
+- [Program Kerja Ormawa](https://dpm-fasilkom.vercel.app/publik/proker): Daftar agenda, jadwal kegiatan, dan riwayat penambahan program kerja ormawa.
+- [Struktur Organisasi DPM](https://dpm-fasilkom.vercel.app/publik/struktur): Bagan infografis kepengurusan dan direktori profil pengurus DPM Fasilkom UMB periode 2026/2027.
+
+## Organisasi Mahasiswa yang Diawasi & Pagu Anggaran
+Total alokasi dana fakultas ke Ormawa Fasilkom UMB adalah Rp 73.840.000:
+1. HIMSISFO UMB (Himpunan Mahasiswa Sistem Informasi): Rp 26.000.000
+2. HIMTI UMB (Himpunan Mahasiswa Teknik Informatika): Rp 25.500.000
+3. BEM Fasilkom UMB (Badan Eksekutif Mahasiswa): Rp 17.500.000
+4. DPM Fasilkom UMB (Dewan Perwakilan Mahasiswa): Rp 4.840.000
+
+## Standar Pengawasan & Tenggat Administrasi
+- Penilaian Kinerja: Menggunakan 5 Pilar Pengawasan dengan bobot masing-masing 20% (total 100%):
+  1. Keselarasan & Dampak Kegiatan (20%)
+  2. Disiplin Administrasi & Berkas (20%)
+  3. Transparansi Anggaran & Bukti Nota (20%)
+  4. Koordinasi, Rundown & Tata Kelola (20%)
+  5. Partisipasi & Etika Organisasi (20%)
+- Batas Waktu Proposal: Diajukan 1 sampai 2 bulan sebelum kegiatan, maksimal H-5 sebelum acara.
+- Batas Waktu LPJ: Dipantau pada H+14 dan H+21, dengan batas akhir paling lambat 1 bulan setelah kegiatan.

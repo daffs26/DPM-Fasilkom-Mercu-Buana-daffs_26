@@ -1,11 +1,19 @@
 import { useEffect } from 'react';
 
-const BASE_URL = 'https://dpm-fasilkom-mercubuana.vercel.app';
-const DEFAULT_TITLE = 'DPM Fasilkom Universitas Mercu Buana | Portal Transparansi & Pengawasan Ormawa';
-const DEFAULT_DESCRIPTION = 'Portal Resmi Dewan Perwakilan Mahasiswa Fasilkom Universitas Mercu Buana. Akselerasi transparansi anggaran kas, audit kepatuhan berkas LPJ, dan tata kelola program kerja ormawa.';
+const BASE_URL = 'https://dpm-fasilkom.vercel.app';
+const DEFAULT_TITLE = 'DPM Fasilkom Universitas Mercu Buana | Portal Informasi & Pengawasan Ormawa';
+const DEFAULT_DESCRIPTION = 'Portal Resmi Dewan Perwakilan Mahasiswa Fasilkom Universitas Mercu Buana. Monitoring anggaran ormawa, evaluasi kinerja 5 pilar, dan linimasa program kerja.';
+
+const ROUTE_BREADCRUMB_LABELS = {
+  '/publik': 'Beranda',
+  '/publik/dashboard': 'Dashboard Publik',
+  '/publik/pengawasan': 'Pengawasan & Audit',
+  '/publik/proker': 'Program Kerja Ormawa',
+  '/publik/struktur': 'Struktur Organisasi DPM',
+};
 
 /**
- * Hook untuk mengelola metadata SEO secara dinamis per halaman
+ * Hook untuk mengelola metadata SEO, Open Graph, dan Breadcrumb JSON-LD secara dinamis per halaman
  * @param {Object} options
  * @param {string} options.title - Judul halaman spesifik
  * @param {string} options.description - Deskripsi konten halaman (maksimal 160 karakter)
@@ -14,13 +22,11 @@ const DEFAULT_DESCRIPTION = 'Portal Resmi Dewan Perwakilan Mahasiswa Fasilkom Un
  */
 export function useSeo({ title, description, path = '', ogImage }) {
   useEffect(() => {
-    // 1. Sinkronisasi Title
-    const formattedTitle = title 
-      ? (title.includes('DPM Fasilkom Universitas Mercu Buana') ? title : `${title} | DPM Fasilkom Universitas Mercu Buana`)
+    const formattedTitle = title
+      ? (title.includes('DPM Fasilkom') ? title : `${title} | DPM Fasilkom Universitas Mercu Buana`)
       : DEFAULT_TITLE;
     document.title = formattedTitle;
 
-    // 2. Helper untuk update atau create meta tag
     const setMetaTag = (attrName, attrValue, content) => {
       if (!content) return;
       let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
@@ -32,7 +38,6 @@ export function useSeo({ title, description, path = '', ogImage }) {
       el.setAttribute('content', content);
     };
 
-    // 3. Helper untuk update canonical link
     const setCanonicalLink = (url) => {
       let link = document.querySelector('link[rel="canonical"]');
       if (!link) {
@@ -43,29 +48,61 @@ export function useSeo({ title, description, path = '', ogImage }) {
       link.setAttribute('href', url);
     };
 
-    // 4. Update Meta Deskripsi
     const effectiveDesc = description || DEFAULT_DESCRIPTION;
-    setMetaTag('name', 'description', effectiveDesc);
+    const normalizedPath = path ? (path.startsWith('/') ? path : `/${path}`) : '/';
+    const canonicalUrl = normalizedPath === '/publik' || normalizedPath === '/'
+      ? `${BASE_URL}/`
+      : `${BASE_URL}${normalizedPath}`;
 
-    // 5. Update Open Graph & Twitter Card
+    setMetaTag('name', 'description', effectiveDesc);
     setMetaTag('property', 'og:title', formattedTitle);
     setMetaTag('property', 'og:description', effectiveDesc);
+    setMetaTag('property', 'og:url', canonicalUrl);
     setMetaTag('name', 'twitter:title', formattedTitle);
     setMetaTag('name', 'twitter:description', effectiveDesc);
-
-    if (path) {
-      const canonicalUrl = `${BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
-      setMetaTag('property', 'og:url', canonicalUrl);
-      setCanonicalLink(canonicalUrl);
-    }
+    setMetaTag('name', 'twitter:url', canonicalUrl);
+    setCanonicalLink(canonicalUrl);
 
     if (ogImage) {
-      const fullImageUrl = ogImage.startsWith('http') ? ogImage : `${BASE_URL}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
+      const fullImageUrl = ogImage.startsWith('http')
+        ? ogImage
+        : `${BASE_URL}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
       setMetaTag('property', 'og:image', fullImageUrl);
       setMetaTag('name', 'twitter:image', fullImageUrl);
     }
 
-    // Scroll halus ke puncak saat berpindah halaman publik
+    // Dynamic BreadcrumbList JSON-LD for SEO & AEO
+    const pageLabel = ROUTE_BREADCRUMB_LABELS[normalizedPath];
+    const breadcrumbItems = [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Beranda DPM Fasilkom UMB',
+        item: `${BASE_URL}/`
+      }
+    ];
+    if (pageLabel && normalizedPath !== '/publik' && normalizedPath !== '/') {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: pageLabel,
+        item: canonicalUrl
+      });
+    }
+
+    let ldEl = document.getElementById('dynamic-seo-breadcrumb');
+    if (!ldEl) {
+      ldEl = document.createElement('script');
+      ldEl.id = 'dynamic-seo-breadcrumb';
+      ldEl.type = 'application/ld+json';
+      document.head.appendChild(ldEl);
+    }
+    ldEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems
+    });
+
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [title, description, path, ogImage]);
 }

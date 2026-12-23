@@ -51,12 +51,14 @@ function appModeSeoPlugin(appMode, isBuild, supabaseOrigin) {
       if (appMode !== 'internal') return nextHtml
 
       return nextHtml
-        .replace(/<title>[\s\S]*?<\/title>/i, '<title>Portal Pengurus | DPM Fasilkom UMB</title>')
+        .replace(/<title>[\s\S]*?<\/title>/i, '<title>Portal Internal</title>')
         .replace(
           /<meta\s+name="robots"[^>]*>/i,
-          '<meta name="robots" content="noindex, nofollow, noarchive" />'
+          '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />\n    <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />\n    <meta name="GPTBot" content="noindex, nofollow" />\n    <meta name="google-extended" content="noindex, nofollow" />'
         )
+        .replace(/<meta\s+name="(application-name|apple-mobile-web-app-title|description|keywords|author|geo\.[^"]+|ICBM)"[^>]*>\s*/gi, '')
         .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
+        .replace(/<link\s+rel="alternate"[^>]*>\s*/gi, '')
         .replace(/<meta\s+name="google-site-verification"[^>]*>\s*/gi, '')
         .replace(/<meta\s+property="og:[^"]+"[^>]*>\s*/gi, '')
         .replace(/<meta\s+name="twitter:[^"]+"[^>]*>\s*/gi, '')
@@ -68,10 +70,41 @@ function appModeSeoPlugin(appMode, isBuild, supabaseOrigin) {
       const distDir = path.resolve(import.meta.dirname, './dist')
       const robotsPath = path.join(distDir, 'robots.txt')
       const sitemapPath = path.join(distDir, 'sitemap.xml')
+      const llmsPath = path.join(distDir, 'llms.txt')
 
-      fs.writeFileSync(robotsPath, 'User-agent: *\nDisallow: /\n', 'utf-8')
+      const internalRobots = [
+        'User-agent: *',
+        'Disallow: /',
+        '',
+        'User-agent: GPTBot',
+        'Disallow: /',
+        '',
+        'User-agent: OAI-SearchBot',
+        'Disallow: /',
+        '',
+        'User-agent: ChatGPT-User',
+        'Disallow: /',
+        '',
+        'User-agent: PerplexityBot',
+        'Disallow: /',
+        '',
+        'User-agent: Google-Extended',
+        'Disallow: /',
+        '',
+        'User-agent: ClaudeBot',
+        'Disallow: /',
+        '',
+        'User-agent: Anthropic-AI',
+        'Disallow: /',
+        ''
+      ].join('\n')
+
+      fs.writeFileSync(robotsPath, internalRobots, 'utf-8')
       if (fs.existsSync(sitemapPath)) {
         fs.unlinkSync(sitemapPath)
+      }
+      if (fs.existsSync(llmsPath)) {
+        fs.unlinkSync(llmsPath)
       }
     },
   }
