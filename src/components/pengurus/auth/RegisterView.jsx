@@ -25,10 +25,20 @@ const DPM_ROLE_OPTIONS = [
   { value: 'komisi_pengawasan', label: 'Komisi Pengawasan' },
   { value: 'komisi_keuangan', label: 'Komisi Keuangan' },
   { value: 'komisi_kominfo', label: 'Komisi Kominfo' },
-  { value: 'sekretaris', label: 'Sekretariat DPM' },
-  { value: 'bendahara', label: 'Kebendaharaan DPM' },
-  { value: 'anggota', label: 'Anggota DPM' }
+  { value: 'sekretaris_1', label: 'Sekretaris 1' },
+  { value: 'sekretaris_2', label: 'Sekretaris 2' },
+  { value: 'bendahara_1', label: 'Bendahara 1' },
+  { value: 'bendahara_2', label: 'Bendahara 2' },
+  { value: 'ketua', label: 'Ketua Umum' },
+  { value: 'wakil', label: 'Wakil Ketua Umum' }
 ];
+
+const ROLE_VALUE_MAP = {
+  sekretaris_1: 'sekretaris',
+  sekretaris_2: 'sekretaris',
+  bendahara_1: 'bendahara',
+  bendahara_2: 'bendahara'
+};
 
 export default function RegisterView({ onSwitchToLogin }) {
   const navigate = useNavigate();
@@ -248,12 +258,13 @@ export default function RegisterView({ onSwitchToLogin }) {
     setLoading(true);
     try {
       const cleanEmail = gmail.trim().toLowerCase();
+      const mappedRole = ROLE_VALUE_MAP[role] || role;
       const result = await register({
         name: name.trim(),
         nim: nim.trim(),
         email: cleanEmail,
         gmail: cleanEmail,
-        role,
+        role: mappedRole,
         password
       });
 
