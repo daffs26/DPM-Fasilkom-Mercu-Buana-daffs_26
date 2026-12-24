@@ -11,6 +11,9 @@ const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 export default function DatePickerDropdown({
   value,
   onChange,
+  multiple = false,
+  selectedDates = [],
+  onChangeMultiple,
   placeholder = 'Pilih tanggal',
   highlightDates = [],
   className = '',
@@ -36,8 +39,9 @@ export default function DatePickerDropdown({
     return null;
   };
 
-  // Initialize view year & month from current value or today
-  const initialParsed = parseDateParts(value);
+  // Initialize view year & month from current value (or first selected date) or today
+  const firstMultiDate = multiple && Array.isArray(selectedDates) && selectedDates.length > 0 ? selectedDates[0] : '';
+  const initialParsed = parseDateParts(multiple ? firstMultiDate : value);
   const now = new Date();
   const [viewYear, setViewYear] = useState(
     initialParsed ? initialParsed.year : now.getFullYear()
@@ -48,14 +52,15 @@ export default function DatePickerDropdown({
 
   // Keep view year & month synced when value changes
   useEffect(() => {
-    if (value) {
-      const parsed = parseDateParts(value);
+    const targetVal = multiple ? firstMultiDate : value;
+    if (targetVal) {
+      const parsed = parseDateParts(targetVal);
       if (parsed) {
         setViewYear(parsed.year);
         setViewMonth(parsed.month);
       }
     }
-  }, [value]);
+  }, [value, multiple, firstMultiDate]);
 
   // Close when clicking outside
   useEffect(() => {
@@ -98,17 +103,6 @@ export default function DatePickerDropdown({
   const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay(); // 0 = Sun, 1 = Mon ...
   const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
 
-  // Selected date parsed
-  const parsedSelected = parseDateParts(value);
-  const isSelectedDate = (year, month, day) => {
-    if (!parsedSelected) return false;
-    return (
-      parsedSelected.year === year &&
-      parsedSelected.month === month &&
-      parsedSelected.day === day
-    );
-  };
-
   // Format ISO String YYYY-MM-DD
   const formatISO = (year, month, day) => {
     const y = year;
@@ -117,14 +111,52 @@ export default function DatePickerDropdown({
     return `${y}-${m}-${d}`;
   };
 
+  // Selected date parsed
+  const parsedSelected = parseDateParts(value);
+  const isSelectedDate = (year, month, day) => {
+    if (multiple) {
+      const iso = formatISO(year, month, day);
+      return Array.isArray(selectedDates) && selectedDates.includes(iso);
+    }
+    if (!parsedSelected) return false;
+    return (
+      parsedSelected.year === year &&
+      parsedSelected.month === month &&
+      parsedSelected.day === day
+    );
+  };
+
   const handleSelectDate = (year, month, day) => {
     const isoString = formatISO(year, month, day);
+    if (multiple) {
+      const current = Array.isArray(selectedDates) ? selectedDates : [];
+      const exists = current.includes(isoString);
+      const next = exists
+        ? current.filter((d) => d !== isoString)
+        : [...current, isoString].sort((a, b) => a.localeCompare(b));
+      onChangeMultiple?.(next);
+      return;
+    }
     onChange(isoString);
     setIsOpen(false);
   };
 
   // Format displayed value
   const displayFormatted = () => {
+    if (multiple) {
+      if (!Array.isArray(selectedDates) || selectedDates.length === 0) return '';
+      if (selectedDates.length === 1) {
+        const parts = selectedDates[0].split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : selectedDates[0];
+      }
+      return `${selectedDates.length} tanggal dipilih (${selectedDates
+        .slice(0, 3)
+        .map((d) => {
+          const p = d.split('-');
+          return p.length === 3 ? `${p[2]}/${p[1]}` : d;
+        })
+        .join(', ')}${selectedDates.length > 3 ? ', ...' : ''})`;
+    }
     if (!value) return '';
     const parts = value.split('-');
     if (parts.length === 3) {

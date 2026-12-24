@@ -184,6 +184,10 @@ export default function KalenderView({ onOpenAddProker: _onOpenAddProker, onRevi
   const eventDatesSet = useMemo(() => {
     const set = new Set();
     allEvents.forEach(e => {
+      if (Array.isArray(e.eventDates) && e.eventDates.length > 0) {
+        e.eventDates.forEach(d => set.add(d));
+        return;
+      }
       if (e.startDate) set.add(e.startDate);
       if (e.endDate && e.endDate !== e.startDate) {
         const start = new Date(e.startDate);
@@ -227,7 +231,11 @@ export default function KalenderView({ onOpenAddProker: _onOpenAddProker, onRevi
     }
 
     if (isDateFiltered && selectedDate) {
-      list = list.filter(e => e.startDate === selectedDate || (e.startDate <= selectedDate && e.endDate >= selectedDate));
+      list = list.filter(e =>
+        Array.isArray(e.eventDates) && e.eventDates.length > 0
+          ? e.eventDates.includes(selectedDate)
+          : e.startDate === selectedDate || (e.startDate <= selectedDate && e.endDate >= selectedDate)
+      );
     }
 
     return list;

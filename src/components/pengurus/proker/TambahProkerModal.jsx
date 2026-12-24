@@ -113,10 +113,11 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
   const [title, setTitle] = useState('');
   const [pic, setPic] = useState('');
 
-  // Jadwal terpadu: mode 1 Hari vs Multi-Hari
-  const [isMultiDay, setIsMultiDay] = useState(false);
+  // Jadwal terpadu: 'single' (1 Hari) | 'range' (Rentang) | 'custom' (Pilih Manual)
+  const [scheduleMode, setScheduleMode] = useState('single');
   const [startDate, setStartDate] = useState(initialDate || '');
   const [endDate, setEndDate] = useState('');
+  const [selectedDates, setSelectedDates] = useState(initialDate ? [initialDate] : []);
 
   const [targetPeserta, setTargetPeserta] = useState('100');
 
@@ -149,9 +150,10 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       );
       setTitle('');
       setPic('');
-      setIsMultiDay(false);
+      setScheduleMode('single');
       setStartDate(initialDate || '');
       setEndDate('');
+      setSelectedDates(initialDate ? [initialDate] : []);
       setTargetPeserta('100');
       setDivisi('');
       setPicContact('');
@@ -176,20 +178,47 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
 
   if (!isOpen) return null;
 
-  const prokerDates = prokers.flatMap((p) => [p.startDate, p.endDate].filter(Boolean));
-  const effectiveEndDate = isMultiDay ? endDate || startDate : startDate;
-  const durationDays = isMultiDay && startDate ? diffDaysInclusive(startDate, effectiveEndDate) : 1;
+  const prokerDates = prokers.flatMap((p) =>
+    Array.isArray(p.eventDates) && p.eventDates.length > 0
+      ? p.eventDates
+      : [p.startDate, p.endDate].filter(Boolean)
+  );
+  const effectiveStartDate =
+    scheduleMode === 'custom' ? selectedDates[0] || '' : startDate;
+  const effectiveEndDate =
+    scheduleMode === 'custom'
+      ? selectedDates[selectedDates.length - 1] || ''
+      : scheduleMode === 'range'
+      ? endDate || startDate
+      : startDate;
+  const durationDays =
+    scheduleMode === 'custom'
+      ? selectedDates.length
+      : scheduleMode === 'range' && startDate
+      ? diffDaysInclusive(startDate, effectiveEndDate)
+      : 1;
 
-  const overlappingProkers = startDate
-    ? prokers.filter(
-        (p) =>
-          (p.startDate <= effectiveEndDate && p.endDate >= startDate) ||
-          p.startDate === startDate
-      )
-    : [];
+  const overlappingProkers =
+    scheduleMode === 'custom'
+      ? selectedDates.length > 0
+        ? prokers.filter((p) =>
+            selectedDates.some((d) =>
+              Array.isArray(p.eventDates) && p.eventDates.length > 0
+                ? p.eventDates.includes(d)
+                : p.startDate <= d && p.endDate >= d
+            )
+          )
+        : []
+      : startDate
+      ? prokers.filter(
+          (p) =>
+            (p.startDate <= effectiveEndDate && p.endDate >= startDate) ||
+            p.startDate === startDate
+        )
+      : [];
 
   const today = new Date();
-  const startObj = startDate ? new Date(`${startDate}T00:00:00`) : null;
+  const startObj = effectiveStartDate ? new Date(`${effectiveStartDate}T00:00:00`) : null;
   const daysDiff = startObj
     ? Math.ceil((startObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
     : null;
@@ -197,7 +226,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
 
   const handleStartDateChange = (val) => {
     setStartDate(val);
-    if (isMultiDay && (!endDate || (val && endDate < val))) {
+    if (scheduleMode === 'range' && (!endDate || (val && endDate < val))) {
       setEndDate(val);
     }
     if (errorMessage) setErrorMessage('');
@@ -211,14 +240,33 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
     }
   };
 
-  const handleSwitchScheduleMode = (multi) => {
-    setIsMultiDay(multi);
-    if (multi && startDate && (!endDate || endDate < startDate)) {
+  const handleCustomDatesChange = (dates) => {
+    setSelectedDates(dates);
+    if (dates.length > 0) {
+      setStartDate(dates[0]);
+      setEndDate(dates[dates.length - 1]);
+    }
+    if (errorMessage) setErrorMessage('');
+  };
+
+  const handleRemoveCustomDate = (dateToRemove) => {
+    handleCustomDatesChange(selectedDates.filter((d) => d !== dateToRemove));
+  };
+
+  const handleSwitchScheduleMode = (nextMode) => {
+    setScheduleMode(nextMode);
+    if (nextMode === 'range' && startDate && (!endDate || endDate < startDate)) {
       setEndDate(addDaysYMD(startDate, 1));
     }
-    if (!multi) {
+    if (nextMode === 'single') {
       setEndDate('');
     }
+    if (nextMode === 'custom') {
+      if (selectedDates.length === 0 && startDate) {
+        setSelectedDates([startDate]);
+      }
+    }
+    if (errorMessage) setErrorMessage('');
   };
 
   const handleQuickStartDate = (daysAhead) => {
@@ -228,7 +276,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
 
   const handleQuickDuration = (totalDays) => {
     if (!startDate) return;
-    setIsMultiDay(true);
+    setScheduleMode('range');
     setEndDate(addDaysYMD(startDate, Math.max(0, totalDays - 1)));
   };
 
@@ -327,8 +375,12 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       setErrorMessage('Mohon isi Nama Ketua Pelaksana (PIC).');
       return;
     }
-    if (!startDate) {
-      setErrorMessage('Mohon pilih Tanggal Mulai kegiatan.');
+    if (scheduleMode === 'custom' ? selectedDates.length === 0 : !startDate) {
+      setErrorMessage(
+        scheduleMode === 'custom'
+          ? 'Mohon pilih minimal 1 tanggal pelaksanaan.'
+          : 'Mohon pilih Tanggal Mulai kegiatan.'
+      );
       return;
     }
     if (!selectedFile) {
@@ -384,8 +436,9 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       divisi: divisi.trim(),
       pic: pic.trim(),
       picContact: picContact.trim(),
-      startDate,
-      endDate: effectiveEndDate || startDate,
+      startDate: effectiveStartDate,
+      endDate: effectiveEndDate || effectiveStartDate,
+      eventDates: scheduleMode === 'custom' ? selectedDates : null,
       location: location.trim(),
       targetPeserta: Number(targetPeserta) || 100,
       rab: 0,
@@ -520,7 +573,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
               </div>
             </div>
 
-            {/* 3. Jadwal Pelaksanaan Terpadu (1 Hari / Multi-Hari) */}
+            {/* 3. Jadwal Pelaksanaan Terpadu (1 Hari / Rentang / Pilih Manual) */}
             <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-[11px] font-bold text-slate-700 inline-flex items-center gap-1.5">
@@ -528,43 +581,43 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
                   <span>
                     Jadwal Pelaksanaan <span className="text-red-500">*</span>
                   </span>
-                  {isMultiDay && startDate && (
+                  {durationDays > 1 || (scheduleMode === 'custom' && selectedDates.length > 0) ? (
                     <span className="text-[10px] font-bold bg-white text-slate-700 border border-slate-200 px-1.5 py-0.5 rounded-md tabular-nums">
                       {durationDays} hari
                     </span>
-                  )}
+                  ) : null}
                 </span>
 
                 <div className="inline-flex p-0.5 bg-slate-200/70 rounded-lg text-[11px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchScheduleMode(false)}
-                    className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
-                      !isMultiDay ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    1 Hari
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchScheduleMode(true)}
-                    className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
-                      isMultiDay ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Multi-Hari
-                  </button>
+                  {[
+                    { id: 'single', label: '1 Hari' },
+                    { id: 'range', label: 'Rentang' },
+                    { id: 'custom', label: 'Pilih Manual' },
+                  ].map((modeOpt) => (
+                    <button
+                      key={modeOpt.id}
+                      type="button"
+                      onClick={() => handleSwitchScheduleMode(modeOpt.id)}
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                        scheduleMode === modeOpt.id
+                          ? 'bg-white text-slate-900 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {modeOpt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {!isMultiDay ? (
+              {scheduleMode === 'single' ? (
                 <DatePickerDropdown
                   value={startDate}
                   onChange={handleStartDateChange}
                   placeholder="Pilih tanggal pelaksanaan"
                   highlightDates={prokerDates}
                 />
-              ) : (
+              ) : scheduleMode === 'range' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <span className="text-[10px] font-semibold text-slate-500 block mb-1">
@@ -589,48 +642,87 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
                     />
                   </div>
                 </div>
+              ) : (
+                <div className="space-y-2">
+                  <DatePickerDropdown
+                    multiple
+                    selectedDates={selectedDates}
+                    onChangeMultiple={handleCustomDatesChange}
+                    placeholder="Klik beberapa tanggal di kalender (mis. 9, 10, 14)"
+                    highlightDates={prokerDates}
+                  />
+                  {selectedDates.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedDates.map((d) => {
+                        const parts = d.split('-');
+                        const label =
+                          parts.length === 3
+                            ? `${Number(parts[2])}/${Number(parts[1])}/${parts[0]}`
+                            : d;
+                        return (
+                          <span
+                            key={d}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-red-200 text-red-700 text-[10.5px] font-bold tabular-nums"
+                          >
+                            <span>{label}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCustomDate(d)}
+                              className="text-red-400 hover:text-red-700 cursor-pointer"
+                              aria-label={`Hapus tanggal ${label}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* Quick Date / Duration Presets */}
-              <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-medium text-slate-400">Cepat:</span>
-                  {[
-                    { label: 'Besok', days: 1 },
-                    { label: '+7 hr', days: 7 },
-                    { label: '+14 hr', days: 14 },
-                  ].map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => handleQuickStartDate(preset.days)}
-                      className="px-2 py-0.5 rounded-md bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 border border-slate-200 text-[10px] font-semibold text-slate-600 transition cursor-pointer"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-
-                {isMultiDay && startDate && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-medium text-slate-400">Durasi:</span>
-                    {[2, 3, 5].map((d) => (
+              {scheduleMode !== 'custom' && (
+                <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[10px] font-medium text-slate-400">Cepat:</span>
+                    {[
+                      { label: 'Besok', days: 1 },
+                      { label: '+7 hr', days: 7 },
+                      { label: '+14 hr', days: 14 },
+                    ].map((preset) => (
                       <button
-                        key={d}
+                        key={preset.label}
                         type="button"
-                        onClick={() => handleQuickDuration(d)}
-                        className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold transition cursor-pointer tabular-nums ${
-                          durationDays === d
-                            ? 'bg-red-50 text-red-700 border-red-200'
-                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
+                        onClick={() => handleQuickStartDate(preset.days)}
+                        className="px-2 py-0.5 rounded-md bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 border border-slate-200 text-[10px] font-semibold text-slate-600 transition cursor-pointer"
                       >
-                        {d} hr
+                        {preset.label}
                       </button>
                     ))}
                   </div>
-                )}
-              </div>
+
+                  {scheduleMode === 'range' && startDate && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-medium text-slate-400">Durasi:</span>
+                      {[2, 3, 5].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => handleQuickDuration(d)}
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold transition cursor-pointer tabular-nums ${
+                            durationDays === d
+                              ? 'bg-red-50 text-red-700 border-red-200'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {d} hr
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {overlappingProkers.length > 0 && (
                 <div className="p-2 bg-amber-50 border border-amber-200/80 rounded-lg flex items-center gap-2 text-amber-800 text-[11px]">

@@ -769,6 +769,7 @@ export const useStore = create(
           picContact: newProker.picContact || '-',
           startDate: newProker.startDate,
           endDate: newProker.endDate || newProker.startDate,
+          eventDates: Array.isArray(newProker.eventDates) && newProker.eventDates.length > 0 ? newProker.eventDates : null,
           location: newProker.location || 'Kampus Meruya UMB',
           targetAudience: newProker.targetAudience || 'Mahasiswa Fasilkom',
           targetPeserta: Number(newProker.targetPeserta) || 100,
