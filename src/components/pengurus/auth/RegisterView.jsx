@@ -521,13 +521,14 @@ export default function RegisterView({ onSwitchToLogin }) {
               <label className={cn("text-xs font-semibold block", showRoleError ? "text-rose-500" : "text-slate-700")}>
                 Pengajuan Komisi / Bagian DPM
               </label>
-              <span className="text-[10px] text-slate-400">Ditetapkan oleh Pimpinan</span>
             </div>
             <DropdownSelect
               value={role}
               onChange={setRole}
               options={DPM_ROLE_OPTIONS}
               placeholder="Pilih Komisi / Bagian DPM"
+              placement="top"
+              contentClassName="max-h-96"
               triggerClassName="h-11 rounded-xl text-xs bg-white border-slate-200"
             />
             {showRoleError && <p className="text-[11px] text-rose-500">{roleError}</p>}
