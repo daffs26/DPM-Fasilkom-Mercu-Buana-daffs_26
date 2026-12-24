@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 
 const DOMAIN_SUFFIX = '@gmail.com';
-const LOGIN_PROFILE_COLUMNS = 'id, name, username, nim, role, ormawa_id, status, rejection_reason, email, last_login';
+const LOGIN_PROFILE_COLUMNS = 'id, name, username, nim, role, ormawa_id, status, rejection_reason, email';
 
 const rpcAvailability = {
   rateLimit: true,
