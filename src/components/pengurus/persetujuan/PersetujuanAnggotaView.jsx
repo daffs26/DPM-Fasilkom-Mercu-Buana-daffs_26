@@ -13,12 +13,14 @@ import {
   AlertCircle, 
   X, 
   ArrowRightLeft,
-  ChevronDown,
   RefreshCw,
   UserPlus
 } from 'lucide-react';
+import DropdownSelect from '@/components/ui/dropdown-select';
 
 const KOMISI_OPTIONS = [
+  { value: 'ketua', label: 'Ketua Umum' },
+  { value: 'wakil', label: 'Wakil Ketua Umum' },
   { value: 'komisi_pengawasan', label: 'Komisi Pengawasan' },
   { value: 'komisi_keuangan', label: 'Komisi Keuangan' },
   { value: 'komisi_kominfo', label: 'Komisi Komunikasi & Informasi' },
@@ -26,11 +28,23 @@ const KOMISI_OPTIONS = [
   { value: 'bendahara', label: 'Bendahara DPM' }
 ];
 
+const KOMISI_FILTER_OPTIONS = [
+  { value: 'all', label: 'Semua Komisi & BPH' },
+  { value: 'ketua', label: 'Ketua Umum' },
+  { value: 'wakil', label: 'Wakil Ketua Umum' },
+  { value: 'sekretaris', label: 'Sekretariat' },
+  { value: 'bendahara', label: 'Bendahara' },
+  { value: 'komisi_keuangan', label: 'Komisi Keuangan' },
+  { value: 'komisi_pengawasan', label: 'Komisi Pengawasan' },
+  { value: 'komisi_kominfo', label: 'Komisi Kominfo' }
+];
+
 function getRoleBadge(role) {
   switch ((role || '').toLowerCase()) {
     case 'ketua':
+      return { label: 'Ketua Umum', style: 'bg-red-50 text-red-700 border-red-200' };
     case 'wakil':
-      return { label: 'Pimpinan Utama', style: 'bg-red-50 text-red-700 border-red-200' };
+      return { label: 'Wakil Ketua Umum', style: 'bg-red-50 text-red-700 border-red-200' };
     case 'sekretaris':
       return { label: 'Sekretariat DPM', style: 'bg-slate-100 text-slate-800 border-slate-300' };
     case 'bendahara':
@@ -513,19 +527,16 @@ export default function PersetujuanAnggotaView() {
               {/* Filter Komisi */}
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-400 shrink-0">Komisi:</span>
-                <select
-                  value={selectedKomisiFilter}
-                  onChange={(e) => setSelectedKomisiFilter(e.target.value)}
-                  className="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900 transition cursor-pointer"
-                >
-                  <option value="all">Semua Komisi &amp; BPH</option>
-                  <option value="ketua">Pimpinan Utama</option>
-                  <option value="sekretaris">Sekretariat</option>
-                  <option value="bendahara">Bendahara</option>
-                  <option value="komisi_keuangan">Komisi Keuangan</option>
-                  <option value="komisi_pengawasan">Komisi Pengawasan</option>
-                  <option value="komisi_kominfo">Komisi Kominfo</option>
-                </select>
+                <div className="w-52">
+                  <DropdownSelect
+                    value={selectedKomisiFilter}
+                    onChange={setSelectedKomisiFilter}
+                    options={KOMISI_FILTER_OPTIONS}
+                    placeholder="Semua Komisi & BPH"
+                    triggerClassName="h-10 min-h-[40px] rounded-xl text-xs bg-slate-50 border-slate-200"
+                    contentClassName="w-56 z-50 shadow-xl"
+                  />
+                </div>
               </div>
             </div>
 
@@ -603,8 +614,8 @@ export default function PersetujuanAnggotaView() {
       {/* 5. Modal Persetujuan (Approval Modal) */}
       {selectedUserForApproval && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-visible animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-slate-950 text-white flex items-center justify-center font-bold">
                   <UserCheck className="w-4 h-4" />
@@ -638,24 +649,19 @@ export default function PersetujuanAnggotaView() {
                 <p className="text-[11px] text-slate-400">
                   Pilihan calon saat mendaftar: <strong className="text-slate-700">{getRoleBadge(selectedUserForApproval.role || selectedUserForApproval.commission_choice).label}</strong>. Pimpinan dapat mengalihkan jika formasi penuh.
                 </p>
-                <div className="relative">
-                  <select
-                    value={approvalRole}
-                    onChange={(e) => setApprovalRole(e.target.value)}
-                    className="w-full h-11 pl-3.5 pr-11 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 text-xs focus:outline-none focus:ring-1 focus:ring-slate-950 cursor-pointer appearance-none"
-                  >
-                    {KOMISI_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                <DropdownSelect
+                  value={approvalRole}
+                  onChange={setApprovalRole}
+                  options={KOMISI_OPTIONS}
+                  placeholder="Pilih Komisi / Jabatan"
+                  placement="top"
+                  contentClassName="max-h-72 z-50 shadow-xl"
+                  triggerClassName="h-11 rounded-xl text-xs bg-white border-slate-200 font-bold text-slate-900"
+                />
               </div>
             </div>
 
-            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2.5">
+            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setSelectedUserForApproval(null)}
@@ -678,8 +684,8 @@ export default function PersetujuanAnggotaView() {
       {/* 6. Modal Penolakan (Reject Modal) */}
       {selectedUserForReject && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-visible animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-red-100 text-red-700 flex items-center justify-center font-bold">
                   <UserX className="w-4 h-4" />
@@ -761,8 +767,8 @@ export default function PersetujuanAnggotaView() {
       {/* 7. Modal Mutasi Komisi */}
       {selectedUserForMutasi && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-visible animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center font-bold">
                   <ArrowRightLeft className="w-4 h-4" />
@@ -788,24 +794,19 @@ export default function PersetujuanAnggotaView() {
 
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-800 block">Pilih Komisi Baru</label>
-                <div className="relative">
-                  <select
-                    value={mutasiRole}
-                    onChange={(e) => setMutasiRole(e.target.value)}
-                    className="w-full h-11 pl-3.5 pr-11 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 text-xs focus:outline-none focus:ring-1 focus:ring-slate-950 cursor-pointer appearance-none"
-                  >
-                    {KOMISI_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                <DropdownSelect
+                  value={mutasiRole}
+                  onChange={setMutasiRole}
+                  options={KOMISI_OPTIONS}
+                  placeholder="Pilih Komisi Baru"
+                  placement="top"
+                  contentClassName="max-h-72 z-50 shadow-xl"
+                  triggerClassName="h-11 rounded-xl text-xs bg-white border-slate-200 font-bold text-slate-900"
+                />
               </div>
             </div>
 
-            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2.5">
+            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setSelectedUserForMutasi(null)}
@@ -828,8 +829,8 @@ export default function PersetujuanAnggotaView() {
       {/* 8. Modal Nonaktifkan Akun */}
       {selectedUserForDeactivate && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-visible animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-red-100 text-red-700 flex items-center justify-center font-bold">
                   <UserX className="w-4 h-4" />
