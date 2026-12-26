@@ -440,7 +440,7 @@ export default function DetailOverviewTab({
       </div>
 
       {/* Rincian Teknis Pelaksanaan */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="p-3 bg-white rounded-2xl border border-slate-200/80">
           <span className="text-[10px] font-bold text-slate-400 block uppercase">Bentuk Acara</span>
           <span className="font-bold text-slate-900 text-xs mt-0.5 block">
@@ -451,12 +451,6 @@ export default function DetailOverviewTab({
           <span className="text-[10px] font-bold text-slate-400 block uppercase">Sasaran Peserta</span>
           <span className="font-bold text-slate-900 text-xs mt-0.5 block">
             Mahasiswa FASILKOM UMB
-          </span>
-        </div>
-        <div className="p-3 bg-white rounded-2xl border border-slate-200/80">
-          <span className="text-[10px] font-bold text-slate-400 block uppercase">Metode Verifikasi</span>
-          <span className="font-bold text-slate-900 text-xs mt-0.5 block">
-            Presensi &amp; Berita Acara
           </span>
         </div>
       </div>
