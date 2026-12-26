@@ -82,6 +82,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
   const [isUploadingLPJ, setIsUploadingLPJ] = useState(false);
   const [isScanningLPJ, setIsScanningLPJ] = useState(false);
   const [detectedLpjDoc, setDetectedLpjDoc] = useState(null);
+  const [includeDetectedLpjPanitia, setIncludeDetectedLpjPanitia] = useState(true);
   const [actionError, setActionError] = useState('');
 
   useEffect(() => {
@@ -91,6 +92,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
     setQuestionAnswers(buildInitialQuestionAnswers(audit, ratioFallback));
     setCatatanDPM(audit?.catatanDPM || '');
     setDetectedLpjDoc(null);
+    setIncludeDetectedLpjPanitia(true);
     setIsScanningLPJ(false);
     setActionError('');
   }, [proker?.id]);
@@ -230,7 +232,12 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
       return;
     }
 
-    if (detectedLpjDoc && (detectedLpjDoc.pengeluaran?.length > 0 || detectedLpjDoc.rundown?.length > 0)) {
+    if (
+      detectedLpjDoc &&
+      (detectedLpjDoc.pengeluaran?.length > 0 ||
+        detectedLpjDoc.rundown?.length > 0 ||
+        (includeDetectedLpjPanitia && detectedLpjDoc.kepanitiaan?.length > 0))
+    ) {
       const detailUpdates = {};
       if (detectedLpjDoc.pengeluaran?.length > 0) {
         detailUpdates.rabBreakdown = detectedLpjDoc.pengeluaran.map((item) => ({
@@ -243,6 +250,9 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
       }
       if (detectedLpjDoc.rundown?.length > 0 && (!proker.rundown || proker.rundown.length === 0)) {
         detailUpdates.rundown = detectedLpjDoc.rundown;
+      }
+      if (includeDetectedLpjPanitia && detectedLpjDoc.kepanitiaan?.length > 0) {
+        detailUpdates.kepanitiaan = detectedLpjDoc.kepanitiaan;
       }
       if (Object.keys(detailUpdates).length > 0) {
         updateProkerDetails(proker.id, detailUpdates);
@@ -453,6 +463,13 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                       const sum = nextPengeluaran.reduce((acc, item) => acc + (Number(item.subtotal) || 0), 0);
                       setRealisasiDana(sum.toLocaleString('id-ID'));
                     }}
+                    onUpdatePanitia={(nextPanitia) =>
+                      setDetectedLpjDoc((prev) =>
+                        prev ? { ...prev, kepanitiaan: nextPanitia } : prev
+                      )
+                    }
+                    includePanitia={includeDetectedLpjPanitia}
+                    onToggleIncludePanitia={setIncludeDetectedLpjPanitia}
                   />
                 )}
               </div>

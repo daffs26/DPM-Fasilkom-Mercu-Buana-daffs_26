@@ -189,17 +189,12 @@ export default function DetailDokumentasiTab({
   return (
     <div className="space-y-4">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
-        <div>
-          <h4 className="font-extrabold text-xs text-slate-900">
-            Dokumentasi &amp; Galeri Media
-          </h4>
-          <p className="text-[11px] text-slate-500">
-            Koleksi foto kegiatan dan tautan video dokumentasi resmi program kerja.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="font-extrabold text-xs text-slate-900">
+          Dokumentasi <span className="font-semibold text-slate-400 tabular-nums">({mediaItems.length})</span>
+        </h4>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 shrink-0">
           {!isGuest && (
             <button
               type="button"
@@ -207,10 +202,10 @@ export default function DetailDokumentasiTab({
                 setIsAddingMedia(!isAddingMedia);
                 setFormError('');
               }}
-              className="min-h-[40px] h-10 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs transition cursor-pointer active:scale-95"
+              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition cursor-pointer whitespace-nowrap active:scale-95"
             >
               {isAddingMedia ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              <span className="tracking-tight">{isAddingMedia ? 'Tutup Form' : 'Tambah Foto / Video'}</span>
+              <span>{isAddingMedia ? 'Tutup' : 'Tambah Media'}</span>
             </button>
           )}
         </div>

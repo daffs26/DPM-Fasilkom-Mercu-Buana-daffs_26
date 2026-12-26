@@ -133,32 +133,25 @@ export default function DetailOverviewTab({
 
   return (
     <div className="space-y-4">
-      {/* Header Bar: Status Kontrol & Izin Edit */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-        <div>
-          <h4 className="font-extrabold text-xs text-slate-900 tracking-tight">Deskripsi &amp; Target Tujuan Acara</h4>
-          <p className="text-[11px] text-slate-500 tracking-normal mt-0.5">
-            {isCreator 
-              ? 'Anda memiliki hak akses penuh untuk mengkustomisasi deskripsi serta butir tujuan kegiatan ini.' 
-              : `Dikelola oleh pengurus ${ormawaName}. Mode tinjauan aktif.`}
-          </p>
-        </div>
+      {/* Header Bar */}
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="font-extrabold text-xs text-slate-900 tracking-tight">Ringkasan Kegiatan</h4>
 
         {!isEditingDeskripsi ? (
           isCreator ? (
             <button
               type="button"
               onClick={() => setIsEditingDeskripsi(true)}
-              className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition cursor-pointer self-start sm:self-auto active:scale-95"
+              className="min-h-[34px] flex items-center gap-1.5 px-3 py-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 active:scale-95"
             >
-              <Edit3 className="w-3.5 h-3.5 text-red-600" />
-              <span className="tracking-tight">Ubah Deskripsi &amp; Tujuan</span>
+              <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+              <span>Edit</span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs border border-slate-200/70 self-start sm:self-auto">
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-[11px] font-medium">Hanya {ormawaName} yang dapat mengedit</span>
-            </div>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-medium whitespace-nowrap shrink-0">
+              <Lock className="w-3 h-3 text-slate-400" />
+              <span>Khusus {ormawaName}</span>
+            </span>
           )
         ) : (
           <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -186,15 +179,19 @@ export default function DetailOverviewTab({
       </div>
 
       {/* Deskripsi Kegiatan */}
-      <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 space-y-2">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-2">
         <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-red-600" />
-          <h4 className="font-extrabold text-xs text-slate-900 tracking-tight">Deskripsi &amp; Konsep Acara</h4>
+          <FileText className="w-3.5 h-3.5 text-slate-400" />
+          <h4 className="font-bold text-xs text-slate-800">Deskripsi</h4>
         </div>
         {!isEditingDeskripsi ? (
-          <p className="text-slate-700 leading-relaxed text-xs whitespace-pre-line tracking-normal font-normal">
-            {deskripsiText}
-          </p>
+          deskripsiText ? (
+            <p className="text-slate-600 leading-relaxed text-xs whitespace-pre-line font-normal">
+              {deskripsiText}
+            </p>
+          ) : (
+            <p className="text-slate-400 text-xs italic">Belum ada deskripsi.</p>
+          )
         ) : (
           <textarea
             rows={4}
@@ -207,21 +204,16 @@ export default function DetailOverviewTab({
       </div>
 
       {/* Tujuan Acara & Output Kegiatan */}
-      <div className="bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200/80 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Target className="w-4 h-4 text-emerald-600 shrink-0" />
-            <div>
-              <h4 className="font-extrabold text-xs text-slate-900 tracking-tight">Tujuan &amp; Output Kegiatan</h4>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Target luaran dan sasaran mutu program kerja
-              </p>
-            </div>
+            <Target className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <h4 className="font-bold text-xs text-slate-800">Tujuan &amp; Output</h4>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-            <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200/80 px-2.5 py-1 rounded-full tabular-nums shadow-2xs">
-              {tujuanItems.length} Butir Target
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-200/80 px-2 py-0.5 rounded-full tabular-nums">
+              {tujuanItems.length} poin
             </span>
 
             {/* Jika User adalah Creator (Pembuat Proker): Tampilkan Tombol Kustomisasi Mandiri */}

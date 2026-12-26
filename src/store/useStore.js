@@ -795,8 +795,8 @@ export const useStore = create(
           endDate: newProker.endDate || newProker.startDate,
           eventDates: Array.isArray(newProker.eventDates) && newProker.eventDates.length > 0 ? newProker.eventDates : null,
           location: newProker.location || 'Kampus Meruya UMB',
-          targetAudience: newProker.targetAudience || 'Mahasiswa Fasilkom',
-          targetPeserta: Number(newProker.targetPeserta) || 100,
+          targetAudience: newProker.targetAudience || '',
+          targetPeserta: Number(newProker.targetPeserta) || 0,
           realisasiPeserta: 0,
           rab: Number(newProker.rab) || 0,
           realisasiDana: 0,
@@ -1282,14 +1282,16 @@ export const useStore = create(
             ...(updatedData.tujuan !== undefined ||
             updatedData.kepanitiaan !== undefined ||
             updatedData.rundown !== undefined ||
-            updatedData.rabBreakdown !== undefined
+            updatedData.rabBreakdown !== undefined ||
+            updatedData.funding !== undefined
               ? {
                   proposal_data: {
                     ...(merged.proposal || {}),
                     ...(merged.tujuan !== undefined ? { tujuan: merged.tujuan } : {}),
                     ...(merged.kepanitiaan !== undefined ? { kepanitiaan: merged.kepanitiaan } : {}),
                     ...(merged.rundown !== undefined ? { rundown: merged.rundown } : {}),
-                    ...(merged.rabBreakdown !== undefined ? { rabBreakdown: merged.rabBreakdown } : {})
+                    ...(merged.rabBreakdown !== undefined ? { rabBreakdown: merged.rabBreakdown } : {}),
+                    ...(merged.funding !== undefined ? { funding: merged.funding } : {})
                   }
                 }
               : {})

@@ -23,6 +23,23 @@ import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { formatRupiah, getStatusBadge, formatDateIndo, formatDateRange } from '@/utils/formatters';
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function formatShortDateRange(startDate, endDate) {
+  const parse = (s) => {
+    if (!s || typeof s !== 'string') return null;
+    const [y, m, d] = s.split('-').map(Number);
+    return y && m && d ? { y, m, d, label: SHORT_MONTHS[m - 1] || '' } : null;
+  };
+  const s = parse(startDate);
+  const e = parse(endDate || startDate);
+  if (!s) return formatDateRange(startDate, endDate);
+  if (!e || (s.y === e.y && s.m === e.m && s.d === e.d)) return `${s.d} ${s.label} ${s.y}`;
+  if (s.y === e.y && s.m === e.m) return `${s.d} - ${e.d} ${s.label} ${s.y}`;
+  if (s.y === e.y) return `${s.d} ${s.label} - ${e.d} ${e.label} ${s.y}`;
+  return `${s.d} ${s.label} ${s.y} - ${e.d} ${e.label} ${e.y}`;
+}
+
 // Tab Sub-Components
 import DetailOverviewTab from './detail-tabs/TabRingkasan';
 import DetailPanitiaTab from './detail-tabs/TabPanitia';
@@ -431,57 +448,65 @@ export default function DetailProkerModal({
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="w-[96vw] sm:max-w-3xl p-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-2xl max-h-[92dvh] flex flex-col">
           {/* Header Proker */}
-          <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-5 pb-3 sm:pb-3.5 border-b border-slate-100 bg-slate-50/70 space-y-2 shrink-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-5 pb-3.5 border-b border-slate-100 bg-white space-y-2.5 shrink-0">
+            <div className="flex items-center justify-between gap-2 pr-8">
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                 <span className={`text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full border ${ormawa.color?.bg || 'bg-red-50 text-red-700 border-red-200'}`}>
                   {ormawa.shortName}
                 </span>
-                <span className="text-xs text-slate-500 font-medium">Divisi: {proker.divisi || 'BPH'}</span>
+                {proker.divisi && proker.divisi !== 'Umum' && (
+                  <span className="text-[11px] text-slate-500 font-medium">{proker.divisi}</span>
+                )}
                 <span className={`text-[10px] font-bold tracking-tight px-2 py-0.5 rounded-full border ${statusBadge.color}`}>
                   {statusBadge.label}
                 </span>
               </div>
 
-              <span className="text-xs font-black text-slate-900 bg-white border border-slate-200 px-2.5 py-1 rounded-xl shadow-2xs tabular-nums">
-                Anggaran: {formatRupiah(totalRabCurrent)}
+              <span className="text-xs font-extrabold text-slate-900 bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-lg tabular-nums shrink-0">
+                {formatRupiah(totalRabCurrent)}
               </span>
             </div>
 
-            <DialogTitle className="text-base sm:text-xl font-black text-slate-900 tracking-tight leading-snug">
+            <DialogTitle className="text-base sm:text-xl font-black text-slate-900 tracking-tight leading-snug pr-6">
               {proker.title}
             </DialogTitle>
 
-            {/* Quick Meta Chips */}
-            <div className="flex items-center gap-2 sm:gap-4 text-xs text-slate-600 flex-wrap pt-0.5">
-              <span className="flex items-center gap-1.5 font-medium">
+            {/* Quick Meta Strip (ringkas & lega) */}
+            <div className="flex items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 flex-wrap">
+              <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="tracking-tight">{formatDateRange(proker.startDate, proker.endDate)}</span>
+                <span className="tabular-nums">{formatShortDateRange(proker.startDate, proker.endDate)}</span>
               </span>
-              <span className="flex items-center gap-1.5 font-medium">
-                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="tracking-tight">{proker.location || 'Kampus Fasilkom'}</span>
-              </span>
-              <span className="flex items-center gap-1.5 font-medium">
+              {proker.location && (
+                <span className="flex items-center gap-1.5 min-w-0 max-w-full" title={proker.location}>
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="truncate max-w-[260px] sm:max-w-[340px]">{proker.location}</span>
+                </span>
+              )}
+              <span className="flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="tabular-nums tracking-tight">{proker.targetPeserta || 0} Target Peserta</span>
+                <span className="tabular-nums">
+                  {proker.targetAudience && proker.targetAudience !== 'Mahasiswa Fasilkom'
+                    ? proker.targetAudience
+                    : `${proker.targetPeserta || 0} Peserta`}
+                </span>
               </span>
-              <span className="flex items-center gap-1.5 font-medium">
+              <span className="flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="tracking-tight">PJ: {proker.pic || '-'}</span>
+                <span>{proker.pic || '-'}</span>
               </span>
             </div>
           </DialogHeader>
 
-          {/* Tab Bar Navigation */}
-          <div className="px-3 sm:px-6 border-b border-slate-200/80 bg-white flex items-center gap-1 overflow-x-auto hide-scrollbar shrink-0 select-none">
+          {/* Tab Bar Navigation (label ringkas agar 6 tab muat rapi tanpa terpotong) */}
+          <div className="px-3 sm:px-6 border-b border-slate-200/80 bg-white flex items-center gap-0.5 sm:gap-1 overflow-x-auto hide-scrollbar shrink-0 select-none">
             {[
-              { id: 'deskripsi', label: 'Deskripsi & Tujuan', icon: FileText },
-              { id: 'panitia', label: 'Kepanitiaan', icon: Users, badge: panitiaItems.length },
-              { id: 'rundown', label: 'Rundown Acara', icon: Clock, badge: rundownItems.length },
-              { id: 'rab', label: 'RAB & Anggaran', icon: Wallet },
-              { id: 'media', label: 'Dokumentasi & Media', icon: Camera, badge: mediaItems.length },
-              { id: 'lpj', label: 'LPJ & Proposal', icon: FileCheck, highlight: isLPJOverdue }
+              { id: 'deskripsi', label: 'Ringkasan', icon: FileText },
+              { id: 'panitia', label: 'Panitia', icon: Users, badge: panitiaItems.length },
+              { id: 'rundown', label: 'Rundown', icon: Clock, badge: rundownItems.length },
+              { id: 'rab', label: 'RAB', icon: Wallet },
+              { id: 'media', label: 'Dokumentasi', icon: Camera, badge: mediaItems.length },
+              { id: 'lpj', label: 'LPJ', icon: FileCheck, highlight: isLPJOverdue }
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -490,7 +515,7 @@ export default function DetailProkerModal({
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[44px] py-2.5 sm:py-3 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
+                  className={`min-h-[42px] py-2.5 px-2.5 sm:px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
                     isActive 
                       ? 'border-slate-900 text-slate-900' 
                       : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -499,7 +524,7 @@ export default function DetailProkerModal({
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-slate-900' : 'text-slate-400'}`} />
                   <span className="tracking-tight">{tab.label}</span>
                   {tab.badge !== undefined && (
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold tabular-nums ${
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums leading-none ${
                       isActive ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
                     }`}>
                       {tab.badge}
@@ -571,9 +596,12 @@ export default function DetailProkerModal({
 
             {activeTab === 'rab' && (
               <DetailRabTab
+                prokerId={proker.id}
                 totalRabCurrent={totalRabCurrent}
                 realisasiDana={realisasiDana}
-                selisihRab={selisihRab}
+                hasLpj={isLPJUploaded || realisasiDana > 0}
+                funding={proker.funding}
+                onSaveFunding={(nextFunding) => updateProkerDetails(proker.id, { funding: nextFunding })}
                 rabItems={rabItems}
                 isAddingRab={isAddingRab}
                 setIsAddingRab={setIsAddingRab}

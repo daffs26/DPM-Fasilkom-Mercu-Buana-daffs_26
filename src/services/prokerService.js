@@ -25,7 +25,7 @@ export function mapSupabaseToProker(row) {
     endDate: row.end_date || row.start_date,
     eventDates: Array.isArray(row.event_dates) ? row.event_dates : null,
     location: row.location || 'Kampus Meruya UMB',
-    targetAudience: row.target_audience || 'Mahasiswa Fasilkom',
+    targetAudience: row.target_audience || '',
     targetPeserta: Number(row.target_peserta) || 0,
     realisasiPeserta: Number(lpj.realisasiPeserta) || 0,
     rab: Number(row.rab) || 0,
@@ -35,6 +35,7 @@ export function mapSupabaseToProker(row) {
     kepanitiaan: proposal.kepanitiaan || null,
     rundown: proposal.rundown || null,
     rabBreakdown: proposal.rabBreakdown || null,
+    funding: proposal.funding || null,
     status: row.status || 'draft',
     proposal: {
       fileName: proposal.fileName || null,
@@ -85,7 +86,7 @@ export function mapProkerToSupabase(proker, createdBy) {
     end_date: proker.endDate || proker.startDate,
     event_dates: Array.isArray(proker.eventDates) && proker.eventDates.length > 0 ? proker.eventDates : null,
     location: proker.location || 'Kampus Meruya UMB',
-    target_audience: proker.targetAudience || 'Mahasiswa Fasilkom',
+    target_audience: proker.targetAudience || '',
     target_peserta: Number(proker.targetPeserta) || 0,
     rab: Number(proker.rab) || 0,
     description: proker.description || '',
@@ -95,7 +96,8 @@ export function mapProkerToSupabase(proker, createdBy) {
       ...(proker.tujuan !== undefined ? { tujuan: proker.tujuan } : {}),
       ...(proker.kepanitiaan !== undefined ? { kepanitiaan: proker.kepanitiaan } : {}),
       ...(proker.rundown !== undefined ? { rundown: proker.rundown } : {}),
-      ...(proker.rabBreakdown !== undefined ? { rabBreakdown: proker.rabBreakdown } : {})
+      ...(proker.rabBreakdown !== undefined ? { rabBreakdown: proker.rabBreakdown } : {}),
+      ...(proker.funding !== undefined ? { funding: proker.funding } : {})
     },
     inspection_data: proker.inspection || {},
     lpj_data: {

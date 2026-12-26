@@ -36,6 +36,36 @@ import { canModifyProker, canDeleteProker } from '@/utils/permissions';
 
 const ORMAWA_ORDER = ['dpm', 'bem', 'himti', 'himsisfo'];
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function parseIsoParts(dateStr) {
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return { y, m, d, label: SHORT_MONTHS[m - 1] || '' };
+}
+
+function formatCompactDateRange(startDate, endDate) {
+  const s = parseIsoParts(startDate);
+  const e = parseIsoParts(endDate || startDate);
+  if (!s) return formatDateRange(startDate, endDate);
+  if (!e || (s.y === e.y && s.m === e.m && s.d === e.d)) {
+    return `${s.d} ${s.label} ${s.y}`;
+  }
+  if (s.y === e.y && s.m === e.m) {
+    return `${s.d} - ${e.d} ${s.label} ${s.y}`;
+  }
+  if (s.y === e.y) {
+    return `${s.d} ${s.label} - ${e.d} ${e.label} ${s.y}`;
+  }
+  return `${s.d} ${s.label} ${s.y} - ${e.d} ${e.label} ${e.y}`;
+}
+
+function formatCompactDate(dateStr) {
+  const p = parseIsoParts(dateStr);
+  return p ? `${p.d} ${p.label}` : formatDateIndo(dateStr);
+}
+
 function ProkerStatusBadge({ p, isCompleted, isOverdue, isRevisi, pendingRevisions }) {
   if (p.status === 'deletion_pending' || p.deletionPending) {
     return (
@@ -293,18 +323,19 @@ export default function ProkerView({ onOpenAddProker, onReviewProposal, onOpenDe
                 isOverdue ? 'border-red-300 ring-2 ring-red-500/10' : 'border-slate-200/80 shadow-soft'
               }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-xl bg-slate-50 border border-slate-200 p-0.5 shrink-0 flex items-center justify-center shadow-2xs">
+              <div className="space-y-3">
+                {/* Baris 1: Identitas Ormawa & Status */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-xl bg-slate-50 border border-slate-200/80 p-0.5 shrink-0 flex items-center justify-center">
                       <img src={ormawa?.logo} alt={ormawa?.name} className="w-full h-full object-contain" />
                     </div>
-                    <span className="font-extrabold text-xs text-slate-900 tracking-tight">
+                    <span className="font-bold text-xs text-slate-800 tracking-tight truncate">
                       {ormawa?.shortName}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1 shrink-0">
                     <ProkerStatusBadge 
                       p={p} 
                       isCompleted={isCompleted} 
@@ -322,6 +353,7 @@ export default function ProkerView({ onOpenAddProker, onReviewProposal, onOpenDe
                         }}
                         className="p-1.5 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer active:scale-95"
                         title="Hapus Program Kerja"
+                        aria-label={`Hapus ${p.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -329,60 +361,89 @@ export default function ProkerView({ onOpenAddProker, onReviewProposal, onOpenDe
                   </div>
                 </div>
 
-                <h3 className="font-black text-slate-900 text-sm sm:text-base leading-snug tracking-tight line-clamp-2">
-                  {p.title}
-                </h3>
-                <p className="text-[11px] sm:text-xs text-slate-600 font-medium tracking-normal mt-1">
-                  {p.divisi} • PIC: <strong className="text-slate-800">{p.pic}</strong>
-                </p>
-
-                <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span className="tracking-tight">{formatDateRange(p.startDate, p.endDate)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span className="truncate tracking-tight">{p.location}</span>
-                  </div>
-                  <div className="flex items-center justify-between pt-0.5">
-                    <span className="flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-slate-500" />
-                      <span className="tabular-nums">{p.targetPeserta} Peserta</span>
-                    </span>
-                    <span className="font-black text-slate-900 tracking-tight tabular-nums">
-                      Rp {p.rab.toLocaleString('id-ID')}
-                    </span>
-                  </div>
+                {/* Baris 2: Judul & PIC (ringkas, sembunyikan divisi "Umum" yang redundan) */}
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-[15px] leading-snug tracking-tight line-clamp-2">
+                    {p.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 truncate">
+                    {p.divisi && p.divisi !== 'Umum' ? `${p.divisi} · ` : ''}
+                    <span className="text-slate-600 font-medium">{p.pic}</span>
+                  </p>
                 </div>
 
-                <div className="mt-3.5 p-3 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Proposal</span>
-                    {p.proposal?.fileName ? (
-                      <span className={`font-bold tracking-tight ${p.proposal.isDadakan ? 'text-red-600' : 'text-slate-800'}`}>
-                        {p.proposal.isDadakan ? '⚠️ Terlambat' : '✓ Ada'} ({formatDateIndo(p.proposal.uploadDate)})
+                {/* Baris 3: Jadwal & Lokasi ringkas (tanpa menumpuk border/kotak) */}
+                <div className="space-y-1.5 text-xs text-slate-500">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="tabular-nums truncate">{formatCompactDateRange(p.startDate, p.endDate)}</span>
+                    </span>
+                    <span className="flex items-center gap-1 shrink-0 text-slate-500 tabular-nums" title={p.targetAudience || `${p.targetPeserta || 0} Peserta`}>
+                      <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="max-w-[110px] truncate">
+                        {p.targetAudience && p.targetAudience !== 'Mahasiswa Fasilkom'
+                          ? p.targetAudience
+                          : `${p.targetPeserta || 0}`}
                       </span>
-                    ) : (
-                      <span className="text-slate-400">Belum diunggah</span>
-                    )}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">LPJ</span>
-                    {p.lpj?.fileName ? (
-                      <span className="text-emerald-600 font-bold tracking-tight">
-                        ✓ Terlampir ({formatDateIndo(p.lpj.uploadDate)})
+                  {p.location && (
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate" title={p.location}>
+                        {p.location.replace(/\s*\([^)]*\)/g, '').trim() || p.location}
                       </span>
-                    ) : isOverdue ? (
-                      <span className="text-red-600 font-bold tracking-tight">
-                        🔴 Terlambat
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 tracking-tight">
-                        Deadline: {p.lpj?.deadlineDate ? formatDateIndo(p.lpj.deadlineDate) : '1 bln pasca-acara'}
-                      </span>
-                    )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Baris 4: Anggaran & Status Berkas (flat strip tanpa box bersarang) */}
+                <div className="pt-3 border-t border-slate-100 flex items-end justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                      RAB
+                    </span>
+                    <span className="font-extrabold text-sm text-slate-900 tracking-tight tabular-nums">
+                      Rp {(Number(p.rab) || 0).toLocaleString('id-ID')}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end text-[10px] font-bold">
+                    <span
+                      className={`px-2 py-0.5 rounded-full border ${
+                        p.proposal?.fileName
+                          ? p.proposal.isDadakan
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                      }`}
+                    >
+                      {p.proposal?.fileName
+                        ? p.proposal.isDadakan
+                          ? 'Proposal Mendesak'
+                          : 'Proposal ✓'
+                        : 'Proposal -'}
+                    </span>
+
+                    <span
+                      className={`px-2 py-0.5 rounded-full border tabular-nums ${
+                        p.lpj?.fileName
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : isOverdue
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-slate-50 text-slate-500 border-slate-200'
+                      }`}
+                    >
+                      {p.lpj?.fileName
+                        ? 'LPJ ✓'
+                        : isOverdue
+                          ? 'LPJ Telat'
+                          : p.lpj?.deadlineDate
+                            ? `LPJ ${formatCompactDate(p.lpj.deadlineDate)}`
+                            : 'LPJ -'}
+                    </span>
                   </div>
                 </div>
               </div>

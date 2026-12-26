@@ -123,7 +123,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
   const [endDate, setEndDate] = useState('');
   const [selectedDates, setSelectedDates] = useState(initialDate ? [initialDate] : []);
 
-  const [targetPeserta, setTargetPeserta] = useState('100');
+  const [targetPeserta, setTargetPeserta] = useState('');
 
   // Progressive disclosure detail tambahan
   const [showOptionalDetails, setShowOptionalDetails] = useState(false);
@@ -161,7 +161,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       setStartDate(initialDate || '');
       setEndDate('');
       setSelectedDates(initialDate ? [initialDate] : []);
-      setTargetPeserta('100');
+      setTargetPeserta('');
       setDivisi('');
       setPicContact('');
       setLocation('');
@@ -312,6 +312,56 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       try {
         const parsed = await parseProposalOrLpjFile(file);
         setDetectedDoc(parsed);
+
+        const meta = parsed?.metadata;
+        if (meta) {
+          if (meta.title && !title.trim()) setTitle(meta.title);
+          if (meta.location && !location.trim()) setLocation(meta.location);
+          if (meta.pic && !pic.trim()) setPic(meta.pic);
+          if (!targetPeserta.trim()) {
+            if (meta.targetAudience) {
+              setTargetPeserta(meta.targetAudience);
+            } else if (meta.targetPeserta) {
+              setTargetPeserta(String(meta.targetPeserta));
+            }
+          }
+          if (meta.eventDates?.length > 0 && !startDate) {
+            setScheduleMode(meta.scheduleMode || 'single');
+            setStartDate(meta.startDate);
+            setEndDate(meta.scheduleMode === 'range' ? meta.endDate : '');
+            setSelectedDates(meta.eventDates);
+          }
+          if (meta.description && !description.trim()) {
+            setDescription(meta.description);
+            setShowOptionalDetails(true);
+          }
+          if (meta.tujuan?.length > 0 && !tujuanText.trim()) {
+            setTujuanText(meta.tujuan.join('\n'));
+            setShowOptionalDetails(true);
+          }
+        }
+
+        if (parsed?.kepanitiaan?.length > 0) {
+          setPanitiaList((prev) => {
+            const existingKeys = new Set(
+              prev.map(
+                (item) =>
+                  `${(item.role || '').toLowerCase()}|${(item.name || '').toLowerCase()}`
+              )
+            );
+            const newRows = parsed.kepanitiaan.filter((item) => {
+              const key = `${(item.role || '').toLowerCase()}|${(item.name || '').toLowerCase()}`;
+              if (existingKeys.has(key)) return false;
+              existingKeys.add(key);
+              return true;
+            });
+            return newRows.length > 0 ? [...prev, ...newRows] : prev;
+          });
+          setShowPanitiaDetails(true);
+          setBulkFeedback(
+            `${parsed.kepanitiaan.length} anggota kepanitiaan otomatis terdeteksi dari dokumen. Anda tetap dapat mengedit, menghapus, atau menambahkan secara manual.`
+          );
+        }
       } catch (err) {
         setDetectedDoc({
           docType: 'unknown',
@@ -461,18 +511,16 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       }
     });
 
-    if (includeDetectedPanitia && detectedDoc?.kepanitiaan?.length > 0) {
-      const seenPanitia = new Set(
-        customPanitia.map((p) => `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`)
-      );
-      detectedDoc.kepanitiaan.forEach((p) => {
-        const key = `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`;
-        if (!seenPanitia.has(key)) {
-          seenPanitia.add(key);
-          customPanitia.push(p);
-        }
-      });
-    }
+    // Hindari duplikat bila Ketua Pelaksana sudah ada di hasil deteksi otomatis
+    const dedupedPanitia = [];
+    const seenPanitiaKeys = new Set();
+    customPanitia.forEach((p) => {
+      const key = `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`;
+      if (!seenPanitiaKeys.has(key)) {
+        seenPanitiaKeys.add(key);
+        dedupedPanitia.push(p);
+      }
+    });
 
     const detectedRundown = detectedDoc?.rundown?.length > 0 ? detectedDoc.rundown : null;
     const detectedRabBreakdown =
@@ -489,6 +537,13 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       ? detectedRabBreakdown.reduce((acc, item) => acc + (Number(item.subtotal) || 0), 0)
       : Number(detectedDoc?.totalAnggaran) || 0;
 
+    const rawTarget = String(targetPeserta || '').trim();
+    const isPureNumberTarget = /^\d+$/.test(rawTarget);
+    const extractedTargetNum = isPureNumberTarget
+      ? Number(rawTarget)
+      : Number(rawTarget.match(/\b(\d+)\b/)?.[1]) || Number(detectedDoc?.metadata?.targetPeserta) || 0;
+    const targetAudienceText = isPureNumberTarget ? '' : rawTarget;
+
     addProker({
       ormawaId,
       title: title.trim(),
@@ -499,11 +554,12 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       endDate: effectiveEndDate || effectiveStartDate,
       eventDates: scheduleMode === 'custom' ? selectedDates : null,
       location: location.trim(),
-      targetPeserta: Number(targetPeserta) || 100,
+      targetPeserta: extractedTargetNum,
+      targetAudience: targetAudienceText,
       rab: detectedTotalRab,
       description: description.trim(),
       tujuan: tujuanArray.length > 0 ? tujuanArray : null,
-      kepanitiaan: customPanitia,
+      kepanitiaan: dedupedPanitia,
       rundown: detectedRundown,
       rabBreakdown: detectedRabBreakdown,
       proposal: selectedFile
@@ -806,12 +862,11 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
                 </label>
                 <input
                   id="proker-target-input"
-                  type="number"
-                  min="0"
+                  type="text"
                   value={targetPeserta}
                   onChange={(e) => setTargetPeserta(e.target.value)}
-                  placeholder="100"
-                  className="w-full h-10 bg-white border border-slate-200 rounded-xl px-3.5 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-red-500/15 focus:border-red-500 transition"
+                  placeholder="100 atau 4 lembaga (BEM, DPM, HMJ)"
+                  className="w-full h-10 bg-white border border-slate-200 rounded-xl px-3.5 text-xs font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-red-500/15 focus:border-red-500 transition"
                 />
               </div>
 
@@ -908,8 +963,46 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
                       prev ? { ...prev, pengeluaran: nextPengeluaran } : prev
                     )
                   }
+                  onUpdatePanitia={(nextPanitia) => {
+                    setDetectedDoc((prev) =>
+                      prev ? { ...prev, kepanitiaan: nextPanitia } : prev
+                    );
+                    setPanitiaList(nextPanitia);
+                  }}
                   includePanitia={includeDetectedPanitia}
-                  onToggleIncludePanitia={setIncludeDetectedPanitia}
+                  onToggleIncludePanitia={(checked) => {
+                    setIncludeDetectedPanitia(checked);
+                    if (!checked) {
+                      const detectedKeys = new Set(
+                        (detectedDoc?.kepanitiaan || []).map(
+                          (p) => `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`
+                        )
+                      );
+                      setPanitiaList((prev) =>
+                        prev.filter(
+                          (p) =>
+                            !detectedKeys.has(
+                              `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`
+                            )
+                        )
+                      );
+                    } else if (detectedDoc?.kepanitiaan?.length > 0) {
+                      setPanitiaList((prev) => {
+                        const existing = new Set(
+                          prev.map(
+                            (p) => `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`
+                          )
+                        );
+                        const addBack = detectedDoc.kepanitiaan.filter(
+                          (p) =>
+                            !existing.has(
+                              `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`
+                            )
+                        );
+                        return [...prev, ...addBack];
+                      });
+                    }
+                  }}
                 />
               )}
             </div>

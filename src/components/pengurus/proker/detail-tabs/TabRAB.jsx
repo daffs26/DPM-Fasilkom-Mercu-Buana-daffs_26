@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from '@/store/useStore';
 import { 
   Plus, 
@@ -7,14 +7,33 @@ import {
   Receipt, 
   UploadCloud, 
   Trash2, 
-  ExternalLink 
+  ExternalLink,
+  Info,
+  Save,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { formatRupiah } from '@/utils/formatters';
 
+const FUNDING_STATUS_OPTIONS = [
+  { id: 'belum_cair', label: 'Belum Cair', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  { id: 'cair_sebagian', label: 'Cair Sebagian', badgeCls: 'bg-sky-50 text-sky-800 border-sky-200' },
+  { id: 'sudah_cair', label: 'Sudah Cair', badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+];
+
+const TEMP_SOURCE_OPTIONS = [
+  'Kas Internal Ormawa',
+  'Dana Talangan Panitia',
+  'Sisa Proker Sebelumnya',
+];
+
 export default function DetailRabTab({
+  prokerId,
   totalRabCurrent,
   realisasiDana,
-  selisihRab,
+  hasLpj = false,
+  funding = null,
+  onSaveFunding,
   rabItems,
   isAddingRab,
   setIsAddingRab,
@@ -29,29 +48,275 @@ export default function DetailRabTab({
 }) {
   const currentUser = useStore(state => state.currentUser);
   const isGuest = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
+
+  const currentStatus = funding?.status || 'belum_cair';
+  const currentDisbursedAmount = Number(funding?.disbursedAmount) || 0;
+  const currentDisbursedDate = funding?.disbursedDate || '';
+  const currentTempSource = funding?.tempSource || '';
+  const currentNote = funding?.note || '';
+
+  const [isEditingFunding, setIsEditingFunding] = useState(false);
+  const [draftStatus, setDraftStatus] = useState(currentStatus);
+  const [draftAmount, setDraftAmount] = useState(
+    currentDisbursedAmount > 0 ? currentDisbursedAmount.toLocaleString('id-ID') : ''
+  );
+  const [draftDate, setDraftDate] = useState(currentDisbursedDate);
+  const [draftTempSource, setDraftTempSource] = useState(currentTempSource);
+  const [draftNote, setDraftNote] = useState(currentNote);
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  useEffect(() => {
+    setDraftStatus(funding?.status || 'belum_cair');
+    const amt = Number(funding?.disbursedAmount) || 0;
+    setDraftAmount(amt > 0 ? amt.toLocaleString('id-ID') : '');
+    setDraftDate(funding?.disbursedDate || '');
+    setDraftTempSource(funding?.tempSource || '');
+    setDraftNote(funding?.note || '');
+    setIsEditingFunding(false);
+    setSavedNotice(false);
+  }, [prokerId, funding]);
+
+  const statusMeta = FUNDING_STATUS_OPTIONS.find((s) => s.id === currentStatus) || FUNDING_STATUS_OPTIONS[0];
+  const isDisbursed = currentStatus === 'cair_sebagian' || currentStatus === 'sudah_cair';
+  const effectiveDisbursed =
+    currentStatus === 'sudah_cair' && currentDisbursedAmount <= 0
+      ? totalRabCurrent
+      : currentDisbursedAmount;
+  const hasRealisasi = hasLpj || realisasiDana > 0;
+  const selisihDariDanaCair = effectiveDisbursed - realisasiDana;
+
+  const handleSaveFundingClick = (e) => {
+    e.preventDefault();
+    const numericAmt = Number(String(draftAmount || '').replace(/\D/g, '')) || 0;
+    const nextFunding = {
+      status: draftStatus,
+      disbursedAmount:
+        draftStatus === 'belum_cair'
+          ? 0
+          : numericAmt || (draftStatus === 'sudah_cair' ? totalRabCurrent : 0),
+      disbursedDate: draftStatus === 'belum_cair' ? '' : draftDate,
+      tempSource: draftStatus === 'belum_cair' ? draftTempSource.trim() : '',
+      note: draftNote.trim(),
+    };
+    onSaveFunding?.(nextFunding);
+    setIsEditingFunding(false);
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2500);
+  };
+
   return (
     <div className="space-y-4">
-      {/* Ringkasan Finansial */}
+      {/* Ringkasan Finansial Jujur: 2 angka utama + 1 kartu status dinamis */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-3.5 bg-red-50/70 border border-red-200/80 rounded-2xl">
-          <span className="text-[10px] font-bold text-red-700 uppercase block">Total Alokasi RAB</span>
-          <span className="font-black text-sm text-red-950 mt-0.5 block">
+        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
+          <span className="text-[10px] font-bold text-slate-600 uppercase block">RAB Proposal</span>
+          <span className="font-black text-sm text-slate-900 mt-0.5 block tabular-nums">
             {formatRupiah(totalRabCurrent)}
           </span>
+          <span className="text-[10px] text-slate-500 mt-0.5 block">Rencana pengajuan awal</span>
         </div>
-        <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl">
-          <span className="text-[10px] font-bold text-amber-700 uppercase block">Realisasi Kas Cair</span>
-          <span className="font-black text-sm text-amber-950 mt-0.5 block">
-            {formatRupiah(realisasiDana)}
+
+        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
+          <span className="text-[10px] font-bold text-slate-600 uppercase block">Realisasi LPJ</span>
+          <span className="font-black text-sm text-slate-900 mt-0.5 block tabular-nums">
+            {hasRealisasi ? formatRupiah(realisasiDana) : 'Menunggu LPJ'}
+          </span>
+          <span className="text-[10px] text-slate-500 mt-0.5 block">
+            {hasRealisasi ? 'Pengeluaran riil kegiatan' : 'Diisi setelah laporan masuk'}
           </span>
         </div>
-        <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl">
-          <span className="text-[10px] font-bold text-emerald-700 uppercase block">Sisa Anggaran</span>
-          <span className="font-black text-sm text-emerald-950 mt-0.5 block">
-            {formatRupiah(Math.max(0, selisihRab))}
-          </span>
-        </div>
+
+        {!isDisbursed ? (
+          <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl">
+            <span className="text-[10px] font-bold text-amber-700 uppercase block">Status Dana Kampus</span>
+            <span className="font-black text-sm text-amber-950 mt-0.5 block">
+              {statusMeta.label}
+            </span>
+            <span className="text-[10px] text-amber-800 mt-0.5 block">
+              {currentTempSource ? `Sementara: ${currentTempSource}` : 'Menunggu pencairan kampus'}
+            </span>
+          </div>
+        ) : hasRealisasi ? (
+          <div className={`p-3.5 rounded-2xl border ${
+            selisihDariDanaCair < 0
+              ? 'bg-rose-50/70 border-rose-200/80'
+              : 'bg-emerald-50/70 border-emerald-200/80'
+          }`}>
+            <span className={`text-[10px] font-bold uppercase block ${
+              selisihDariDanaCair < 0 ? 'text-rose-700' : 'text-emerald-700'
+            }`}>
+              {selisihDariDanaCair < 0 ? 'Selisih / Kurang' : 'Sisa Dana Cair'}
+            </span>
+            <span className={`font-black text-sm mt-0.5 block tabular-nums ${
+              selisihDariDanaCair < 0 ? 'text-rose-950' : 'text-emerald-950'
+            }`}>
+              {formatRupiah(Math.abs(selisihDariDanaCair))}
+            </span>
+            <span className={`text-[10px] mt-0.5 block ${
+              selisihDariDanaCair < 0 ? 'text-rose-800' : 'text-emerald-800'
+            }`}>
+              {statusMeta.label} ({formatRupiah(effectiveDisbursed)})
+            </span>
+          </div>
+        ) : (
+          <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl">
+            <span className="text-[10px] font-bold text-emerald-700 uppercase block">Dana Cair Kampus</span>
+            <span className="font-black text-sm text-emerald-950 mt-0.5 block tabular-nums">
+              {formatRupiah(effectiveDisbursed)}
+            </span>
+            <span className="text-[10px] text-emerald-800 mt-0.5 block">{statusMeta.label}</span>
+          </div>
+        )}
       </div>
+
+      {/* Catatan pengalihan / keterangan dana (hanya tampil jika diisi pengurus) */}
+      {currentNote && (
+        <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-700 flex items-start gap-2">
+          <Info className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+          <span>{currentNote}</span>
+        </div>
+      )}
+
+      {/* Panel Kontrol Pencairan Dana (Khusus Pengurus) */}
+      {!isGuest && onSaveFunding && (
+        <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setIsEditingFunding((prev) => !prev)}
+            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition cursor-pointer"
+          >
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-800">Status Pencairan Dana Kampus</span>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusMeta.badgeCls}`}>
+                {statusMeta.label}
+              </span>
+              {!isGuest && isDisbursed && currentDisbursedDate && (
+                <span className="text-[10px] text-slate-500 tabular-nums">
+                  Cair: {currentDisbursedDate}
+                </span>
+              )}
+              {savedNotice && (
+                <span className="text-[10px] font-bold text-emerald-700">Tersimpan</span>
+              )}
+            </div>
+            {isEditingFunding ? (
+              <ChevronUp className="w-4 h-4 text-slate-500" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-slate-500" />
+            )}
+          </button>
+
+          {isEditingFunding && (
+            <form onSubmit={handleSaveFundingClick} className="p-3.5 border-t border-slate-100 bg-slate-50/50 space-y-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1.5">Status Pencairan</label>
+                <div className="inline-flex p-0.5 bg-slate-100 rounded-xl border border-slate-200/80 gap-0.5 flex-wrap">
+                  {FUNDING_STATUS_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDraftStatus(opt.id)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        draftStatus === opt.id
+                          ? 'bg-white text-slate-900 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {draftStatus === 'belum_cair' ? (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1.5">
+                    Sumber Pembiayaan Sementara <span className="font-normal text-slate-400">(opsional)</span>
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TEMP_SOURCE_OPTIONS.map((src) => {
+                      const active = draftTempSource === src;
+                      return (
+                        <button
+                          key={src}
+                          type="button"
+                          onClick={() => setDraftTempSource(active ? '' : src)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                            active
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {src}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Nominal Dana Cair (Rp)
+                    </label>
+                    <input
+                      type="text"
+                      value={draftAmount}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        setDraftAmount(raw ? Number(raw).toLocaleString('id-ID') : '');
+                      }}
+                      placeholder={totalRabCurrent > 0 ? totalRabCurrent.toLocaleString('id-ID') : '0'}
+                      className="w-full h-9 bg-white border border-slate-200 rounded-xl px-3 text-xs text-slate-900 font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Tanggal Cair <span className="font-normal text-slate-400">(opsional, khusus pengurus)</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={draftDate}
+                      onChange={(e) => setDraftDate(e.target.value)}
+                      className="w-full h-9 bg-white border border-slate-200 rounded-xl px-3 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                  Catatan / Pengalihan Dana <span className="font-normal text-slate-400">(opsional, tampil ringkas ke publik)</span>
+                </label>
+                <input
+                  type="text"
+                  value={draftNote}
+                  onChange={(e) => setDraftNote(e.target.value)}
+                  placeholder="Contoh: Dana cair susulan dialihkan untuk proker berikutnya"
+                  className="w-full h-9 bg-white border border-slate-200 rounded-xl px-3 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingFunding(false)}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Simpan Status</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
 
       {/* Action Tambah Pos RAB */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -247,13 +512,17 @@ export default function DetailRabTab({
       )}
 
       {/* Tabel Rincian Pos Pengeluaran RAB */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
-        <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h5 className="font-bold text-xs text-slate-900">Rincian Pos Anggaran Biaya (RAB)</h5>
-          <span className="text-[10px] font-bold text-slate-500">Standar Baku Keuangan DPM</span>
+      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+        <div className="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+          <h5 className="font-bold text-xs text-slate-900">Rincian Pos RAB</h5>
+          <span className="text-[10px] font-bold text-slate-500 tabular-nums">{rabItems.length} pos</span>
         </div>
         <div className="divide-y divide-slate-100">
-          {rabItems.map((item, idx) => (
+          {rabItems.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400">
+              Belum ada rincian pos anggaran.
+            </div>
+          ) : rabItems.map((item, idx) => (
             <div key={`rab-item-${idx}`} className="p-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 group">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">

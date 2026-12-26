@@ -481,13 +481,59 @@ export function parseRabFromBlocks(blocks) {
   };
 }
 
+const ROLE_CONTINUATION_RE = /^(jawab|fakultas|dpm|humas|prasarana|sarana|acara|dokumentasi|publikasi|konsumsi|logistik|dekorasi|perlengkapan|keamanan|dan\b)/i;
+
+function splitNameLines(nameBlock) {
+  const splitNames = String(nameBlock || '')
+    .split(/\r?\n+/)
+    .map((line) => normalizeWhitespace(line).replace(/^\d+[.)]\s*/, '').trim())
+    .filter((line) => line.length >= 2 && !/^NIM\.?/i.test(line));
+
+  if (splitNames.length === 1 && /\b2\.\s+[A-Z]/.test(splitNames[0])) {
+    return splitNames[0]
+      .split(/\s*(?=\d+\.\s+)/)
+      .map((s) => s.replace(/^\d+\.\s*/, '').trim())
+      .filter((s) => s.length >= 2);
+  }
+  return splitNames;
+}
+
+function makePanitiaEntry(role, name) {
+  const cleanRole = normalizeWhitespace(role);
+  const cleanName = normalizeWhitespace(name);
+  return {
+    role: cleanRole,
+    name: cleanName,
+    division: /^Sie\.?/i.test(cleanRole) ? cleanRole : 'Panitia Pelaksana',
+    contact: '-',
+    nim: '',
+  };
+}
+
 /**
- * Parse Susunan Kepanitiaan (opsional) dari array blocks terurut.
- * Mendukung multi-nama bernomor ("1. A\n2. B") maupun dipisah newline saja ("A\nB").
+ * Parse Susunan Kepanitiaan dari array blocks terurut (DOCX maupun PDF).
+ * Mendukung multi-nama bernomor ("1. A\n2. B"), dipisah newline saja ("A\nB"),
+ * header NO terpotong ("N"/"O"), serta baris lanjutan hasil ekstraksi PDF.
  */
 export function parsePanitiaFromBlocks(blocks) {
   const items = [];
   let inSection = false;
+  let pendingSusunan = false;
+  let lastRole = '';
+
+  const isPanitiaHeaderToken = (text) => {
+    const compact = normalizeWhitespace(text).replace(/\s+/g, '').toUpperCase();
+    return ['NO', 'NO.', 'N', 'O', 'JABATAN', 'NAMA', 'DIVISI'].includes(compact);
+  };
+
+  const isIgnorablePanitiaLine = (text) => {
+    if (!text) return true;
+    if (isNoiseLine(text)) return true;
+    if (/^(SIDANG|KELUARGA\s+BESAR|UNIVERSITAS\s+MERCU|FAKULTAS\s+ILMU|PERIODE|\(?SU\)?$)/i.test(text)) {
+      return true;
+    }
+    return isPanitiaHeaderToken(text);
+  };
 
   for (const block of blocks) {
     if (block.type === 'paragraph') {
@@ -496,20 +542,98 @@ export function parsePanitiaFromBlocks(blocks) {
 
       if (/^SUSUNAN\s+(?:KE)?PANITIA(?:AN)?\b/i.test(text)) {
         inSection = true;
+        pendingSusunan = false;
+        lastRole = '';
         continue;
       }
 
-      if (inSection && isSectionBoundaryHeading(text) && !/^SUSUNAN\s+(?:KE)?PANITIA/i.test(text)) {
-        inSection = false;
+      if (/^SUSUNAN$/i.test(text)) {
+        pendingSusunan = true;
+        continue;
+      }
+
+      if (pendingSusunan) {
+        pendingSusunan = false;
+        if (/^(?:KE)?PANITIA(?:AN)?\b/i.test(text)) {
+          inSection = true;
+          lastRole = '';
+          continue;
+        }
+      }
+
+      if (inSection) {
+        if (
+          isSectionBoundaryHeading(text) &&
+          !/^SUSUNAN\s+(?:KE)?PANITIA/i.test(text)
+        ) {
+          inSection = false;
+          lastRole = '';
+          continue;
+        }
+
+        if (isIgnorablePanitiaLine(text) || /^NIM\.?/i.test(text)) continue;
+
+        // Baris lanjutan dari sel PDF yang terpecah ke bawah
+        if (lastRole && items.length > 0) {
+          const numberedMatch = text.match(/^\d+[.)]\s*(.+)$/);
+          if (numberedMatch) {
+            const candidateName = numberedMatch[1].trim();
+            if (candidateName.length >= 2) {
+              items.push(makePanitiaEntry(lastRole, candidateName));
+            }
+            continue;
+          }
+
+          if (ROLE_CONTINUATION_RE.test(text) && text.split(/\s+/).length <= 3) {
+            const updatedRole = `${lastRole} ${text}`.trim();
+            lastRole = updatedRole;
+            // Perbarui role pada item terakhir yang memakai role sebelumnya
+            const prevRole = items[items.length - 1].role;
+            for (let i = items.length - 1; i >= 0 && items[i].role === prevRole; i--) {
+              items[i].role = updatedRole;
+              items[i].division = /^Sie\.?/i.test(updatedRole) ? updatedRole : 'Panitia Pelaksana';
+            }
+            continue;
+          }
+
+          const wordCount = text.split(/\s+/).filter(Boolean).length;
+          if (wordCount === 1 && /^[A-Z][a-zA-Z.'-]+$/.test(text)) {
+            // Sambungan nama yang terpotong (misal: "Muhammad Daffa Aulia" + "Syahrul")
+            items[items.length - 1].name = `${items[items.length - 1].name} ${text}`.trim();
+            continue;
+          }
+
+          if (wordCount >= 2 && wordCount <= 5 && /^[A-Za-z.,'\s-]+$/.test(text) && !/\d{5,}/.test(text)) {
+            // Nama anggota tambahan tanpa nomor urut (contoh LPJ: "Farah Wulandari")
+            items.push(makePanitiaEntry(lastRole, text));
+          }
+        }
       }
     } else if (block.type === 'table' && inSection) {
       for (const rawCells of block.rows) {
         const cleanRaw = rawCells.map((c) => String(c || '').trim());
         const nonEmpty = cleanRaw.filter(Boolean);
-        if (nonEmpty.length < 2) continue;
+        if (nonEmpty.length === 0) continue;
 
         const firstNoSpaces = nonEmpty[0].replace(/\s+/g, '').toUpperCase();
-        if (firstNoSpaces === 'NO' || firstNoSpaces === 'NO.') continue;
+        if (firstNoSpaces === 'NO' || firstNoSpaces === 'NO.' || isPanitiaHeaderToken(nonEmpty[0])) {
+          if (nonEmpty.length <= 3 && nonEmpty.every((c) => isPanitiaHeaderToken(c))) {
+            continue;
+          }
+        }
+
+        if (nonEmpty.length < 2) {
+          // Baris 1 sel di dalam tabel kepanitiaan -> perlakukan sebagai lanjutan nama/role
+          const solo = normalizeWhitespace(nonEmpty[0]);
+          if (!solo || isIgnorablePanitiaLine(solo) || !lastRole) continue;
+          const numbered = solo.match(/^\d+[.)]\s*(.+)$/);
+          if (numbered) {
+            items.push(makePanitiaEntry(lastRole, numbered[1]));
+          } else if (solo.split(/\s+/).length >= 2) {
+            items.push(makePanitiaEntry(lastRole, solo));
+          }
+          continue;
+        }
 
         // Tentukan indeks kolom Jabatan dan Nama
         let roleIdx = 0;
@@ -518,30 +642,12 @@ export function parsePanitiaFromBlocks(blocks) {
         }
         const role = normalizeWhitespace(nonEmpty[roleIdx]);
         const nameBlock = nonEmpty[roleIdx + 1];
-        if (!role || !nameBlock) continue;
+        if (!role || !nameBlock || isPanitiaHeaderToken(role)) continue;
 
-        const splitNames = nameBlock
-          .split(/\r?\n+/)
-          .map((line) => normalizeWhitespace(line).replace(/^\d+[.)]\s*/, '').trim())
-          .filter((line) => line.length >= 2 && !/^NIM\.?/i.test(line));
-
-        // Jika PDF menggabungkan multi-nama bernomor dalam 1 baris ("1. A 2. B")
-        const finalNames =
-          splitNames.length === 1 && /\b2\.\s+[A-Z]/.test(splitNames[0])
-            ? splitNames[0]
-                .split(/\s*(?=\d+\.\s+)/)
-                .map((s) => s.replace(/^\d+\.\s*/, '').trim())
-                .filter((s) => s.length >= 2)
-            : splitNames;
-
+        lastRole = role;
+        const finalNames = splitNameLines(nameBlock);
         for (const name of finalNames) {
-          items.push({
-            role,
-            name,
-            division: role.startsWith('Sie.') ? role : 'Panitia Pelaksana',
-            contact: '-',
-            nim: '',
-          });
+          items.push(makePanitiaEntry(role, name));
         }
       }
     }
@@ -607,6 +713,248 @@ export function buildCrossValidation(rabResult, summaryTotals) {
   };
 }
 
+const ID_MONTHS = {
+  januari: 1,
+  februari: 2,
+  maret: 3,
+  april: 4,
+  mei: 5,
+  juni: 6,
+  juli: 7,
+  agustus: 8,
+  september: 9,
+  oktober: 10,
+  november: 11,
+  desember: 12,
+};
+
+function toYmd(year, month, day) {
+  const y = Number(year);
+  const m = Number(month);
+  const d = Number(day);
+  if (!Number.isInteger(y) || y < 2000 || y > 2100) return '';
+  if (!Number.isInteger(m) || m < 1 || m > 12) return '';
+  if (!Number.isInteger(d) || d < 1 || d > 31) return '';
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+export function parseIndonesianDateToYmd(text) {
+  const clean = normalizeWhitespace(text);
+  const match = clean.match(
+    /\b(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})\b/i
+  );
+  if (!match) return '';
+  return toYmd(match[3], ID_MONTHS[match[2].toLowerCase()], match[1]);
+}
+
+function isContiguousDates(sortedDates) {
+  if (sortedDates.length <= 1) return true;
+  for (let i = 1; i < sortedDates.length; i++) {
+    const prev = new Date(`${sortedDates[i - 1]}T00:00:00Z`).getTime();
+    const curr = new Date(`${sortedDates[i]}T00:00:00Z`).getTime();
+    const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+    if (diffDays !== 1) return false;
+  }
+  return true;
+}
+
+function stripOuterQuotes(text) {
+  return String(text || '')
+    .trim()
+    .replace(/^["'\u201c\u201d]+|["'\u201c\u201d]+$/g, '')
+    .trim();
+}
+
+function isTemplatePlaceholder(text) {
+  return /\.{4,}|di\s*isi\s+|berisi\s+penjelasan/i.test(text);
+}
+
+/**
+ * Ekstraksi metadata utama Proposal/LPJ:
+ * - title, description (Latar Belakang), tujuan (Tujuan Kegiatan), location,
+ *   targetPeserta, pic, startDate, endDate, eventDates, scheduleMode.
+ * Catatan: Publikasi & Dokumentasi sengaja TIDAK di-auto-detect (isi manual oleh pengurus).
+ */
+export function parseMetadataFromBlocks(blocks, { rundown = [], rab = null, kepanitiaan = [] } = {}) {
+  const lines = [];
+  for (const b of blocks) {
+    if (b.type === 'paragraph') {
+      const clean = normalizeWhitespace(b.text);
+      if (clean && !isNoiseLine(clean)) lines.push(clean);
+    }
+  }
+  const fullText = lines.join('\n');
+
+  // 1. Judul Kegiatan
+  let title = '';
+  const namaKegiatanMatch = fullText.match(/Nama\s+(?:Usulan\s+)?Kegiatan\s*:\s*([^\n]+)/i);
+  if (namaKegiatanMatch && !isTemplatePlaceholder(namaKegiatanMatch[1])) {
+    title = stripOuterQuotes(namaKegiatanMatch[1]);
+  }
+  if (!title) {
+    const namaIniIdx = lines.findIndex((l) => /Nama\s+Kegiatan\s+ini\s+adalah/i.test(l));
+    if (namaIniIdx !== -1 && lines[namaIniIdx + 1]) {
+      const candidate = stripOuterQuotes(lines[namaIniIdx + 1]);
+      if (candidate && !isTemplatePlaceholder(candidate) && candidate.length <= 140) {
+        title = candidate;
+      }
+    }
+  }
+
+  // 2. Lokasi / Tempat
+  let location = '';
+  const tempatMatch = fullText.match(/\bTempat(?:\s+Kegiatan)?\s*:\s*([^\n]+)/i);
+  if (tempatMatch && !isTemplatePlaceholder(tempatMatch[1])) {
+    location = tempatMatch[1].trim();
+  }
+
+  // 3. PIC / Ketua Pelaksana
+  let pic = '';
+  const ketuaRow = kepanitiaan.find((p) => /^ketua\s+pelaksana$/i.test((p.role || '').trim()));
+  if (ketuaRow?.name) {
+    pic = ketuaRow.name;
+  } else {
+    const pjMatch = fullText.match(/Nama\s+Penanggung\s+Jawab\s*:\s*([^\n]+)/i);
+    if (pjMatch && !isTemplatePlaceholder(pjMatch[1])) {
+      pic = pjMatch[1].replace(/\s*\(\s*\d{6,}\s*\)\s*$/, '').trim();
+    }
+  }
+
+  // 4. Latar Belakang (Deskripsi)
+  const descriptionParts = [];
+  let inLatar = false;
+  for (const line of lines) {
+    if (/^(?:[A-Z]\.\s*)?(?:\d+\.\s*)?Latar\s+Belakang\b/i.test(line)) {
+      inLatar = true;
+      continue;
+    }
+    if (inLatar) {
+      if (
+        /^(?:[A-Z]\.\s*)?(?:\d+\.\s*)?(Nama\s+dan\s+Tema|Tujuan|Target|Waktu\s+dan\s+Tempat|Parameter|Pelaksanaan|Susunan|Pengesahan|Bentuk\s+Rencana|Rencana\s+Anggaran|Laporan\s+Keuangan|Evaluasi|Saran|Penutup)/i.test(
+          line
+        )
+      ) {
+        break;
+      }
+      if (!isTemplatePlaceholder(line) && line.length >= 20) {
+        descriptionParts.push(line);
+      }
+    }
+  }
+  const description = descriptionParts.join('\n\n');
+
+  // 5. Tujuan Kegiatan / Output
+  const tujuan = [];
+  let inTujuan = false;
+  for (const line of lines) {
+    if (/^(?:[A-Z]\.\s*)?(?:\d+\.\s*)?Tujuan(?:\s+Kegiatan)?\b/i.test(line)) {
+      inTujuan = true;
+      continue;
+    }
+    if (inTujuan) {
+      if (
+        /^(?:[A-Z]\.\s*)?(?:\d+\.\s*)?(Target|Waktu|Parameter|Pelaksanaan|Susunan|Pengesahan|Bentuk\s+Rencana|Rencana\s+Anggaran|Laporan\s+Keuangan|Evaluasi|Saran|Penutup)/i.test(
+          line
+        )
+      ) {
+        break;
+      }
+      if (isTemplatePlaceholder(line)) continue;
+      const cleaned = line.replace(/^(?:\d+[.)]|[-•*])\s*/, '').trim();
+      if (cleaned.length >= 5) {
+        tujuan.push(cleaned);
+      }
+    }
+  }
+
+  // 6. Target Peserta (angka & teks asli)
+  let targetPeserta = null;
+  let targetAudience = '';
+  let inTarget = false;
+  const targetLines = [];
+  for (const line of lines) {
+    if (/^(?:[A-Z]\.\s*)?Target\s+Kegiatan\b/i.test(line)) {
+      inTarget = true;
+      continue;
+    }
+    if (inTarget) {
+      if (/^(?:[A-Z]\.\s*)?(Waktu|Susunan|Pengesahan|Bentuk|Rencana|Penutup)/i.test(line)) break;
+      if (!isTemplatePlaceholder(line)) targetLines.push(line);
+      const orgMatch = line.match(/\b(\d{2,5})\s*(?:orang|org|peserta|mahasiswa)\b/i);
+      if (orgMatch && !targetPeserta) {
+        targetPeserta = Number(orgMatch[1]);
+      }
+    }
+  }
+  if (targetLines.length > 0) {
+    targetAudience = targetLines.join(' ').trim();
+  }
+  if (!targetPeserta && rab?.pengeluaran?.length > 0) {
+    for (const item of rab.pengeluaran) {
+      const catMatch = String(item.category || '').match(/\((\d{1,5})\s*(?:org|orang|peserta)\)/i);
+      if (catMatch) {
+        targetPeserta = Number(catMatch[1]);
+        break;
+      }
+    }
+  }
+
+  // 7. Tanggal Pelaksanaan (prioritas: header tabel Rundown -> rentang teks "X s/d Y Bulan Tahun")
+  const dateSet = new Set();
+  for (const item of rundown) {
+    if (item.dateLabel) {
+      const ymd = parseIndonesianDateToYmd(item.dateLabel);
+      if (ymd) dateSet.add(ymd);
+    }
+  }
+
+  if (dateSet.size === 0) {
+    const rangeMatch = fullText.match(
+      /(?:Tanggal|Waktu\s+Pelaksanaan|Waktu)\s*:[^\n]*?(\d{1,2})\s*(?:s\/?d\.?|-)\s*(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})/i
+    );
+    if (rangeMatch) {
+      const d1 = Number(rangeMatch[1]);
+      const d2 = Number(rangeMatch[2]);
+      const month = ID_MONTHS[rangeMatch[3].toLowerCase()];
+      const year = Number(rangeMatch[4]);
+      if (d2 >= d1 && d2 - d1 <= 14) {
+        for (let d = d1; d <= d2; d++) {
+          const ymd = toYmd(year, month, d);
+          if (ymd) dateSet.add(ymd);
+        }
+      }
+    } else {
+      const singleMatch = fullText.match(
+        /(?:Tanggal|Waktu\s+Pelaksanaan)\s*:[^\n]*?(\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4})/i
+      );
+      if (singleMatch) {
+        const ymd = parseIndonesianDateToYmd(singleMatch[1]);
+        if (ymd) dateSet.add(ymd);
+      }
+    }
+  }
+
+  const eventDates = Array.from(dateSet).sort();
+  let scheduleMode = 'single';
+  if (eventDates.length > 1) {
+    scheduleMode = isContiguousDates(eventDates) ? 'range' : 'custom';
+  }
+
+  return {
+    title,
+    description,
+    tujuan,
+    location,
+    pic,
+    targetPeserta,
+    targetAudience,
+    startDate: eventDates[0] || '',
+    endDate: eventDates[eventDates.length - 1] || '',
+    eventDates,
+    scheduleMode,
+  };
+}
+
 /**
  * Pipeline utama dari blocks terurut -> hasil terstruktur.
  */
@@ -624,11 +972,13 @@ export function parseDocumentBlocks(blocks, meta = {}) {
   const rundown = parseRundownFromBlocks(blocks);
   const rab = parseRabFromBlocks(blocks);
   const kepanitiaan = parsePanitiaFromBlocks(blocks);
+  const metadata = parseMetadataFromBlocks(blocks, { rundown, rab, kepanitiaan });
   const validation = buildCrossValidation(rab, summaryTotals);
 
   return {
     docType,
     isScanned: false,
+    metadata,
     rundown,
     pemasukan: rab.pemasukan,
     pengeluaran: rab.pengeluaran,

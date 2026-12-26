@@ -33,12 +33,11 @@ export default function DetailRundownTab({
   const isGuest = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
   return (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
-        <div>
-          <h4 className="font-extrabold text-xs text-slate-900">Susunan Jadwal &amp; Rundown Kegiatan</h4>
-          <p className="text-[11px] text-slate-500">Atur urutan sesi jam kegiatan per hari dari pembukaan hingga penutupan.</p>
-        </div>
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-extrabold text-xs text-slate-900">
+          Rundown <span className="font-semibold text-slate-400 tabular-nums">({rundownItems.length} sesi)</span>
+        </h4>
+        <div className="flex items-center gap-1.5 flex-wrap shrink-0">
           <button
             type="button"
             onClick={handlePrintRundown}
@@ -287,8 +286,8 @@ export default function DetailRundownTab({
                 <div className="flex items-center gap-2">
                   <Calendar className="w-3.5 h-3.5 text-red-600" />
                   <span className="font-extrabold text-xs text-slate-800">Hari {dayNum}</span>
-                  <span className="text-[10px] text-slate-500 font-bold">
-                    ({dayItems.length} Sesi Terdaftar)
+                  <span className="text-[10px] text-slate-500 font-semibold tabular-nums">
+                    ({dayItems.length} sesi)
                   </span>
                 </div>
                 {!isGuest && (
@@ -332,9 +331,11 @@ export default function DetailRundownTab({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                          <span className="text-[10px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">
-                            PJ: {r.pic}
-                          </span>
+                          {r.pic && r.pic.trim() && (
+                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">
+                              {r.pic}
+                            </span>
+                          )}
                           {!isGuest && (
                             <button
                               type="button"

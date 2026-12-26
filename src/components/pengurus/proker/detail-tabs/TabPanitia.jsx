@@ -36,19 +36,18 @@ export default function DetailPanitiaTab({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-        <div>
-          <h4 className="font-extrabold text-xs text-slate-900">Struktur Panitia Pelaksana (OC)</h4>
-          <p className="text-[11px] text-slate-500">Daftar penanggung jawab dan pembagian divisi panitia kegiatan.</p>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="font-extrabold text-xs text-slate-900">
+          Struktur Panitia <span className="font-semibold text-slate-400 tabular-nums">({panitiaItems.length})</span>
+        </h4>
         {!isGuest && (
           <button
             type="button"
             onClick={() => setIsAddingPanitia(!isAddingPanitia)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs transition cursor-pointer self-start sm:self-auto"
+            className="min-h-[34px] flex items-center gap-1.5 px-3 py-1 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Tambah Panitia</span>
+            <span>Tambah</span>
           </button>
         )}
       </div>
@@ -140,64 +139,72 @@ export default function DetailPanitiaTab({
         </form>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {panitiaItems.map((p, idx) => (
-          <div 
-            key={`panitia-${idx}`}
-            className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition flex items-start justify-between gap-2 sm:gap-3 shadow-2xs group"
-          >
-            <div className="flex items-start gap-2.5 min-w-0 flex-1">
-              <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 font-extrabold text-xs">
-                {p.name ? p.name.charAt(0) : 'P'}
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-bold text-red-700 uppercase tracking-wider block truncate">
-                  {p.role}
-                </span>
-                <h5 className="font-extrabold text-xs text-slate-900 truncate">
-                  {p.name}
-                </h5>
-                <p className="text-[10px] text-slate-500 mt-0.5 truncate">
-                  {p.nim ? `NIM: ${formatNim(p.nim)} • ` : ''}{p.division}
-                </p>
-              </div>
-            </div>
+      {panitiaItems.length === 0 ? (
+        <div className="p-6 rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
+          Belum ada data panitia.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {panitiaItems.map((p, idx) => {
+            const hasContact = Boolean(p.contact && String(p.contact).replace(/\D/g, '').length >= 6);
+            const showDivision = p.division && p.division !== 'Panitia Pelaksana' && p.division !== p.role;
 
-            <div className="flex items-center gap-1 shrink-0">
-              {isGuest ? (
-                <div 
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-1 rounded-lg"
-                  title="Nomor kontak disamarkan untuk privasi publik"
-                >
-                  <Phone className="w-3 h-3 text-slate-400" />
-                  <span className="hidden sm:inline">{formatContact(p.contact)}</span>
+            return (
+              <div 
+                key={`panitia-${idx}`}
+                className="p-3 rounded-2xl border border-slate-200/80 bg-white hover:border-slate-300 transition flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 font-bold text-xs">
+                    {p.name ? p.name.charAt(0).toUpperCase() : 'P'}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h5 className="font-bold text-xs text-slate-900 truncate" title={p.name}>
+                      {p.name}
+                    </h5>
+                    <p className="text-[11px] text-slate-500 truncate" title={p.role}>
+                      {p.role}
+                      {p.nim ? ` · ${formatNim(p.nim)}` : ''}
+                      {showDivision ? ` · ${p.division}` : ''}
+                    </p>
+                  </div>
                 </div>
-              ) : (
-                <a 
-                  href={`https://wa.me/${p.contact.replace(/\D/g, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg hover:bg-emerald-100 transition"
-                  title="Hubungi via WhatsApp"
-                >
-                  <Phone className="w-3 h-3" />
-                  <span className="hidden sm:inline">{p.contact}</span>
-                </a>
-              )}
-              {!isGuest && (
-                <button
-                  type="button"
-                  onClick={() => handleDeletePanitia(idx)}
-                  className="p-1 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                  title="Hapus panitia ini"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {hasContact && (isGuest ? (
+                    <span 
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg"
+                      title="Nomor kontak disamarkan"
+                    >
+                      <Phone className="w-3 h-3 text-slate-400" />
+                    </span>
+                  ) : (
+                    <a 
+                      href={`https://wa.me/${p.contact.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg hover:bg-emerald-100 transition"
+                      title={`WhatsApp: ${p.contact}`}
+                    >
+                      <Phone className="w-3 h-3" />
+                    </a>
+                  ))}
+                  {!isGuest && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePanitia(idx)}
+                      className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                      aria-label={`Hapus ${p.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
