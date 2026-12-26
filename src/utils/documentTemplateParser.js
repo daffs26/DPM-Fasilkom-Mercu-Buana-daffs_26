@@ -192,7 +192,7 @@ export function parseHeaderSummaryTotals(fullText) {
 function isSectionBoundaryHeading(line) {
   const clean = normalizeWhitespace(line).toUpperCase();
   if (!clean) return false;
-  return /^(SUSUNAN\s+(?:JADWAL\s+)?ACARA|SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+BIAYA|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|LAMPIRAN\s+[IVX\d]+)/.test(
+  return /^(SUSUNAN\s+(?:JADWAL\s+)?ACARA|SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+(?:BIAYA|DANA)|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|SERTIFIKAT|LAMPIRAN\s+[IVX\d]+)/.test(
     clean
   );
 }
@@ -256,11 +256,13 @@ function isDateToken(text) {
 export function parseRundownFromBlocks(blocks) {
   const items = [];
   let inSection = false;
+  let skipPreEventDay = false;
   let currentDay = 1;
   let currentDateLabel = '';
   const seenDateLabels = [];
 
   const applyDayHeader = (dayHeader) => {
+    skipPreEventDay = false;
     if (dayHeader.day) {
       currentDay = dayHeader.day;
       currentDateLabel = dayHeader.dateLabel;
@@ -301,13 +303,21 @@ export function parseRundownFromBlocks(blocks) {
     const cleanCells = cells.map((c) => normalizeWhitespace(c)).filter(Boolean);
     if (cleanCells.length === 0) return;
 
-    // Baris header hari tergabung (misal: "Hari Pertama (Senin, 9 November 2026)" atau "Rabu, 16 Desember 2026")
+    // Lewati blok pra-acara seperti "Hari Keberangkatan & Persiapan Kegiatan (...)"
     const joined = cleanCells.join(' ');
+    if (/^Hari\s+(?:Keberangkatan|Persiapan)\b/i.test(joined) && cleanCells.length <= 2) {
+      skipPreEventDay = true;
+      return;
+    }
+
+    // Baris header hari tergabung (misal: "Hari Pertama (Senin, 9 November 2026)" atau "Hari ke - 1 (Rabu, 20 Januari 2027)")
     const dayHeader = parseDayHeader(joined);
     if (dayHeader && cleanCells.length <= 2) {
       applyDayHeader(dayHeader);
       return;
     }
+
+    if (skipPreEventDay) return;
 
     // Lewati header kolom tabel jika ada
     if (/^(NO\.?|WAKTU|JAM|PUKUL|KEGIATAN|AGENDA|ACARA|PIC)\b/i.test(cleanCells[0]) && !parseTimeRange(cleanCells[0])) {
@@ -365,6 +375,11 @@ export function parseRundownFromBlocks(blocks) {
       }
 
       if (inSection) {
+        if (/^Hari\s+(?:Keberangkatan|Persiapan)\b/i.test(text)) {
+          skipPreEventDay = true;
+          continue;
+        }
+
         // Berhenti saat masuk seksi besar lain (bukan judul hari)
         const dayHeader = parseDayHeader(text);
         if (dayHeader) {
@@ -373,13 +388,16 @@ export function parseRundownFromBlocks(blocks) {
         }
 
         if (
-          /^(SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+BIAYA|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|LAMPIRAN\s+[IVX\d]+)/i.test(
+          /^(SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+(?:BIAYA|DANA)|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|SERTIFIKAT|LAMPIRAN\s+[IVX\d]+)/i.test(
             text
           )
         ) {
           inSection = false;
+          skipPreEventDay = false;
           continue;
         }
+
+        if (skipPreEventDay) continue;
 
         const inline = extractLeadingTimeRange(text);
         if (inline) {
@@ -523,10 +541,16 @@ export function parseRabFromBlocks(blocks) {
       if (val !== null) numericCols.push({ idx: i, val });
     }
 
-    // Baris sub-kategori (misal: "PERLENGKAPAN", "KONSUMSI", "Kesekretariatan & Pengarsipan")
+    // Baris sub-kategori (misal: ["PERLENGKAPAN"] atau ["1.", "KESEKRETARIATAN"])
     if (numericCols.length === 0) {
-      if (nonEmpty.length === 1 && isRabCategoryCandidate(nonEmpty[0])) {
-        currentCategory = nonEmpty[0];
+      const catText =
+        nonEmpty.length === 1
+          ? nonEmpty[0]
+          : nonEmpty.length === 2 && /^\d{1,3}\.?$/.test(nonEmpty[0])
+            ? nonEmpty[1]
+            : '';
+      if (catText && isRabCategoryCandidate(catText)) {
+        currentCategory = catText;
         currentCategoryStartIdx = pengeluaran.length;
       }
       return;
@@ -578,7 +602,7 @@ export function parseRabFromBlocks(blocks) {
       const text = normalizeWhitespace(block.text);
       if (isNoiseLine(text)) continue;
 
-      if (/^(ANGGARAN\s+BIAYA|LAPORAN\s+KEUANGAN)\b/i.test(text)) {
+      if (/^(ANGGARAN\s+(?:BIAYA|DANA)|LAPORAN\s+KEUANGAN)\b/i.test(text)) {
         inFinanceSection = true;
         mode = null;
         currentCategory = '';
@@ -595,7 +619,7 @@ export function parseRabFromBlocks(blocks) {
           currentCategory = '';
           continue;
         }
-        if (/^(MENGETAHUI|LAMPIRAN\s+[IVX\d]+|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|BAB\s+[IVX]+)/i.test(text)) {
+        if (/^(MENGETAHUI|LAMPIRAN\s+[IVX\d]+|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|SERTIFIKAT|BAB\s+[IVX]+)/i.test(text)) {
           inFinanceSection = false;
           mode = null;
           continue;
@@ -880,10 +904,48 @@ export function parsePanitiaFromBlocks(blocks) {
           }
         }
 
+        // Format baris tabel BEM: ["Organizing of Committee\nKetua Pelaksana", ":", "Theo Melvin Timothy", "(41824010083)"]
+        // atau ["Sie Acara\nKoordinator", ":", "1. Andrew Anthony Weterveld", "(41824010052)"]
+        const roleLines = nonEmpty[0]
+          .split(/\r?\n+/)
+          .map((l) => normalizeWhitespace(l))
+          .filter((l) => l && !/^ORGANIZING\s+(?:OF\s+)?COMMITTEE$/i.test(l));
+        const cleanedRoleHead = roleLines.join(' ').trim();
+        const isSieKoordinator = /^(?:Sie\.?|DIVISI)\s+[A-Za-z]/i.test(roleLines[0] || '') &&
+          roleLines.some((l) => /^Koordinator$/i.test(l));
+
+        if (
+          nonEmpty.length >= 3 &&
+          nonEmpty[1] === ':' &&
+          cleanedRoleHead
+        ) {
+          const valRaw = nonEmpty.slice(2).join(' ').trim();
+          const roleToUse = isSieKoordinator ? roleLines[0] : cleanedRoleHead;
+          if (isSieKoordinator) {
+            currentDivision = roleLines[0];
+          }
+          const cleanNameVal = valRaw.replace(/^\d+[.)]\s*/, '').trim();
+          if (cleanNameVal.length >= 2) {
+            lastRole = roleToUse;
+            items.push(makePanitiaEntry(roleToUse, cleanNameVal, { division: currentDivision }));
+            continue;
+          }
+        }
+
+        // Baris lanjutan anggota bernomor gaya BEM: ["", "", "2. Desnita Nurfida", "(41824010070)"]
+        // Wajib ada huruf setelah nomor agar baris tabel DPM ["2.", "Penasihat", "Nama"] tidak salah tertangkap!
+        if (lastRole && /^\d+[.)]\s+[A-Za-z]/.test(nonEmpty[0])) {
+          const joinedMember = nonEmpty.join(' ').replace(/^\d+[.)]\s*/, '').trim();
+          if (joinedMember.length >= 2) {
+            items.push(makePanitiaEntry(lastRole, joinedMember, { division: currentDivision }));
+            continue;
+          }
+        }
+
         if (
           nonEmpty.length >= 2 &&
           (nonEmpty[1].startsWith(':') || nonEmpty[0].endsWith(':')) &&
-          parseKeyValuePanitia(nonEmpty[0], nonEmpty.slice(1).join(' '))
+          parseKeyValuePanitia(cleanedRoleHead || nonEmpty[0], nonEmpty.slice(1).join(' '))
         ) {
           continue;
         }
@@ -1179,19 +1241,24 @@ export function parseMetadataFromBlocks(blocks, { rundown = [], rab = null, kepa
   let targetAudience = '';
   let inTarget = false;
   const targetLines = [];
+  let targetCounts = [];
   for (const line of kvLines) {
-    if (/^(?:[A-Z]\.\s*)?Target\s+Kegiatan\b/i.test(line)) {
+    if (/^(?:[A-Z]\.\s*)?Target\s+(?:Kegiatan|Peserta)\b/i.test(line)) {
       inTarget = true;
       continue;
     }
     if (inTarget) {
       if (/^(?:[A-Z]\.\s*)?(Waktu|Susunan|Pengesahan|Bentuk|Rencana|Penutup)/i.test(line)) break;
       if (!isTemplatePlaceholder(line)) targetLines.push(line);
-      const orgMatch = line.match(/\b(\d{2,5})\s*(?:orang|org|peserta|mahasiswa)\b/i);
-      if (orgMatch && !targetPeserta) {
-        targetPeserta = Number(orgMatch[1]);
+      const countMatches = line.matchAll(/\b(\d{1,5})\s*(?:orang|org|peserta|mahasiswa|siswa(?:\/i)?|siswi|pelajar)\b/gi);
+      for (const cm of countMatches) {
+        const val = Number(cm[1]);
+        if (val > 0) targetCounts.push(val);
       }
     }
+  }
+  if (targetCounts.length > 0) {
+    targetPeserta = targetCounts.reduce((acc, n) => acc + n, 0);
   }
   if (targetLines.length > 0) {
     targetAudience = targetLines.join(' ').trim();
