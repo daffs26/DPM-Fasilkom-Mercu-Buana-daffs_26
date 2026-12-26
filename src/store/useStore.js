@@ -1283,7 +1283,8 @@ export const useStore = create(
             updatedData.kepanitiaan !== undefined ||
             updatedData.rundown !== undefined ||
             updatedData.rabBreakdown !== undefined ||
-            updatedData.funding !== undefined
+            updatedData.funding !== undefined ||
+            updatedData.documentation !== undefined
               ? {
                   proposal_data: {
                     ...(merged.proposal || {}),
@@ -1291,7 +1292,15 @@ export const useStore = create(
                     ...(merged.kepanitiaan !== undefined ? { kepanitiaan: merged.kepanitiaan } : {}),
                     ...(merged.rundown !== undefined ? { rundown: merged.rundown } : {}),
                     ...(merged.rabBreakdown !== undefined ? { rabBreakdown: merged.rabBreakdown } : {}),
-                    ...(merged.funding !== undefined ? { funding: merged.funding } : {})
+                    ...(merged.funding !== undefined ? { funding: merged.funding } : {}),
+                    ...(merged.documentation !== undefined
+                      ? {
+                          // Hindari menyimpan raw base64 video besar ke kolom JSONB Postgres
+                          documentation: (merged.documentation || []).filter(
+                            (m) => !(typeof m?.url === 'string' && m.url.startsWith('data:video'))
+                          ),
+                        }
+                      : {})
                   }
                 }
               : {})

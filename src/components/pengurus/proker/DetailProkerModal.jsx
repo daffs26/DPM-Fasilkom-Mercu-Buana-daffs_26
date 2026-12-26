@@ -165,6 +165,13 @@ export default function DetailProkerModal({
 
   // Local states for Dokumentasi (Foto & Video)
   const [mediaItems, setMediaItems] = useState(proker?.documentation || proker?.media || []);
+  const tabContentRef = useRef(null);
+
+  useEffect(() => {
+    if (tabContentRef.current) {
+      tabContentRef.current.scrollTop = 0;
+    }
+  }, [activeTab]);
 
   const handleRabReceiptChange = (e) => {
     const file = e.target.files?.[0];
@@ -446,7 +453,7 @@ export default function DetailProkerModal({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="w-[96vw] sm:max-w-3xl p-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-2xl max-h-[92dvh] flex flex-col">
+        <DialogContent className="w-[96vw] sm:max-w-4xl p-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-2xl max-h-[92dvh] flex flex-col">
           {/* Header Proker */}
           <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-5 pb-3.5 border-b border-slate-100 bg-white space-y-2.5 shrink-0">
             <div className="flex items-center justify-between gap-2 pr-8">
@@ -539,7 +546,7 @@ export default function DetailProkerModal({
           </div>
 
           {/* Tab Contents */}
-          <div className="flex-1 p-4 sm:p-6 text-xs overflow-y-auto space-y-4">
+          <div ref={tabContentRef} className="flex-1 p-4 sm:p-6 text-xs overflow-y-auto space-y-4">
             {activeTab === 'deskripsi' && (
               <DetailOverviewTab
                 proker={proker}

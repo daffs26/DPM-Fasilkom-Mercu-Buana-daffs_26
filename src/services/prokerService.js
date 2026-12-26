@@ -36,6 +36,7 @@ export function mapSupabaseToProker(row) {
     rundown: proposal.rundown || null,
     rabBreakdown: proposal.rabBreakdown || null,
     funding: proposal.funding || null,
+    documentation: Array.isArray(proposal.documentation) ? proposal.documentation : [],
     status: row.status || 'draft',
     proposal: {
       fileName: proposal.fileName || null,
@@ -97,7 +98,8 @@ export function mapProkerToSupabase(proker, createdBy) {
       ...(proker.kepanitiaan !== undefined ? { kepanitiaan: proker.kepanitiaan } : {}),
       ...(proker.rundown !== undefined ? { rundown: proker.rundown } : {}),
       ...(proker.rabBreakdown !== undefined ? { rabBreakdown: proker.rabBreakdown } : {}),
-      ...(proker.funding !== undefined ? { funding: proker.funding } : {})
+      ...(proker.funding !== undefined ? { funding: proker.funding } : {}),
+      ...(proker.documentation !== undefined ? { documentation: proker.documentation } : {})
     },
     inspection_data: proker.inspection || {},
     lpj_data: {

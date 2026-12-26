@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Camera, 
   Video, 
@@ -12,8 +12,18 @@ import {
   ExternalLink,
   Film,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Loader2,
+  FolderOpen
 } from 'lucide-react';
+import {
+  driveStorageService,
+  DPM_DRIVE_ROOT_URL,
+  MAX_DRIVE_IMAGE_BYTES,
+  MAX_DRIVE_VIDEO_BYTES,
+  getGoogleDriveImageUrl,
+  getGoogleDrivePreviewUrl,
+} from '@/services/driveStorageService';
 import { useStore } from '@/store/useStore';
 import { 
   Dialog, 
@@ -43,11 +53,7 @@ function getYouTubeThumbnail(url) {
 
 // Helper mengekstrak Google Drive preview link
 function getGoogleDriveEmbedUrl(url) {
-  if (!url) return null;
-  if (url.includes('drive.google.com/file/d/')) {
-    return url.replace(/\/view(\?.*)?$/, '/preview');
-  }
-  return null;
+  return getGoogleDrivePreviewUrl(url);
 }
 
 export default function DetailDokumentasiTab({
@@ -68,8 +74,10 @@ export default function DetailDokumentasiTab({
   const [mediaCategory, setMediaCategory] = useState('Acara Utama');
   const [mediaUrlInput, setMediaUrlInput] = useState('');
   const [uploadedDataUrl, setUploadedDataUrl] = useState(null);
+  const [rawFile, setRawFile] = useState(null);
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [uploadedFileSize, setUploadedFileSize] = useState('');
+  const [isUploadingDrive, setIsUploadingDrive] = useState(false);
   const [formError, setFormError] = useState('');
 
   // Filter gallery
@@ -79,6 +87,15 @@ export default function DetailDokumentasiTab({
   const [previewMediaItem, setPreviewMediaItem] = useState(null);
 
   const fileInputRef = useRef(null);
+  const formRef = useRef(null);
+
+  useEffect(() => {
+    if (isAddingMedia) {
+      requestAnimationFrame(() => {
+        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [isAddingMedia]);
 
   const photoCount = mediaItems.filter(m => m.type === 'image').length;
   const videoCount = mediaItems.filter(m => m.type === 'video').length;
@@ -95,22 +112,41 @@ export default function DetailDokumentasiTab({
     if (!file) return;
     setFormError('');
 
-    const maxImageSize = 5 * 1024 * 1024; // 5 MB
-    const maxVideoSize = 25 * 1024 * 1024; // 25 MB
+    const maxImageSize = driveStorageService.isConfigured ? MAX_DRIVE_IMAGE_BYTES : 5 * 1024 * 1024;
+    const maxVideoSize = driveStorageService.isConfigured ? MAX_DRIVE_VIDEO_BYTES : 25 * 1024 * 1024;
+
+    if (mediaType === 'image' && !file.type.startsWith('image/')) {
+      setFormError('Format berkas tidak sesuai. Pilih file foto (JPG, PNG, WebP).');
+      return;
+    }
+
+    if (mediaType === 'video' && !file.type.startsWith('video/')) {
+      setFormError('Format berkas tidak sesuai. Pilih file video (MP4, WebM, MOV).');
+      return;
+    }
 
     if (mediaType === 'image' && file.size > maxImageSize) {
-      setFormError('Ukuran foto terlalu besar. Maksimal 5 MB.');
+      setFormError(
+        driveStorageService.isConfigured
+          ? 'Ukuran foto terlalu besar. Maksimal 10 MB untuk upload langsung ke Google Drive.'
+          : 'Ukuran foto terlalu besar. Maksimal 5 MB.'
+      );
       return;
     }
 
     if (mediaType === 'video' && file.size > maxVideoSize) {
-      setFormError('Ukuran video terlalu besar untuk penyimpanan lokal. Maksimal 25 MB atau gunakan tautan URL video.');
+      setFormError(
+        driveStorageService.isConfigured
+          ? 'Ukuran video melebihi 30 MB. Upload langsung ke folder Google Drive lalu tempel tautannya di mode Link URL.'
+          : 'Ukuran video terlalu besar untuk penyimpanan lokal. Maksimal 25 MB atau gunakan tautan URL video.'
+      );
       return;
     }
 
     const sizeInKb = Math.round(file.size / 1024);
     const sizeStr = sizeInKb > 1024 ? `${(sizeInKb / 1024).toFixed(1)} MB` : `${sizeInKb} KB`;
 
+    setRawFile(file);
     const reader = new FileReader();
     reader.onload = (event) => {
       setUploadedDataUrl(event.target.result);
@@ -130,15 +166,18 @@ export default function DetailDokumentasiTab({
     setMediaCategory('Acara Utama');
     setMediaUrlInput('');
     setUploadedDataUrl(null);
+    setRawFile(null);
     setUploadedFileName('');
     setUploadedFileSize('');
+    setIsUploadingDrive(false);
     setFormError('');
     if (fileInputRef.current) fileInputRef.current.value = '';
     setIsAddingMedia(false);
   };
 
-  const handleSubmitMedia = (e) => {
+  const handleSubmitMedia = async (e) => {
     e.preventDefault();
+    if (isUploadingDrive) return;
     setFormError('');
 
     if (!mediaTitle.trim()) {
@@ -147,18 +186,54 @@ export default function DetailDokumentasiTab({
     }
 
     let finalUrl = '';
+    let driveMeta = {};
+
     if (sourceType === 'upload') {
-      if (!uploadedDataUrl) {
+      if (!rawFile && !uploadedDataUrl) {
         setFormError('Harap pilih berkas foto atau video yang ingin diunggah.');
         return;
       }
-      finalUrl = uploadedDataUrl;
+
+      if (driveStorageService.isConfigured && rawFile) {
+        setIsUploadingDrive(true);
+        const uploadRes = await driveStorageService.uploadFile({
+          file: rawFile,
+          type: mediaType,
+          prokerTitle: _proker?.title || '',
+        });
+        setIsUploadingDrive(false);
+
+        if (!uploadRes.success) {
+          setFormError(uploadRes.error || 'Gagal mengunggah berkas ke Google Drive.');
+          return;
+        }
+
+        finalUrl = uploadRes.url;
+        driveMeta = {
+          storage: 'google_drive',
+          driveFileId: uploadRes.fileId,
+          driveFolder: uploadRes.folderName,
+          viewUrl: uploadRes.viewUrl,
+          previewUrl: uploadRes.previewUrl,
+        };
+      } else {
+        finalUrl = uploadedDataUrl;
+      }
     } else {
       if (!mediaUrlInput.trim()) {
         setFormError('Tautan URL media wajib diisi.');
         return;
       }
-      finalUrl = mediaUrlInput.trim();
+      const rawUrl = mediaUrlInput.trim();
+      const driveImage = mediaType === 'image' ? getGoogleDriveImageUrl(rawUrl) : null;
+      finalUrl = driveImage || rawUrl;
+      if (driveImage || getGoogleDriveEmbedUrl(rawUrl)) {
+        driveMeta = {
+          storage: 'google_drive',
+          viewUrl: rawUrl,
+          previewUrl: getGoogleDriveEmbedUrl(rawUrl),
+        };
+      }
     }
 
     const today = new Date();
@@ -179,7 +254,8 @@ export default function DetailDokumentasiTab({
       fileName: uploadedFileName || null,
       fileSize: uploadedFileSize || null,
       uploadedAt: formattedDate,
-      uploader: currentUser?.name || 'Panitia'
+      uploader: currentUser?.name || 'Panitia',
+      ...driveMeta,
     };
 
     onAddMedia(newMedia);
@@ -195,6 +271,18 @@ export default function DetailDokumentasiTab({
         </h4>
 
         <div className="flex items-center gap-2 shrink-0">
+          {!isGuest && (
+            <a
+              href={DPM_DRIVE_ROOT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition whitespace-nowrap"
+              title="Buka Folder Google Drive DPM FASILKOM (5 TB)"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-slate-500" />
+              <span>Drive</span>
+            </a>
+          )}
           {!isGuest && (
             <button
               type="button"
@@ -213,15 +301,20 @@ export default function DetailDokumentasiTab({
 
       {/* Form Tambah Media Baru */}
       {isAddingMedia && !isGuest && (
-        <form onSubmit={handleSubmitMedia} className="p-4 sm:p-5 rounded-2xl border border-red-200 bg-red-50/50 space-y-4 animate-in fade-in-50">
+        <form ref={formRef} onSubmit={handleSubmitMedia} className="scroll-mt-2 p-4 sm:p-5 rounded-2xl border border-red-200 bg-red-50/50 space-y-4 animate-in fade-in-50">
           <div className="flex items-center justify-between border-b border-red-100 pb-2.5">
             <span className="font-extrabold text-xs text-red-900 flex items-center gap-1.5">
               <Camera className="w-4 h-4 text-red-600" />
               <span>Tambah Dokumentasi Baru</span>
             </span>
-            <span className="text-[10px] text-red-700 font-semibold">
-              Format: JPG, PNG, WebP, MP4, atau Link URL
-            </span>
+            <button
+              type="button"
+              onClick={() => setIsAddingMedia(false)}
+              className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              aria-label="Tutup form dokumentasi"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Pemilih Tipe Media (Foto vs Video) */}
@@ -297,13 +390,24 @@ export default function DetailDokumentasiTab({
           {/* Input Sumber Berkas / URL */}
           {sourceType === 'upload' ? (
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Pilih Berkas {mediaType === 'image' ? 'Foto (JPG, PNG, WebP)' : 'Video Pendek (MP4, WebM)'}:
-              </label>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Pilih Berkas {mediaType === 'image' ? 'Foto (JPG, PNG, WebP)' : 'Video (MP4, WebM, MOV)'}:
+                </label>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  driveStorageService.isConfigured
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}>
+                  {driveStorageService.isConfigured
+                    ? `Google Drive · Folder ${mediaType === 'image' ? 'Foto' : 'Video'}`
+                    : 'Drive belum dihubungkan (lokal)'}
+                </span>
+              </div>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept={mediaType === 'image' ? 'image/*' : 'video/mp4,video/webm'}
+                accept={mediaType === 'image' ? 'image/*' : 'video/mp4,video/webm,video/quicktime'}
                 onChange={handleFileChange}
                 className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700 file:cursor-pointer border border-slate-200 rounded-xl bg-white p-1"
               />
@@ -311,6 +415,20 @@ export default function DetailDokumentasiTab({
                 <p className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 mt-1">
                   <CheckCircle2 className="w-3 h-3" />
                   <span>Berkas dipilih: {uploadedFileName} ({uploadedFileSize})</span>
+                </p>
+              )}
+              {!driveStorageService.isConfigured && (
+                <p className="text-[10px] text-slate-600">
+                  Untuk menyimpan permanen di Drive 5 TB sebelum Apps Script aktif, unggah ke{' '}
+                  <a
+                    href={DPM_DRIVE_ROOT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-slate-900 underline"
+                  >
+                    Folder Drive DPM
+                  </a>{' '}
+                  lalu tempel tautannya di mode <strong>Link URL</strong>.
                 </p>
               )}
             </div>
@@ -429,16 +547,25 @@ export default function DetailDokumentasiTab({
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
+              disabled={isUploadingDrive}
               onClick={handleResetForm}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100 transition cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs transition cursor-pointer"
+              disabled={isUploadingDrive}
+              className="px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-slate-400 text-white font-bold text-xs shadow-xs transition cursor-pointer inline-flex items-center gap-1.5"
             >
-              Simpan Dokumentasi
+              {isUploadingDrive && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>
+                {isUploadingDrive
+                  ? `Mengunggah ke Drive (${mediaType === 'image' ? 'Foto' : 'Video'})...`
+                  : driveStorageService.isConfigured && sourceType === 'upload'
+                    ? `Unggah ke Drive (${mediaType === 'image' ? 'Foto' : 'Video'})`
+                    : 'Simpan Dokumentasi'}
+              </span>
             </button>
           </div>
         </form>
