@@ -118,9 +118,8 @@ export const structuralMembers = [
     deskripsi: 'Sekretaris 1 memimpin tata kelola administrasi umum, legalitas persuratan resmi, dan repositori kearsipan DPM FASILKOM.',
     tupoksi: [
       'Membuat surat resmi dan undangan kelembagaan dewan perwakilan.',
-      'Mengkoordinasikan penyusunan notulen resmi sidang pleno, hearing, dan rapat koordinasi.',
+      'Mengkoordinasikan penyusunan notulen Sidang dan Rapat atau acara lain.',
       'Mengelola arsip dokumen organisasi secara tertib, digital, dan terstruktur.',
-      'Menyusun jadwal rapat kelembagaan dan kalender agenda kegiatan dewan.',
       'Membantu menyusun laporan administrasi kelembagaan DPM FASILKOM.'
     ],
     fokusInti: 'Menjamin ketertiban arsip, legalitas korespondensi, dan kelancaran sirkulasi administrasi organisasi DPM.',
@@ -150,7 +149,7 @@ export const structuralMembers = [
     tupoksi: [
       'Mengelola pemasukan dan pengeluaran kas operasional internal organisasi.',
       'Menyusun dan mengamati rencana anggaran keuangan DPM.',
-      'Membuat laporan keuangan berkala untuk dipertanggungjawabkan dalam pleno.',
+      'Membuat laporan keuangan untuk internal DPM.',
       'Mengawasi penggunaan dana program kerja internal dewan perwakilan.',
       'Menyimpan bukti transaksi, faktur, nota belanja, dan dokumen keuangan resmi.'
     ],
@@ -179,9 +178,11 @@ export const structuralMembers = [
     instagram: '',
     deskripsi: 'Bendahara 2 mendampingi Bendahara 1 dalam pencatatan transaksi kas internal, pengarsipan nota, dan pelaporan keuangan berkala.',
     tupoksi: [
-      'Membantu pencatatan pemasukan dan pengeluaran kas operasional internal DPM.',
-      'Mengarsipkan bukti pembayaran, kuitansi, dan nota transaksi secara digital.',
-      'Mendukung penyusunan laporan keuangan berkala untuk rapat pleno.'
+      'Mengelola pemasukan dan pengeluaran kas operasional internal organisasi.',
+      'Menyusun dan mengamati rencana anggaran keuangan DPM.',
+      'Membuat laporan keuangan untuk internal DPM.',
+      'Mengawasi penggunaan dana program kerja internal dewan perwakilan.',
+      'Menyimpan bukti transaksi, faktur, nota belanja, dan dokumen keuangan resmi.'
     ],
     fokusInti: 'Menjaga kerapian pembukuan dan kelengkapan bukti transaksi kas internal DPM FASILKOM.',
     motto: 'Ketelitian pencatatan adalah kunci akuntabilitas keuangan organisasi.'
@@ -208,10 +209,10 @@ export const structuralMembers = [
     instagram: '',
     deskripsi: 'Sekretaris 2 bertugas mendukung administrasi operasional, pencatatan risalah rapat pleno, dan sirkulasi surat masuk/keluar.',
     tupoksi: [
-      'Membantu penyusunan surat operasional dan notulensi risalah rapat internal dewan.',
-      'Mengelola pencatatan administrasi surat masuk dan keluar secara digital.',
-      'Mendokumentasikan absensi persidangan dan memfasilitasi kebutuhan administrasi sidang.',
-      'Mendukung pendokumentasian berkas persuratan dan pengarsipan evaluasi proker.'
+      'Membuat surat resmi dan undangan kelembagaan dewan perwakilan.',
+      'Mengkoordinasikan penyusunan notulen Sidang dan Rapat atau acara lain.',
+      'Mengelola arsip dokumen organisasi secara tertib, digital, dan terstruktur.',
+      'Membantu menyusun laporan administrasi kelembagaan DPM FASILKOM.'
     ],
     fokusInti: 'Mendukung kelancaran operasional kesekretariatan harian dan ketertiban tata kelola dokumen parlemen.',
     motto: 'Administrasi yang tertib adalah pilar utama keteraturan organisasi mahasiswa.'
@@ -383,9 +384,7 @@ export const structuralMembers = [
     tupoksi: [
       'Menyampaikan informasi kegiatan DPM kepada seluruh mahasiswa FASILKOM.',
       'Mengelola media komunikasi resmi dan publikasi organisasi (Portal Web AUDITMAWA & Instagram).',
-      'Mendokumentasikan seluruh kegiatan, sidang pleno, hearing, dan audiensi resmi DPM.',
-      'Membantu menyebarkan hasil rapat atau informasi penting yang dapat dipublikasikan ke publik.',
-      'Menjaga komunikasi dan relasi positif yang terbuka antara DPM dan mahasiswa.'
+      'Mendokumentasikan seluruh kegiatan, sidang pleno, hearing, dan audiensi resmi DPM.'
     ],
     fokusInti: 'Komisi Kominfo memastikan informasi mengenai DPM dapat tersampaikan dengan jelas, tepat, dan mudah diakses mahasiswa.',
     motto: 'Komunikasi yang transparan adalah jembatan kepercayaan antara mahasiswa dan parlemen.'

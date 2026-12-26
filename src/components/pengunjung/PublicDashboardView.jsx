@@ -33,12 +33,6 @@ export default function PublicDashboardView() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Akses Publik Terbuka
-            </span>
-          </div>
         </div>
       </header>
 

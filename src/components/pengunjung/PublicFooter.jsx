@@ -4,7 +4,6 @@ import {
   MapPin, 
   ExternalLink,
   Globe,
-  Building2,
   ChevronRight,
   Navigation
 } from 'lucide-react';
@@ -133,11 +132,10 @@ export default function PublicFooter() {
           </nav>
         </div>
 
-        {/* Kartu Sekretariat Horizontal Ringkas */}
+        {/* Kartu Lokasi Horizontal Ringkas */}
         <div className="pt-4 border-t border-slate-100 space-y-2">
           <h4 className="text-[10.5px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-            <Building2 className="w-3.5 h-3.5 text-[#8B1015]" />
-            <span>&amp; Lokasi</span>
+            <span>Lokasi</span>
           </h4>
           <a
             href={MAPS_URL}
@@ -279,11 +277,10 @@ export default function PublicFooter() {
             </div>
           </div>
 
-          {/* Kolom 4: Sekretariat & Tampilan Google Maps */}
+          {/* Kolom 4: Lokasi & Tampilan Google Maps */}
           <div className="col-span-4 space-y-3">
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-[#8B1015]" />
-              <span>Sekretariat &amp; Lokasi</span>
+              <span>Lokasi</span>
             </h4>
             
             <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs flex flex-col group">
@@ -315,10 +312,7 @@ export default function PublicFooter() {
 
               <div className="p-3.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-extrabold text-xs text-slate-900 leading-tight truncate">
-                    Gedung FASILKOM
-                  </p>
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  <p className="text-xs font-semibold text-slate-700 truncate">
                     Jl. Meruya Selatan No. 1, Jakarta Barat
                   </p>
                 </div>

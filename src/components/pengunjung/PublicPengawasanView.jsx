@@ -31,12 +31,6 @@ export default function PublicPengawasanView() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200/70">
-              <span className="w-2 h-2 rounded-full bg-red-600" />
-              Komisi Pengawasan DPM
-            </span>
-          </div>
         </div>
       </header>
 
