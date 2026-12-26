@@ -1245,11 +1245,39 @@ export const useStore = create(
 
       // UPDATE DETAIL LENGKAP PROKER
       updateProkerDetails: (prokerId, updatedData) => {
+        const existing = get().prokers.find(p => p.id === prokerId);
+        const merged = existing ? { ...existing, ...updatedData } : null;
+
         set((state) => ({
           prokers: state.prokers.map(p => 
             p.id === prokerId ? { ...p, ...updatedData } : p
           )
         }));
+
+        if (isSupabaseConfigured && merged) {
+          const payload = {
+            ...(updatedData.description !== undefined ? { description: merged.description || '' } : {}),
+            ...(updatedData.rab !== undefined ? { rab: Number(merged.rab) || 0 } : {}),
+            ...(updatedData.tujuan !== undefined ||
+            updatedData.kepanitiaan !== undefined ||
+            updatedData.rundown !== undefined ||
+            updatedData.rabBreakdown !== undefined
+              ? {
+                  proposal_data: {
+                    ...(merged.proposal || {}),
+                    ...(merged.tujuan !== undefined ? { tujuan: merged.tujuan } : {}),
+                    ...(merged.kepanitiaan !== undefined ? { kepanitiaan: merged.kepanitiaan } : {}),
+                    ...(merged.rundown !== undefined ? { rundown: merged.rundown } : {}),
+                    ...(merged.rabBreakdown !== undefined ? { rabBreakdown: merged.rabBreakdown } : {})
+                  }
+                }
+              : {})
+          };
+          if (Object.keys(payload).length > 0) {
+            prokerService.updateProker(prokerId, payload)
+              .catch(err => console.warn('[useStore] updateProkerDetails cloud sync error:', err));
+          }
+        }
       },
 
       // SUBMIT REVISI PROPOSAL OLEH ORMAWA

@@ -31,51 +31,22 @@ import DetailRabTab from './detail-tabs/TabRAB';
 import DetailDokumentasiTab from './detail-tabs/TabDokumentasi';
 import DetailLpjTab from './detail-tabs/TabLPJ';
 
-const DEFAULT_TUJUAN = [
-  'Menetapkan pedoman dan strategi pelaksanaan program kerja organisasi.',
-  'Meningkatkan transparansi, akuntabilitas, dan sinergi antar fungsionaris ormawa.',
-  'Memfasilitasi aspirasi serta kebutuhan pengembangan kapasitas mahasiswa Fasilkom.',
-  'Menghasilkan output kegiatan yang terukur dan berdampak nyata bagi sivitas akademika.'
-];
+const DEFAULT_TUJUAN = [];
 
 function getDefaultDeskripsi(proker) {
-  return proker?.description || 
-    `Program kerja resmi yang diselenggarakan oleh ${proker?.ormawaId?.toUpperCase() || 'Ormawa'} untuk memperkuat koordinasi, kompetensi, dan capaian target organisasi mahasiswa Fakultas Ilmu Komputer Universitas Mercu Buana. Kegiatan ini dirancang terstruktur dengan memperhatikan efisiensi anggaran dan kepatuhan terhadap regulasi DPM FASILKOM.`;
+  return proker?.description || '';
 }
 
-function getDefaultPanitia(proker) {
-  return [
-    { role: 'Ketua Pelaksana', name: proker?.pic || 'Penanggung Jawab', contact: proker?.picContact || '0812-9876-5432', division: 'BPH Panitia' },
-    { role: 'Sekretaris Pelaksana', name: 'Aisyah Putri', contact: '0813-1122-3344', division: 'Kesekretariatan' },
-    { role: 'Bendahara Pelaksana', name: 'Rian Pratama', contact: '0812-5566-7788', division: 'Keuangan' },
-    { role: 'Koordinator Sie Acara', name: 'Dimas Aditya', contact: '0819-3344-5566', division: 'Divisi Acara' },
-    { role: 'Koordinator Perlengkapan', name: 'Fajar Nugraha', contact: '0857-7788-9900', division: 'Divisi Logistik' },
-    { role: 'Koordinator Konsumsi', name: 'Nabila Zahra', contact: '0821-4455-6677', division: 'Divisi Konsumsi' },
-    { role: 'Koordinator Humas & PDD', name: 'Kevin Sanjaya', contact: '0878-9900-1122', division: 'Divisi Humas & Dokumentasi' }
-  ];
+function getDefaultPanitia() {
+  return [];
 }
 
-function getDefaultRundown(proker) {
-  return [
-    { time: '08:00 - 08:30', session: 'Registrasi & Presensi Peserta', pic: 'Kesekretariatan', note: 'Pengecekan daftar hadir dan pembagian name tag peserta' },
-    { time: '08:30 - 09:00', session: 'Pembukaan & Menyanyikan Indonesia Raya', pic: 'Sie Acara & MC', note: 'Menyanyikan lagu kebangsaan dipandu dirigen' },
-    { time: '09:00 - 09:30', session: 'Sambutan Ketua Pelaksana & BPH Ormawa', pic: proker?.pic || 'Ketua Panitia', note: 'Laporan kesiapan dan sambutan perwakilan ormawa' },
-    { time: '09:30 - 11:30', session: 'Sesi Inti / Sidang Pleno / Materi Acara', pic: 'Presidium / Narasumber', note: 'Pelaksanaan agenda inti sesuai jadwal' },
-    { time: '11:30 - 12:30', session: 'ISHOMA (Istirahat, Sholat, Makan)', pic: 'Sie Konsumsi & Logistik', note: 'Pembagian konsumsi makan siang dan ibadah' },
-    { time: '12:30 - 14:00', session: 'Sesi Diskusi, Tanya Jawab & Pleno', pic: 'Sie Acara', note: 'Pembahasan draft hasil dan perumusan keputusan' },
-    { time: '14:00 - 14:30', session: 'Evaluasi Panitia, Foto Bersama & Penutupan', pic: 'PDD & MC', note: 'Foto dokumentasi seluruh peserta dan penutupan resmi' }
-  ];
+function getDefaultRundown() {
+  return [];
 }
 
-function getDefaultRabBreakdown(proker) {
-  const totalRabInitial = proker?.rab || 500000;
-  return [
-    { pos: 'Kesekretariatan & Administrasi', desc: 'Penggandaan dokumen, map, cetak notulensi, ID Card', subtotal: Math.round(totalRabInitial * 0.15) },
-    { pos: 'Konsumsi Peserta & Panitia', desc: 'Snack box, air mineral, dan makan siang panitia', subtotal: Math.round(totalRabInitial * 0.45) },
-    { pos: 'Perlengkapan, Tempat & Sound', desc: 'Sewa perlengkapan pendukung, kabel, banner', subtotal: Math.round(totalRabInitial * 0.25) },
-    { pos: 'Publikasi, Dokumentasi & P3K', desc: 'Cetak spanduk panggung, obat-obatan cadangan', subtotal: Math.round(totalRabInitial * 0.10) },
-    { pos: 'Dana Operasional Tak Terduga', desc: 'Biaya darurat kebutuhan mendesak hari-H', subtotal: totalRabInitial - (Math.round(totalRabInitial * 0.15) + Math.round(totalRabInitial * 0.45) + Math.round(totalRabInitial * 0.25) + Math.round(totalRabInitial * 0.10)) }
-  ];
+function getDefaultRabBreakdown() {
+  return [];
 }
 
 function ReceiptPreviewModal({ previewRabReceipt, onClose }) {
@@ -242,7 +213,7 @@ export default function DetailProkerModal({
     logo: ''
   };
 
-  const totalRabCurrent = rabItems.reduce((acc, curr) => acc + (Number(curr.subtotal) || 0), 0) || proker.rab || 500000;
+  const totalRabCurrent = rabItems.reduce((acc, curr) => acc + (Number(curr.subtotal) || 0), 0) || proker.rab || 0;
   const realisasiDana = proker.realisasiDana || 0;
   const selisihRab = totalRabCurrent - realisasiDana;
 

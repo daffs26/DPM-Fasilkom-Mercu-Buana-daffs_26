@@ -90,7 +90,13 @@ export function mapProkerToSupabase(proker, createdBy) {
     rab: Number(proker.rab) || 0,
     description: proker.description || '',
     status: proker.status || 'draft',
-    proposal_data: proker.proposal || {},
+    proposal_data: {
+      ...(proker.proposal || {}),
+      ...(proker.tujuan !== undefined ? { tujuan: proker.tujuan } : {}),
+      ...(proker.kepanitiaan !== undefined ? { kepanitiaan: proker.kepanitiaan } : {}),
+      ...(proker.rundown !== undefined ? { rundown: proker.rundown } : {}),
+      ...(proker.rabBreakdown !== undefined ? { rabBreakdown: proker.rabBreakdown } : {})
+    },
     inspection_data: proker.inspection || {},
     lpj_data: {
       ...(proker.lpj || {}),
