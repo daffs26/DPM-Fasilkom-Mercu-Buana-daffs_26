@@ -14,8 +14,7 @@ import {
   X, 
   LogOut,
   ChevronDown,
-  SlidersHorizontal,
-  RotateCcw
+  SlidersHorizontal
 } from 'lucide-react';
 import { 
   isViewerOnly, 
@@ -138,7 +137,7 @@ function SidebarNavList({
   );
 }
 
-function SidebarFooter({ currentUser, onLogout, onReset }) {
+function SidebarFooter({ currentUser, onLogout }) {
   const ormawas = useStore(state => state.ormawas);
   if (!currentUser) return null;
   const isViewer = isViewerOnly(currentUser.role);
@@ -186,17 +185,6 @@ function SidebarFooter({ currentUser, onLogout, onReset }) {
         <LogOut className="w-3.5 h-3.5" />
         <span>{isViewer ? 'Keluar Mode Pelihat' : 'Keluar Akun'}</span>
       </button>
-
-      {!isViewer && (
-        <button
-          type="button"
-          onClick={onReset}
-          className="w-full min-h-[38px] flex items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 py-1.5 font-medium transition cursor-pointer active:scale-98 touch-manipulation"
-        >
-          <RotateCcw className="w-3 h-3 text-slate-400" />
-          <span>Reset Data Demo</span>
-        </button>
-      )}
     </div>
   );
 }
@@ -215,7 +203,6 @@ export default function Sidebar({ isOpen, onClose }) {
     currentUser,
     users = [],
     logout,
-    resetToDefaultData,
     lastReadHistoryCount = 0,
     markHistoryAsRead,
     hasSeenTemplateTab = false,
@@ -229,7 +216,6 @@ export default function Sidebar({ isOpen, onClose }) {
     currentUser: state.currentUser,
     users: state.users,
     logout: state.logout,
-    resetToDefaultData: state.resetToDefaultData,
     lastReadHistoryCount: state.lastReadHistoryCount,
     markHistoryAsRead: state.markHistoryAsRead,
     hasSeenTemplateTab: state.hasSeenTemplateTab,
@@ -266,12 +252,6 @@ export default function Sidebar({ isOpen, onClose }) {
   const handleLogout = () => {
     if (window.confirm(currentUser?.role === 'guest' ? 'Keluar dari mode tamu publik?' : 'Yakin ingin keluar dari akun?')) {
       logout();
-    }
-  };
-
-  const handleReset = () => {
-    if (window.confirm('Reset data ke kondisi awal demo DPM?')) {
-      resetToDefaultData();
     }
   };
 
@@ -399,7 +379,6 @@ export default function Sidebar({ isOpen, onClose }) {
         <SidebarFooter 
           currentUser={currentUser} 
           onLogout={handleLogout} 
-          onReset={handleReset} 
         />
       </aside>
 
@@ -453,7 +432,6 @@ export default function Sidebar({ isOpen, onClose }) {
         <SidebarFooter 
           currentUser={currentUser} 
           onLogout={handleLogout} 
-          onReset={handleReset} 
         />
       </aside>
     </>
