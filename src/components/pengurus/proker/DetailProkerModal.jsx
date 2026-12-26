@@ -551,10 +551,10 @@ export default function DetailProkerModal({
                 setIsEditingDeskripsi={setIsEditingDeskripsi}
                 deskripsiText={deskripsiText}
                 setDeskripsiText={setDeskripsiText}
-                defaultDeskripsi={defaultDeskripsi}
+                defaultDeskripsi={getDefaultDeskripsi(proker)}
                 tujuanItems={tujuanItems}
                 setTujuanItems={setTujuanItems}
-                defaultTujuan={defaultTujuan}
+                defaultTujuan={DEFAULT_TUJUAN}
                 newTujuanInput={newTujuanInput}
                 setNewTujuanInput={setNewTujuanInput}
                 handleSaveDeskripsiTujuan={handleSaveDeskripsiTujuan}
