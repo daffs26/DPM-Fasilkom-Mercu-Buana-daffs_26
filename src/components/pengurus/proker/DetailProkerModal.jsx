@@ -452,6 +452,13 @@ export default function DetailProkerModal({
     updateProkerDetails(proker.id, { documentation: updated });
   };
 
+  const handleUpdateMediaBatch = (patchesById) => {
+    if (!patchesById || Object.keys(patchesById).length === 0) return;
+    const updated = mediaItems.map((m) => (patchesById[m.id] ? { ...m, ...patchesById[m.id] } : m));
+    setMediaItems(updated);
+    updateProkerDetails(proker.id, { documentation: updated });
+  };
+
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -631,6 +638,7 @@ export default function DetailProkerModal({
                 mediaItems={mediaItems}
                 onAddMedia={handleAddMedia}
                 onDeleteMedia={handleDeleteMedia}
+                onUpdateMediaBatch={handleUpdateMediaBatch}
               />
             )}
 

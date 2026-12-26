@@ -110,47 +110,112 @@ export const driveStorageService = {
 
     try {
       const base64Data = await fileToBase64(file);
-      const response = await fetch(DRIVE_UPLOAD_URL, {
-        method: 'POST',
-        // text/plain menghindari CORS preflight OPTIONS pada Google Apps Script Web App
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          token: DRIVE_UPLOAD_TOKEN || undefined,
-          fileName: file.name,
-          mimeType: file.type || (type === 'video' ? 'video/mp4' : 'image/jpeg'),
-          base64Data,
-          type,
-          prokerTitle,
-        }),
+      return await this._postBase64({
+        base64Data,
+        fileName: file.name,
+        mimeType: file.type || (type === 'video' ? 'video/mp4' : 'image/jpeg'),
+        fileSizeBytes: file.size,
+        type,
+        prokerTitle,
       });
-
-      const data = await response.json();
-      if (!data?.success) {
-        return {
-          success: false,
-          error: data?.error || 'Google Drive menolak unggahan. Periksa izin & token Apps Script.',
-        };
-      }
-
-      const sizeInKb = Math.round(file.size / 1024);
-      const fileSize = sizeInKb > 1024 ? `${(sizeInKb / 1024).toFixed(1)} MB` : `${sizeInKb} KB`;
-
-      return {
-        success: true,
-        fileId: data.fileId,
-        fileName: data.fileName || file.name,
-        fileSize,
-        folderName: data.folderName || '',
-        viewUrl: data.viewUrl,
-        previewUrl: data.previewUrl,
-        directImageUrl: data.directImageUrl,
-        url: type === 'image' ? data.directImageUrl || data.viewUrl : data.viewUrl,
-      };
     } catch (err) {
       return {
         success: false,
         error: err?.message || 'Koneksi ke Google Drive gagal. Pastikan Web App URL aktif dan akses diset Anyone.',
       };
     }
+  },
+
+  /**
+   * Kirim media yang sudah tersimpan lokal (format data:image/... atau data:video/...) ke folder proker di Google Drive.
+   */
+  async uploadDataUrl({ dataUrl, fileName, type, prokerTitle = '' }) {
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
+      return { success: false, error: 'Media bukan berkas lokal yang bisa dikirim ke Drive.' };
+    }
+
+    if (!isDriveUploadConfigured) {
+      return {
+        success: false,
+        notConfigured: true,
+        error:
+          'Endpoint Google Drive (VITE_GOOGLE_DRIVE_UPLOAD_URL) belum dihubungkan. Deploy Apps Script lalu masukkan URL-nya ke environment Vercel.',
+      };
+    }
+
+    const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (!match) {
+      return { success: false, error: 'Format data media tidak valid.' };
+    }
+
+    const mimeType = match[1];
+    const base64Data = match[2];
+    const estimatedBytes = Math.floor((base64Data.length * 3) / 4);
+    const ext = (mimeType.split('/')[1] || (type === 'video' ? 'mp4' : 'jpg')).replace('jpeg', 'jpg');
+    const safeName = (fileName || `${type === 'video' ? 'video' : 'foto'}-${Date.now()}.${ext}`).trim();
+
+    if (type === 'image' && estimatedBytes > MAX_DRIVE_IMAGE_BYTES) {
+      return { success: false, error: 'Ukuran foto melebihi batas 10 MB untuk kirim langsung ke Drive.' };
+    }
+    if (type === 'video' && estimatedBytes > MAX_DRIVE_VIDEO_BYTES) {
+      return { success: false, error: 'Ukuran video melebihi batas 30 MB untuk kirim langsung ke Drive.' };
+    }
+
+    try {
+      return await this._postBase64({
+        base64Data,
+        fileName: safeName,
+        mimeType,
+        fileSizeBytes: estimatedBytes,
+        type,
+        prokerTitle,
+      });
+    } catch (err) {
+      return {
+        success: false,
+        error: err?.message || 'Gagal mengirim media ke Google Drive.',
+      };
+    }
+  },
+
+  async _postBase64({ base64Data, fileName, mimeType, fileSizeBytes, type, prokerTitle }) {
+    const response = await fetch(DRIVE_UPLOAD_URL, {
+      method: 'POST',
+      // text/plain menghindari CORS preflight OPTIONS pada Google Apps Script Web App
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        token: DRIVE_UPLOAD_TOKEN || undefined,
+        fileName,
+        mimeType,
+        base64Data,
+        type,
+        prokerTitle,
+      }),
+    });
+
+    const data = await response.json();
+    if (!data?.success) {
+      return {
+        success: false,
+        error: data?.error || 'Google Drive menolak unggahan. Periksa izin & token Apps Script.',
+      };
+    }
+
+    const sizeInKb = Math.round((fileSizeBytes || 0) / 1024);
+    const fileSize = sizeInKb > 1024 ? `${(sizeInKb / 1024).toFixed(1)} MB` : `${sizeInKb} KB`;
+
+    return {
+      success: true,
+      fileId: data.fileId,
+      fileName: data.fileName || fileName,
+      fileSize,
+      folderId: data.folderId || '',
+      folderName: data.folderName || '',
+      folderUrl: data.folderUrl || DPM_DRIVE_ROOT_URL,
+      viewUrl: data.viewUrl,
+      previewUrl: data.previewUrl,
+      directImageUrl: data.directImageUrl,
+      url: type === 'image' ? data.directImageUrl || data.viewUrl : data.viewUrl,
+    };
   },
 };

@@ -62,7 +62,8 @@ export default function DetailDokumentasiTab({
   proker: _proker,
   mediaItems = [],
   onAddMedia,
-  onDeleteMedia
+  onDeleteMedia,
+  onUpdateMediaBatch
 }) {
   const currentUser = useStore(state => state.currentUser);
   const isGuest = !currentUser || currentUser?.role === 'guest' || currentUser?.role === 'civitas';
@@ -80,6 +81,12 @@ export default function DetailDokumentasiTab({
   const [isUploadingDrive, setIsUploadingDrive] = useState(false);
   const [uploadProgressText, setUploadProgressText] = useState('');
   const [formError, setFormError] = useState('');
+
+  // State kirim media yang sudah ada ke Google Drive (per folder proker)
+  const [isSyncingExisting, setIsSyncingExisting] = useState(false);
+  const [syncingItemId, setSyncingItemId] = useState(null);
+  const [syncProgressText, setSyncProgressText] = useState('');
+  const [syncFeedback, setSyncFeedback] = useState(null); // { type: 'success' | 'error' | 'info', message, folderUrl? }
 
   // Filter gallery
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'image' | 'video'
@@ -114,6 +121,94 @@ export default function DetailDokumentasiTab({
   const maxCountForType = mediaType === 'image' ? MAX_PHOTOS_PER_PROKER : MAX_VIDEOS_PER_PROKER;
   const currentCountForType = mediaType === 'image' ? photoCount : videoCount;
   const remainingSlots = Math.max(0, maxCountForType - currentCountForType);
+
+  const unsyncedLocalMedia = mediaItems.filter(
+    (m) => m.storage !== 'google_drive' && typeof m.url === 'string' && m.url.startsWith('data:')
+  );
+  const prokerDriveFolderUrl =
+    mediaItems.find((m) => m.driveFolderUrl)?.driveFolderUrl || DPM_DRIVE_ROOT_URL;
+
+  // Kirim 1 atau semua media lokal yang sudah ada ke folder nama proker di Google Drive
+  const handleSendExistingToDrive = async (targetItems) => {
+    const queue = Array.isArray(targetItems) ? targetItems : [targetItems];
+    const sendable = queue.filter(
+      (m) => m && m.storage !== 'google_drive' && typeof m.url === 'string' && m.url.startsWith('data:')
+    );
+    if (sendable.length === 0 || isSyncingExisting) return;
+
+    setSyncFeedback(null);
+
+    if (!driveStorageService.isConfigured) {
+      setSyncFeedback({
+        type: 'info',
+        message: `Endpoint kirim otomatis Google Drive belum dihubungkan. Deploy skrip Apps Script (folder otomatis "${_proker?.title || 'Nama Proker'}"), lalu atur VITE_GOOGLE_DRIVE_UPLOAD_URL di Vercel.`,
+        folderUrl: DPM_DRIVE_ROOT_URL,
+      });
+      return;
+    }
+
+    setIsSyncingExisting(true);
+    if (sendable.length === 1) setSyncingItemId(sendable[0].id);
+
+    const patchesById = {};
+    const errors = [];
+    let lastFolderUrl = prokerDriveFolderUrl;
+    let lastFolderName = _proker?.title || 'Dokumentasi';
+
+    for (let i = 0; i < sendable.length; i++) {
+      const item = sendable[i];
+      setSyncProgressText(sendable.length > 1 ? `Mengirim ${i + 1}/${sendable.length}...` : 'Mengirim...');
+      const res = await driveStorageService.uploadDataUrl({
+        dataUrl: item.url,
+        fileName: item.fileName || `${item.title || 'media'}.${item.type === 'video' ? 'mp4' : 'jpg'}`,
+        type: item.type || 'image',
+        prokerTitle: _proker?.title || '',
+      });
+      if (!res.success) {
+        errors.push(`${item.title || item.fileName || 'Media'}: ${res.error || 'gagal'}`);
+        continue;
+      }
+      if (res.folderUrl) lastFolderUrl = res.folderUrl;
+      if (res.folderName) lastFolderName = res.folderName;
+      patchesById[item.id] = {
+        url: res.url,
+        storage: 'google_drive',
+        driveFileId: res.fileId,
+        driveFolder: res.folderName,
+        driveFolderUrl: res.folderUrl,
+        viewUrl: res.viewUrl,
+        previewUrl: res.previewUrl,
+      };
+    }
+
+    const sentCount = Object.keys(patchesById).length;
+    if (sentCount > 0 && onUpdateMediaBatch) {
+      onUpdateMediaBatch(patchesById);
+    }
+
+    setIsSyncingExisting(false);
+    setSyncingItemId(null);
+    setSyncProgressText('');
+
+    if (errors.length > 0 && sentCount === 0) {
+      setSyncFeedback({
+        type: 'error',
+        message: `Gagal mengirim ke Drive: ${errors.join(' · ')}`,
+      });
+    } else if (errors.length > 0) {
+      setSyncFeedback({
+        type: 'info',
+        message: `${sentCount} media terkirim ke folder "${lastFolderName}", ${errors.length} gagal (${errors[0]}).`,
+        folderUrl: lastFolderUrl,
+      });
+    } else {
+      setSyncFeedback({
+        type: 'success',
+        message: `${sentCount} media berhasil dikirim ke folder Drive "${lastFolderName}".`,
+        folderUrl: lastFolderUrl,
+      });
+    }
+  };
 
   const readFileAsDataUrl = (file) =>
     new Promise((resolve, reject) => {
@@ -272,6 +367,7 @@ export default function DetailDokumentasiTab({
             storage: 'google_drive',
             driveFileId: uploadRes.fileId,
             driveFolder: uploadRes.folderName,
+            driveFolderUrl: uploadRes.folderUrl,
             viewUrl: uploadRes.viewUrl,
             previewUrl: uploadRes.previewUrl,
           };
@@ -361,19 +457,40 @@ export default function DetailDokumentasiTab({
 
   return (
     <div className="space-y-4">
-      {/* Header Bar */}
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="font-extrabold text-xs text-slate-900">
-          Dokumentasi <span className="font-semibold text-slate-400 tabular-nums">({mediaItems.length})</span>
-        </h4>
+      {/* Header Bar (hirarki tenang: 1 CTA utama, aksi sekunder outline) */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-baseline gap-1.5">
+          <h4 className="font-bold text-sm text-slate-900 tracking-tight">Dokumentasi</h4>
+          <span className="text-xs font-medium text-slate-400 tabular-nums">{mediaItems.length}</span>
+        </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          {!isGuest && unsyncedLocalMedia.length > 0 && (
+            <button
+              type="button"
+              disabled={isSyncingExisting}
+              onClick={() => handleSendExistingToDrive(unsyncedLocalMedia)}
+              title={`Kirim ${unsyncedLocalMedia.length} media ke folder Drive "${_proker?.title || 'Proker'}" (otomatis buat folder jika belum ada)`}
+              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 text-slate-700 hover:text-slate-900 font-semibold text-xs transition cursor-pointer disabled:cursor-not-allowed whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/15"
+            >
+              {isSyncingExisting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" />
+              ) : (
+                <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
+              )}
+              <span>
+                {isSyncingExisting
+                  ? syncProgressText || 'Mengirim...'
+                  : `Kirim ke Drive (${unsyncedLocalMedia.length})`}
+              </span>
+            </button>
+          )}
           {!isGuest && (
             <a
-              href={DPM_DRIVE_ROOT_URL}
+              href={prokerDriveFolderUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition whitespace-nowrap"
+              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-semibold text-xs transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/15"
               title="Buka Folder Google Drive DPM FASILKOM (5 TB)"
             >
               <FolderOpen className="w-3.5 h-3.5 text-slate-500" />
@@ -389,7 +506,7 @@ export default function DetailDokumentasiTab({
                 setFormError('');
               }}
               title={isAllLimitReached ? `Maksimal ${MAX_PHOTOS_PER_PROKER} foto dan ${MAX_VIDEOS_PER_PROKER} video tercapai` : undefined}
-              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white font-bold text-xs transition cursor-pointer disabled:cursor-not-allowed whitespace-nowrap active:scale-95"
+              className="min-h-[36px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-500 text-white font-semibold text-xs transition cursor-pointer disabled:cursor-not-allowed whitespace-nowrap active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
             >
               {isAddingMedia ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               <span>{isAddingMedia ? 'Tutup' : 'Tambah Media'}</span>
@@ -397,6 +514,50 @@ export default function DetailDokumentasiTab({
           )}
         </div>
       </div>
+
+      {/* Status Kirim ke Drive */}
+      {syncFeedback && (
+        <div
+          role="status"
+          className={`px-3.5 py-2.5 rounded-xl border text-xs flex items-start justify-between gap-2.5 ${
+            syncFeedback.type === 'success'
+              ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-900'
+              : syncFeedback.type === 'error'
+                ? 'bg-rose-50/70 border-rose-200/80 text-rose-800'
+                : 'bg-slate-50 border-slate-200 text-slate-700'
+          }`}
+        >
+          <div className="flex items-start gap-2 min-w-0">
+            {syncFeedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+            )}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <p className="font-medium leading-snug">{syncFeedback.message}</p>
+              {syncFeedback.folderUrl && (
+                <a
+                  href={syncFeedback.folderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-slate-900 underline underline-offset-2 whitespace-nowrap"
+                >
+                  <span>Buka Folder</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSyncFeedback(null)}
+            className="p-0.5 rounded-md text-slate-400 hover:text-slate-700 cursor-pointer shrink-0 transition"
+            aria-label="Tutup notifikasi"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Form Tambah Media Baru (minimalis & tenang) */}
       {isAddingMedia && !isGuest && (
@@ -526,13 +687,15 @@ export default function DetailDokumentasiTab({
                 />
                 <UploadCloud className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition" />
                 <span className="text-xs font-semibold text-slate-700">
-                  Pilih atau seret beberapa {mediaType === 'image' ? 'foto' : 'video'} sekaligus
+                  {remainingSlots === 1
+                    ? `Pilih atau seret 1 ${mediaType === 'image' ? 'foto' : 'video'}`
+                    : `Pilih atau seret 1 hingga ${remainingSlots} ${mediaType === 'image' ? 'foto' : 'video'}`}
                 </span>
                 <span className="text-[11px] text-slate-400 tabular-nums">
                   {mediaType === 'image'
                     ? `JPG, PNG, WebP · maks. ${driveStorageService.isConfigured ? '10 MB' : '5 MB'}/file`
                     : `MP4, WebM, MOV · maks. ${driveStorageService.isConfigured ? '30 MB' : '25 MB'}/file`}
-                  {' · '}sisa kuota {remainingSlots}
+                  {' · '}minimal 1 file, sisa kuota {remainingSlots}
                 </span>
               </label>
 
@@ -714,151 +877,170 @@ export default function DetailDokumentasiTab({
           </button>
         </div>
 
-        <span className="text-[11px] text-slate-500 font-medium">
-          Menampilkan <strong className="text-slate-800 font-black tabular-nums">{filteredMedia.length}</strong> dari <span className="tabular-nums">{mediaItems.length}</span> media
+        <span className="text-[11px] text-slate-400 font-medium tabular-nums">
+          {filteredMedia.length} dari {mediaItems.length} media
         </span>
       </div>
 
       {/* Media Grid / Empty State */}
       {filteredMedia.length === 0 ? (
         <div className="p-8 sm:p-12 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center mx-auto shadow-2xs">
-            <Camera className="w-6 h-6 stroke-[1.8]" />
+          <div className="w-11 h-11 rounded-2xl bg-white border border-slate-200/90 text-slate-400 flex items-center justify-center mx-auto">
+            <Camera className="w-5 h-5 stroke-[1.75]" />
           </div>
           <div className="max-w-sm mx-auto space-y-1">
-            <h5 className="font-extrabold text-xs text-slate-800 tracking-tight">
-              Belum Ada Dokumentasi {typeFilter === 'image' ? 'Foto' : typeFilter === 'video' ? 'Video' : 'Kegiatan'}
+            <h5 className="font-semibold text-xs text-slate-800 tracking-tight">
+              Belum ada dokumentasi {typeFilter === 'image' ? 'foto' : typeFilter === 'video' ? 'video' : ''}
             </h5>
-            <p className="text-[11px] text-slate-500 leading-normal">
+            <p className="text-[11px] text-slate-500 leading-relaxed">
               {isGuest
-                ? 'Panitia belum mengunggah foto atau video dokumentasi resmi untuk kegiatan ini.'
-                : 'Unggah foto keseruan kegiatan atau sematkan tautan video dokumentasi program kerja ini.'}
+                ? 'Belum ada foto atau video dokumentasi yang dipublikasikan untuk kegiatan ini.'
+                : 'Tambahkan foto atau video kegiatan (minimal 1 file, maks. 5 foto & 5 video).'}
             </p>
           </div>
           {!isGuest && (
             <button
               type="button"
               onClick={() => setIsAddingMedia(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] h-10 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs transition cursor-pointer mt-2 active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition cursor-pointer mt-1 active:scale-[0.98]"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span className="tracking-tight">Unggah Dokumentasi Sekarang</span>
+              <span>Tambah Media</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {filteredMedia.map((item) => {
             const isVideo = item.type === 'video';
             const ytThumb = isVideo ? getYouTubeThumbnail(item.url) : null;
+            const isDriveSynced = item.storage === 'google_drive';
+            const isLocalUnsynced = !isDriveSynced && typeof item.url === 'string' && item.url.startsWith('data:');
 
             return (
-              <div
+              <article
                 key={item.id}
-                className="group bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-card hover:border-slate-300 transition-all duration-200 overflow-hidden flex flex-col justify-between"
+                className="group bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-xs transition-all duration-200 overflow-hidden flex flex-col"
               >
-                {/* Media Thumbnail Container */}
-                <div 
+                {/* Media Thumbnail (bersih, minim badge) */}
+                <div
                   onClick={() => setPreviewMediaItem(item)}
-                  className="relative aspect-video bg-slate-900 cursor-pointer overflow-hidden flex items-center justify-center"
+                  className="relative aspect-[16/10] bg-slate-100 cursor-pointer overflow-hidden flex items-center justify-center"
                 >
                   {isVideo ? (
                     ytThumb ? (
                       <img
                         src={ytThumb}
                         alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-slate-900 text-slate-400">
-                        <Film className="w-10 h-10 opacity-40" />
+                      <div className="w-full h-full flex items-center justify-center bg-slate-900 text-slate-500">
+                        <Film className="w-8 h-8 opacity-60" />
                       </div>
                     )
                   ) : (
                     <img
                       src={item.url}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   )}
 
                   {/* Play Overlay Icon for Video */}
                   {isVideo && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition">
-                      <div className="w-10 h-10 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
-                        <Play className="w-5 h-5 fill-white ml-0.5" />
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950/25 group-hover:bg-slate-950/35 transition">
+                      <div className="w-10 h-10 rounded-full bg-white/95 text-slate-900 flex items-center justify-center shadow-md group-hover:scale-105 transition">
+                        <Play className="w-4 h-4 fill-slate-900 ml-0.5" />
                       </div>
                     </div>
                   )}
 
-                  {/* Type Badge (Top Left) */}
-                  <div className="absolute top-2 left-2 flex items-center gap-1">
-                    <span className={`text-[10px] font-bold tracking-tight px-2 py-0.5 rounded-full backdrop-blur-xs flex items-center gap-1 ${
-                      isVideo
-                        ? 'bg-rose-600/90 text-white'
-                        : 'bg-slate-900/80 text-white'
-                    }`}>
-                      {isVideo ? <Video className="w-3 h-3" /> : <Camera className="w-3 h-3" />}
-                      <span>{isVideo ? 'Video' : 'Foto'}</span>
-                    </span>
-                  </div>
+                  {/* Subtle Status Badge (Top Left: hanya Video atau status Drive) */}
+                  {(isVideo || isDriveSynced) && (
+                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                      {isVideo && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-950/70 text-white backdrop-blur-xs inline-flex items-center gap-1">
+                          <Video className="w-3 h-3" />
+                          <span>Video</span>
+                        </span>
+                      )}
+                      {isDriveSynced && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-emerald-700 backdrop-blur-xs inline-flex items-center gap-1 shadow-2xs">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>Drive</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
 
-                  {/* Quick Action Overlay (Top Right) */}
-                  <div className="absolute top-2 right-2 flex items-center gap-1 opacity-90 group-hover:opacity-100 transition">
-                    {!isGuest && (
+                  {/* Quick Actions (muncul rapi saat hover di desktop) */}
+                  {!isGuest && (
+                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 opacity-95 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity duration-150">
+                      {isLocalUnsynced && (
+                        <button
+                          type="button"
+                          disabled={isSyncingExisting}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSendExistingToDrive([item]);
+                          }}
+                          className="w-7 h-7 rounded-lg bg-slate-950/65 hover:bg-slate-950 disabled:opacity-50 text-white backdrop-blur-xs flex items-center justify-center transition cursor-pointer"
+                          title={`Kirim ke folder Drive "${_proker?.title || 'Proker'}"`}
+                          aria-label={`Kirim ${item.title} ke Drive`}
+                        >
+                          {syncingItemId === item.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <UploadCloud className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onDeleteMedia(item.id);
                         }}
-                        className="w-8 h-8 rounded-lg bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center transition shadow-xs cursor-pointer active:scale-90"
+                        className="w-7 h-7 rounded-lg bg-slate-950/65 hover:bg-rose-600 text-white backdrop-blur-xs flex items-center justify-center transition cursor-pointer"
                         title="Hapus media ini"
+                        aria-label={`Hapus ${item.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Media Card Info */}
-                <div className="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                        {item.category || 'Dokumentasi'}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-medium tracking-tight">
-                        {item.uploadedAt}
-                      </span>
-                    </div>
-
-                    <h5 className="font-black text-xs text-slate-900 tracking-tight line-clamp-1 group-hover:text-red-600 transition" title={item.title}>
+                {/* Minimal Card Footer (tanpa chip kategori & tanpa teks berlebih) */}
+                <div className="px-3 py-2.5 space-y-1.5 flex-1 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <h5
+                      className="font-semibold text-xs text-slate-900 truncate min-w-0"
+                      title={item.title}
+                    >
                       {item.title}
                     </h5>
-
-                    {item.caption && (
-                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed tracking-normal font-normal">
-                        {item.caption}
-                      </p>
-                    )}
+                    <span className="text-[10.5px] text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+                      {item.uploadedAt}
+                    </span>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-medium tracking-normal truncate">
-                      Oleh: {item.uploader || 'Panitia'}
+                  <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span className="text-[10.5px] text-slate-500 truncate min-w-0">
+                      {item.uploader || 'Panitia'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setPreviewMediaItem(item)}
-                      className="min-h-[32px] px-2 py-1 text-[11px] font-bold text-red-600 hover:text-red-700 flex items-center gap-1 cursor-pointer transition active:scale-95"
+                      className="text-[11px] font-semibold text-slate-700 hover:text-slate-950 inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
                     >
-                      <span className="tracking-tight">{isVideo ? 'Putar Video' : 'Lihat Penuh'}</span>
-                      <Eye className="w-3 h-3" />
+                      <span>{isVideo ? 'Putar' : 'Lihat'}</span>
+                      <Eye className="w-3 h-3 shrink-0 text-slate-400" />
                     </button>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
