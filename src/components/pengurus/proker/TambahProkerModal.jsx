@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -144,6 +144,14 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
   const [panitiaList, setPanitiaList] = useState([]);
   const [bulkPanitiaText, setBulkPanitiaText] = useState('');
   const [bulkFeedback, setBulkFeedback] = useState('');
+  const locationTextareaRef = useRef(null);
+
+  useEffect(() => {
+    const el = locationTextareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(40, el.scrollHeight)}px`;
+  }, [location, isOpen]);
   const [singleRole, setSingleRole] = useState('');
   const [singleName, setSingleName] = useState('');
 
@@ -851,8 +859,8 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
               )}
             </div>
 
-            {/* 4. Target Peserta & Lokasi */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* 4. Target Peserta & Lokasi (full-width agar alamat panjang dari Proposal/LPJ tidak terpotong) */}
+            <div className="space-y-3">
               <div>
                 <label
                   htmlFor="proker-target-input"
@@ -877,13 +885,18 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
                 >
                   Lokasi
                 </label>
-                <input
+                <textarea
+                  ref={locationTextareaRef}
                   id="proker-location-input"
-                  type="text"
+                  rows={1}
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Auditorium / Zoom"
-                  className="w-full h-10 bg-white border border-slate-200 rounded-xl px-3.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/15 focus:border-red-500 transition"
+                  placeholder={
+                    isScanningDoc
+                      ? 'Mendeteksi lokasi dari dokumen...'
+                      : 'Terisi otomatis dari proposal/LPJ, atau ketik manual'
+                  }
+                  className="w-full min-h-[40px] bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/15 focus:border-red-500 transition resize-none overflow-hidden"
                 />
               </div>
             </div>

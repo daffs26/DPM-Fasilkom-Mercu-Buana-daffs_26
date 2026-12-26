@@ -1278,6 +1278,7 @@ export const useStore = create(
         if (isSupabaseConfigured && merged) {
           const payload = {
             ...(updatedData.description !== undefined ? { description: merged.description || '' } : {}),
+            ...(updatedData.location !== undefined ? { location: merged.location || '' } : {}),
             ...(updatedData.rab !== undefined ? { rab: Number(merged.rab) || 0 } : {}),
             ...(updatedData.tujuan !== undefined ||
             updatedData.kepanitiaan !== undefined ||

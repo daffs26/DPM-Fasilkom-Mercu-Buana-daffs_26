@@ -801,11 +801,27 @@ export function parseMetadataFromBlocks(blocks, { rundown = [], rab = null, kepa
     }
   }
 
-  // 2. Lokasi / Tempat
+  // 2. Lokasi / Tempat (mendukung label Tempat/Lokasi & alamat yang terpotong ke baris berikutnya)
   let location = '';
-  const tempatMatch = fullText.match(/\bTempat(?:\s+Kegiatan)?\s*:\s*([^\n]+)/i);
-  if (tempatMatch && !isTemplatePlaceholder(tempatMatch[1])) {
-    location = tempatMatch[1].trim();
+  const lokasiLabelRe = /^(?:Tempat\s*\/\s*Lokasi|Tempat(?:\s+(?:Kegiatan|Pelaksanaan))?|Lokasi(?:\s+(?:Kegiatan|Pelaksanaan))?)\s*:\s*(.*)$/i;
+  const nextSectionOrFieldRe = /^(?:Hari|Tanggal|Waktu|Pukul|Target|Sasaran|Nama|Peserta|Jumlah|Tema|Bentuk|Biaya|Anggaran|Penanggung\s*Jawab|Ketua|[A-Z]\.\s|\d+\.\s|SUSUNAN|PARAMETER|EVALUASI|PENUTUP|LAMPIRAN)/i;
+  const lokasiIdx = lines.findIndex((line) => lokasiLabelRe.test(line));
+  if (lokasiIdx !== -1) {
+    const match = lines[lokasiIdx].match(lokasiLabelRe);
+    const parts = [];
+    const firstPart = (match?.[1] || '').trim();
+    if (firstPart && !isTemplatePlaceholder(firstPart)) {
+      parts.push(firstPart);
+    }
+    for (let i = lokasiIdx + 1; i < Math.min(lines.length, lokasiIdx + 3); i++) {
+      const nextLine = lines[i].trim();
+      if (!nextLine || isTemplatePlaceholder(nextLine)) break;
+      if (nextSectionOrFieldRe.test(nextLine)) break;
+      if (/^[A-Za-z\s/]{2,28}\s*:/.test(nextLine)) break;
+      if (parts.length > 0 && nextLine.length > 120) break;
+      parts.push(nextLine);
+    }
+    location = parts.join(' ').replace(/\s+/g, ' ').trim();
   }
 
   // 3. PIC / Ketua Pelaksana

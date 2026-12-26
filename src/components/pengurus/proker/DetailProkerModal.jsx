@@ -487,9 +487,9 @@ export default function DetailProkerModal({
                 <span className="tabular-nums">{formatShortDateRange(proker.startDate, proker.endDate)}</span>
               </span>
               {proker.location && (
-                <span className="flex items-center gap-1.5 min-w-0 max-w-full" title={proker.location}>
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate max-w-[260px] sm:max-w-[340px]">{proker.location}</span>
+                <span className="flex items-start gap-1.5 min-w-0 max-w-full" title={proker.location}>
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                  <span className="break-words leading-snug">{proker.location}</span>
                 </span>
               )}
               <span className="flex items-center gap-1.5">
