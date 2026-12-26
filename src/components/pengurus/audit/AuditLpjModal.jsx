@@ -236,13 +236,9 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
       detectedLpjDoc &&
       (detectedLpjDoc.pengeluaran?.length > 0 ||
         detectedLpjDoc.rundown?.length > 0 ||
-        detectedLpjDoc.metadata?.location ||
         (includeDetectedLpjPanitia && detectedLpjDoc.kepanitiaan?.length > 0))
     ) {
       const detailUpdates = {};
-      if (detectedLpjDoc.metadata?.location?.trim()) {
-        detailUpdates.location = detectedLpjDoc.metadata.location.trim();
-      }
       if (detectedLpjDoc.pengeluaran?.length > 0) {
         detailUpdates.rabBreakdown = detectedLpjDoc.pengeluaran.map((item) => ({
           pos: item.pos,
