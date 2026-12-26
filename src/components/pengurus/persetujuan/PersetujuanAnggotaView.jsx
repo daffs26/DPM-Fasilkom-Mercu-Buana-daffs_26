@@ -42,7 +42,7 @@ const KOMISI_FILTER_OPTIONS = [
 function getRoleBadge(role) {
   switch ((role || '').toLowerCase()) {
     case 'ketua':
-      return { label: 'Ketua Umum', style: 'bg-red-50 text-red-700 border-red-200' };
+      return { label: 'Super Admin', style: 'bg-red-50 text-red-700 border-red-200' };
     case 'wakil':
       return { label: 'Wakil Ketua Umum', style: 'bg-red-50 text-red-700 border-red-200' };
     case 'sekretaris':
