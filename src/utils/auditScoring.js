@@ -2,17 +2,13 @@
  * Utilitas & Standar Skoring Pengawasan dan Audit DPM FASILKOM UMB
  * Sistem Resmi: 5 Pilar x 20% = 100% (4 pertanyaan berbobot per pilar, total 20 pertanyaan)
  *
- * Predikat Nilai Akhir (0 - 100%):
- *   85 - 100% : Sangat Baik (A)
- *   70 - 84%  : Baik (B)
- *   55 - 69%  : Cukup (C)
- *   0  - 54%  : Perlu Evaluasi (D)
+ * Predikat Nilai Akhir: 85-100% (A), 70-84% (B), 55-69% (C), 0-54% (D)
  */
 
 export const PILLAR_MIN_SCORE = 0;
 export const PILLAR_MAX_SCORE = 20;
 export const AUDIT_PILLAR_COUNT = 5;
-export const AUDIT_RAW_MAX = PILLAR_MAX_SCORE * AUDIT_PILLAR_COUNT; // 100
+export const AUDIT_RAW_MAX = PILLAR_MAX_SCORE * AUDIT_PILLAR_COUNT;
 
 export const PROPOSAL_MIN_DAYS = 5;
 export const PROPOSAL_IDEAL_MIN_DAYS = 30;
@@ -183,34 +179,10 @@ export const AUDIT_PILLARS = [
 export const TOTAL_AUDIT_SUB_PILLARS = AUDIT_PILLARS.reduce((sum, p) => sum + p.subPillars.length, 0);
 export const TOTAL_AUDIT_QUESTIONS = AUDIT_PILLARS.reduce((sum, p) => sum + p.questions.length, 0);
 
-export const RUNDOWN_ACCURACY_OPTIONS = [
-  'On-Time',
-  'Terlambat Ringan (< 15 menit)',
-  'Terlambat Berat (> 15 menit)',
-  'Tidak Terlaksana',
-];
-
-export const SOP_COMPLIANCE_OPTIONS = [
-  'Sangat Patuh',
-  'Patuh',
-  'Cukup Patuh',
-  'Kurang Patuh',
-];
-
-export const SUPERVISOR_ROLE_OPTIONS = [
-  'Kepala Komisi Pengawasan',
-  'Anggota Tim Pengawas',
-  'BPH / Pimpinan DPM (Pendamping Pengawasan)',
-  'Lainnya',
-];
-
-export const SESSION_DAY_OPTIONS = [
-  'Hari 1',
-  'Hari 2',
-  'Hari 3',
-  'Hari 4 / Penutupan',
-];
-
+export const RUNDOWN_ACCURACY_OPTIONS = ['On-Time', 'Terlambat Ringan (< 15 menit)', 'Terlambat Berat (> 15 menit)', 'Tidak Terlaksana'];
+export const SOP_COMPLIANCE_OPTIONS = ['Sangat Patuh', 'Patuh', 'Cukup Patuh', 'Kurang Patuh'];
+export const SUPERVISOR_ROLE_OPTIONS = ['Kepala Komisi Pengawasan', 'Anggota Tim Pengawas', 'BPH / Pimpinan DPM (Pendamping Pengawasan)', 'Lainnya'];
+export const SESSION_DAY_OPTIONS = ['Hari 1', 'Hari 2', 'Hari 3', 'Hari 4 / Penutupan'];
 export const FIELD_OBSTACLE_OPTIONS = [
   'Waktu / rundown molor',
   'Teknis & perlengkapan',
@@ -220,9 +192,31 @@ export const FIELD_OBSTACLE_OPTIONS = [
   'Tidak ada kendala',
 ];
 
-/**
- * Hitung jadwal pengawalan LPJ otomatis dari tanggal akhir kegiatan (H+14, H+21, dan batas maks. 1 bulan / H+30).
- */
+const SCORE_BANDS = [
+  { min: 85, key: 'sangat_baik', grade: 'A', label: 'Sangat Baik (A)', shortLabel: 'Sangat Baik', range: '85-100%', tone: 'emerald' },
+  { min: 70, key: 'baik', grade: 'B', label: 'Baik (B)', shortLabel: 'Baik', range: '70-84%', tone: 'sky' },
+  { min: 55, key: 'cukup', grade: 'C', label: 'Cukup (C)', shortLabel: 'Cukup', range: '55-69%', tone: 'amber' },
+  { min: -Infinity, key: 'evaluasi', grade: 'D', label: 'Perlu Evaluasi (D)', shortLabel: 'Perlu Evaluasi', range: '0-54%', tone: 'rose' },
+];
+
+const TONE_CLASSES = {
+  emerald: { badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', solidBadgeCls: 'bg-emerald-600 text-white border-emerald-600', barCls: 'bg-emerald-500', textCls: 'text-emerald-700', heroBorderCls: 'border-emerald-500/40' },
+  sky: { badgeCls: 'bg-sky-50 text-sky-700 border-sky-200', solidBadgeCls: 'bg-sky-600 text-white border-sky-600', barCls: 'bg-sky-500', textCls: 'text-sky-700', heroBorderCls: 'border-sky-500/40' },
+  amber: { badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', solidBadgeCls: 'bg-amber-500 text-white border-amber-500', barCls: 'bg-amber-500', textCls: 'text-amber-700', heroBorderCls: 'border-amber-500/40' },
+  rose: { badgeCls: 'bg-rose-50 text-rose-700 border-rose-200', solidBadgeCls: 'bg-rose-600 text-white border-rose-600', barCls: 'bg-rose-500', textCls: 'text-rose-700', heroBorderCls: 'border-rose-500/40' },
+};
+
+const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+const clampRatio = (val) => (Number.isFinite(Number(val)) ? clamp(Number(val), 0, 1) : 0);
+
+const sumWeightedAnswers = (questions, answers, max) =>
+  clamp(
+    roundOneDecimal(questions.reduce((acc, q) => acc + q.weight * clampRatio(answers[q.id]), 0)),
+    PILLAR_MIN_SCORE,
+    max
+  );
+
+/** Hitung jadwal pengawalan LPJ otomatis dari tanggal akhir kegiatan (H+14, H+21, H+30). */
 export function buildLpjSchedule(endDateStr) {
   if (!endDateStr) return null;
   const base = new Date(`${endDateStr}T00:00:00`);
@@ -243,186 +237,65 @@ export function buildLpjSchedule(endDateStr) {
 
 export function roundOneDecimal(value) {
   const num = Number(value);
-  if (!Number.isFinite(num)) return 0;
-  return Math.round(num * 100) / 100;
+  return Number.isFinite(num) ? Math.round(num * 100) / 100 : 0;
 }
 
-/**
- * Hitung poin sub-pilar (0 - 10%) dari jawaban 2 pertanyaannya.
- */
-export function computeSubPillarScore(subPillar, answers = {}) {
-  const sum = subPillar.questions.reduce((acc, q) => {
-    const ratio = Number(answers[q.id]);
-    const safeRatio = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
-    return acc + q.weight * safeRatio;
-  }, 0);
-  return Math.min(subPillar.weight, Math.max(0, roundOneDecimal(sum)));
-}
+export const computeSubPillarScore = (subPillar, answers = {}) =>
+  sumWeightedAnswers(subPillar.questions, answers, subPillar.weight);
 
-/**
- * Clamp nilai pilar ke rentang 0 - 20% (maksimal 1 desimal).
- */
 export function clampPillarScore(value, fallback = 15) {
-  if (value === null || value === undefined || value === '') return fallback;
+  if (value == null || value === '') return fallback;
   const num = Number(value);
-  if (!Number.isFinite(num)) return fallback;
-  return Math.min(PILLAR_MAX_SCORE, Math.max(PILLAR_MIN_SCORE, roundOneDecimal(num)));
+  return Number.isFinite(num) ? clamp(roundOneDecimal(num), PILLAR_MIN_SCORE, PILLAR_MAX_SCORE) : fallback;
 }
 
-/**
- * Konversi aman skor pilar dari data lama (skala 0 - 10) ke skala resmi 0 - 20%.
- */
 export function normalizePillarScore(value, existingAudit, fallback = 15) {
-  if (value === null || value === undefined || value === '') return fallback;
+  if (value == null || value === '') return fallback;
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
-  if (existingAudit?.scale === '0-10') {
-    return clampPillarScore(num * 2, fallback);
-  }
-  return clampPillarScore(num, fallback);
+  return clampPillarScore(existingAudit?.scale === '0-10' ? num * 2 : num, fallback);
 }
 
-/**
- * Buat peta jawaban default (ratio 0..1) untuk 20 pertanyaan berbobot.
- */
 export function buildInitialQuestionAnswers(existingAudit = null, defaultRatio = 0.75) {
   const saved = existingAudit?.questionAnswers;
   const map = {};
 
-  AUDIT_PILLARS.forEach((pillar) => {
-    const legacyRatio = existingAudit && existingAudit[pillar.key] !== undefined && existingAudit[pillar.key] !== null
-      ? Math.min(1, Math.max(0, normalizePillarScore(existingAudit[pillar.key], existingAudit, 15) / PILLAR_MAX_SCORE))
-      : defaultRatio;
+  for (const pillar of AUDIT_PILLARS) {
+    const legacyRatio =
+      existingAudit && existingAudit[pillar.key] != null
+        ? clamp(normalizePillarScore(existingAudit[pillar.key], existingAudit, 15) / PILLAR_MAX_SCORE, 0, 1)
+        : defaultRatio;
 
-    pillar.questions.forEach((q) => {
-      if (saved && saved[q.id] !== undefined && saved[q.id] !== null) {
-        const val = Number(saved[q.id]);
-        map[q.id] = Number.isFinite(val) ? Math.min(1, Math.max(0, val)) : legacyRatio;
-      } else {
-        map[q.id] = legacyRatio;
-      }
-    });
-  });
-
+    for (const q of pillar.questions) {
+      map[q.id] = saved && saved[q.id] != null && Number.isFinite(Number(saved[q.id]))
+        ? clamp(Number(saved[q.id]), 0, 1)
+        : legacyRatio;
+    }
+  }
   return map;
 }
 
-/**
- * Hitung poin pilar (0 - 20%) langsung dari jawaban pertanyaan berbobotnya.
- */
-export function computePillarScoreFromAnswers(pillar, answers = {}) {
-  const sum = pillar.questions.reduce((acc, q) => {
-    const ratio = Number(answers[q.id]);
-    const safeRatio = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
-    return acc + q.weight * safeRatio;
-  }, 0);
-  return Math.min(PILLAR_MAX_SCORE, Math.max(PILLAR_MIN_SCORE, roundOneDecimal(sum)));
-}
+export const computePillarScoreFromAnswers = (pillar, answers = {}) =>
+  sumWeightedAnswers(pillar.questions, answers, PILLAR_MAX_SCORE);
 
-/**
- * Hitung seluruh 5 skor pilar (0 - 20%) dari peta jawaban 20 pertanyaan.
- */
-export function computeAllScoresFromAnswers(answers = {}) {
-  const scores = {};
-  AUDIT_PILLARS.forEach((pillar) => {
-    scores[pillar.key] = computePillarScoreFromAnswers(pillar, answers);
-  });
-  return scores;
-}
+export const computeAllScoresFromAnswers = (answers = {}) =>
+  Object.fromEntries(AUDIT_PILLARS.map((pillar) => [pillar.key, computePillarScoreFromAnswers(pillar, answers)]));
 
-/**
- * Ambil kategori predikat resmi berdasarkan skor akhir persentase 0 - 100%.
- *   85 - 100% : Sangat Baik (A)
- *   70 - 84%  : Baik (B)
- *   55 - 69%  : Cukup (C)
- *   0  - 54%  : Perlu Evaluasi (D)
- */
 export function getScoreCategory(score0to100) {
-  const numeric = Number(score0to100);
-  const safe = Number.isFinite(numeric) ? numeric : 0;
-
-  if (safe >= 85) {
-    return {
-      key: 'sangat_baik',
-      grade: 'A',
-      label: 'Sangat Baik (A)',
-      shortLabel: 'Sangat Baik',
-      range: '85-100%',
-      badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      solidBadgeCls: 'bg-emerald-600 text-white border-emerald-600',
-      barCls: 'bg-emerald-500',
-      textCls: 'text-emerald-700',
-      heroBorderCls: 'border-emerald-500/40',
-    };
-  }
-
-  if (safe >= 70) {
-    return {
-      key: 'baik',
-      grade: 'B',
-      label: 'Baik (B)',
-      shortLabel: 'Baik',
-      range: '70-84%',
-      badgeCls: 'bg-sky-50 text-sky-700 border-sky-200',
-      solidBadgeCls: 'bg-sky-600 text-white border-sky-600',
-      barCls: 'bg-sky-500',
-      textCls: 'text-sky-700',
-      heroBorderCls: 'border-sky-500/40',
-    };
-  }
-
-  if (safe >= 55) {
-    return {
-      key: 'cukup',
-      grade: 'C',
-      label: 'Cukup (C)',
-      shortLabel: 'Cukup',
-      range: '55-69%',
-      badgeCls: 'bg-amber-50 text-amber-800 border-amber-200',
-      solidBadgeCls: 'bg-amber-500 text-white border-amber-500',
-      barCls: 'bg-amber-500',
-      textCls: 'text-amber-700',
-      heroBorderCls: 'border-amber-500/40',
-    };
-  }
-
-  return {
-    key: 'evaluasi',
-    grade: 'D',
-    label: 'Perlu Evaluasi (D)',
-    shortLabel: 'Perlu Evaluasi',
-    range: '0-54%',
-    badgeCls: 'bg-rose-50 text-rose-700 border-rose-200',
-    solidBadgeCls: 'bg-rose-600 text-white border-rose-600',
-    barCls: 'bg-rose-500',
-    textCls: 'text-rose-700',
-    heroBorderCls: 'border-rose-500/40',
-  };
+  const safe = Number.isFinite(Number(score0to100)) ? Number(score0to100) : 0;
+  const { min: _min, tone, ...band } = SCORE_BANDS.find((b) => safe >= b.min);
+  return { ...band, ...TONE_CLASSES[tone] };
 }
 
-/**
- * Hitung ringkasan skor audit lengkap dari 5 nilai pilar (masing-masing 0 - 20%, total 0 - 100%).
- */
 export function calculateAuditSummary(scores = {}) {
-  const outputScore = clampPillarScore(scores.outputScore, 0);
-  const slaScore = clampPillarScore(scores.slaScore, 0);
-  const anggaranScore = clampPillarScore(scores.anggaranScore, 0);
-  const rundownScore = clampPillarScore(scores.rundownScore, 0);
-  const pesertaScore = clampPillarScore(scores.pesertaScore, 0);
-
-  const totalScore = Math.min(
-    100,
-    Math.max(0, roundOneDecimal(outputScore + slaScore + anggaranScore + rundownScore + pesertaScore))
-  );
+  const pillarScores = Object.fromEntries(AUDIT_PILLARS.map((p) => [p.key, clampPillarScore(scores[p.key], 0)]));
+  const sum = Object.values(pillarScores).reduce((acc, v) => acc + v, 0);
+  const totalScore = clamp(roundOneDecimal(sum), 0, 100);
   const category = getScoreCategory(totalScore);
 
   return {
     scale: '20pct-x5',
-    outputScore,
-    slaScore,
-    anggaranScore,
-    rundownScore,
-    pesertaScore,
+    ...pillarScores,
     rawTotal: totalScore,
     totalScore,
     predikat: category.label,
@@ -430,18 +303,9 @@ export function calculateAuditSummary(scores = {}) {
   };
 }
 
-/**
- * Dapatkan skor akhir persentase (0 - 100) dari record proker.
- */
 export function getAuditPercent(proker) {
-  const details = proker?.lpj?.auditDetails;
-  if (details && details.totalScore !== undefined && details.totalScore !== null) {
-    const val = Number(details.totalScore);
-    if (Number.isFinite(val)) return roundOneDecimal(val);
-  }
-  const score = proker?.lpj?.auditScore;
-  if (score === null || score === undefined) return null;
-  const num = Number(score);
-  if (!Number.isFinite(num)) return null;
-  return roundOneDecimal(num);
+  const raw = proker?.lpj?.auditDetails?.totalScore ?? proker?.lpj?.auditScore;
+  if (raw == null) return null;
+  const num = Number(raw);
+  return Number.isFinite(num) ? roundOneDecimal(num) : null;
 }

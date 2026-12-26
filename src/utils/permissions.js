@@ -16,6 +16,24 @@ export const DPM_ROLES = {
   CIVITAS: 'civitas',
 };
 
+const SEKRETARIS_CONFIG = {
+  label: 'Sekretaris DPM',
+  komisi: 'Kesekretariatan',
+  description: 'Akses administrasi surat/proker (read-only untuk form pengawasan, SP, dan anggaran).',
+  badgeClass: 'bg-emerald-950 text-emerald-200 border-emerald-800',
+  shortBadge: 'bg-emerald-100 text-emerald-800',
+  canDeleteProker: false,
+};
+
+const CIVITAS_CONFIG = {
+  label: 'Civitas Akademik UMB',
+  komisi: 'Akses Publik / Pelihat',
+  description: 'Akses transparansi publik melihat proker, anggaran, kalender, dan kinerja ormawa.',
+  badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+  shortBadge: 'bg-slate-100 text-slate-700',
+  canDeleteProker: false,
+};
+
 export const DPM_ROLE_CONFIG = {
   ketua: {
     label: 'Ketua DPM',
@@ -33,22 +51,8 @@ export const DPM_ROLE_CONFIG = {
     shortBadge: 'bg-slate-800 text-amber-400',
     canDeleteProker: true,
   },
-  sekretaris: {
-    label: 'Sekretaris DPM',
-    komisi: 'Kesekretariatan',
-    description: 'Akses administrasi surat/proker (read-only untuk form pengawasan, SP, dan anggaran).',
-    badgeClass: 'bg-emerald-950 text-emerald-200 border-emerald-800',
-    shortBadge: 'bg-emerald-100 text-emerald-800',
-    canDeleteProker: false,
-  },
-  sekre: {
-    label: 'Sekretaris DPM',
-    komisi: 'Kesekretariatan',
-    description: 'Akses administrasi surat/proker (read-only untuk form pengawasan, SP, dan anggaran).',
-    badgeClass: 'bg-emerald-950 text-emerald-200 border-emerald-800',
-    shortBadge: 'bg-emerald-100 text-emerald-800',
-    canDeleteProker: false,
-  },
+  sekretaris: SEKRETARIS_CONFIG,
+  sekre: SEKRETARIS_CONFIG,
   bendahara: {
     label: 'Bendahara DPM',
     komisi: 'Kebendaharaan Internal',
@@ -81,156 +85,51 @@ export const DPM_ROLE_CONFIG = {
     shortBadge: 'bg-purple-100 text-purple-800',
     canDeleteProker: false,
   },
-  civitas: {
-    label: 'Civitas Akademik UMB',
-    komisi: 'Akses Publik / Pelihat',
-    description: 'Akses transparansi publik melihat proker, anggaran, kalender, dan kinerja ormawa.',
-    badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
-    shortBadge: 'bg-slate-100 text-slate-700',
-    canDeleteProker: false,
-  },
-  guest: {
-    label: 'Civitas Akademik UMB',
-    komisi: 'Akses Publik / Pelihat',
-    description: 'Akses transparansi publik melihat proker, anggaran, kalender, dan kinerja ormawa.',
-    badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
-    shortBadge: 'bg-slate-100 text-slate-700',
-    canDeleteProker: false,
-  }
+  civitas: CIVITAS_CONFIG,
+  guest: CIVITAS_CONFIG,
 };
 
-/**
- * Mendapatkan konfigurasi role
- */
-export function getRoleConfig(role) {
-  const cleanRole = (role || '').toLowerCase().trim();
-  return DPM_ROLE_CONFIG[cleanRole] || DPM_ROLE_CONFIG.civitas;
-}
+const MOBILE_UA_RE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
+const MOBILE_DIRECT_PATHS = {
+  komisi_kominfo: '/komisi/kominfo',
+  kominfo: '/komisi/kominfo',
+  komisi_keuangan: '/komisi/keuangan',
+  keuangan: '/komisi/keuangan',
+  bendahara: '/komisi/bendahara',
+  komisi_bendahara: '/komisi/bendahara',
+  komisi_pengawasan: '/komisi/pengawasan',
+  pengawasan: '/komisi/pengawasan',
+};
 
-/**
- * 1. Modifikasi Proker:
- * Tambah proker, edit rundown, panitia, RAB, dokumentasi.
- * Wewenang: Ketua, Wakil, Sekretaris, Komisi Pengawasan.
- */
-export function canModifyProker(role) {
-  const r = (role || '').toLowerCase().trim();
-  return ['ketua', 'wakil', 'sekretaris', 'sekre', 'komisi_pengawasan'].includes(r);
-}
+const normRole = (role) => (role || '').toLowerCase().trim();
+const hasRole = (role, allowed) => allowed.includes(normRole(role));
+const isDpmLeaderAction = (role, ormawaId) => (!ormawaId || ormawaId === 'dpm') && isLeaderDPM(role);
 
-/**
- * 2. Hapus Proker:
- * HANYA Ketua & Wakil Ketua DPM.
- * Komisi Pengawasan dan role lainnya TIDAK BISA menghapus proker.
- */
-export function canDeleteProker(role) {
-  const r = (role || '').toLowerCase().trim();
-  return ['ketua', 'wakil'].includes(r);
-}
+export const getRoleConfig = (role) => DPM_ROLE_CONFIG[normRole(role)] || DPM_ROLE_CONFIG.civitas;
 
-/**
- * 3. Pengawasan, Inspeksi Lapangan & Audit Penilaian LPJ:
- * Wewenang Khusus: HANYA Komisi Pengawasan dan Wakil Ketua Umum DPM.
- * Ketua DPM, Sekretaris, dan role lainnya hanya dapat melihat hasil penilaian (read-only).
- */
-export function canAuditProker(role) {
-  const r = (role || '').toLowerCase().trim();
-  return ['komisi_pengawasan', 'wakil'].includes(r);
-}
+export const canModifyProker = (role) => hasRole(role, ['ketua', 'wakil', 'sekretaris', 'sekre', 'komisi_pengawasan']);
+export const canDeleteProker = (role) => hasRole(role, ['ketua', 'wakil']);
+export const canAuditProker = (role) => hasRole(role, ['komisi_pengawasan', 'wakil']);
+export const canManageOrmawaBudget = (role) => hasRole(role, ['ketua', 'wakil', 'komisi_keuangan']);
+export const canManageInternalBudget = (role) => hasRole(role, ['ketua', 'wakil', 'komisi_keuangan', 'bendahara']);
+export const canAddTransaction = (role, targetOrmawaId) =>
+  targetOrmawaId === 'dpm' ? canManageInternalBudget(role) : canManageOrmawaBudget(role);
+export const canPrintSP = (role, ormawaId) => isDpmLeaderAction(role, ormawaId);
+export const canManageSP = (role, ormawaId) => isDpmLeaderAction(role, ormawaId);
+export const canManageTemplates = (role) => hasRole(role, ['ketua', 'wakil', 'sekretaris', 'sekre']);
+export const isViewerOnly = (role) => hasRole(role, ['', 'civitas', 'guest']);
+export const isLeaderDPM = (role) => hasRole(role, ['ketua', 'wakil']);
 
-/**
- * 4. Atur Anggaran Semua Ormawa (Set pagu, alokasi, transaksi ormawa):
- * Wewenang: Ketua, Wakil, Komisi Keuangan.
- * Sekretaris & Bendahara tidak bisa atur anggaran ormawa lain.
- */
-export function canManageOrmawaBudget(role) {
-  const r = (role || '').toLowerCase().trim();
-  return ['ketua', 'wakil', 'komisi_keuangan'].includes(r);
-}
+const checkMobileViewport = (breakpoint = 1024) =>
+  typeof window !== 'undefined' && (window.innerWidth < breakpoint || MOBILE_UA_RE.test(navigator.userAgent));
 
-/**
- * 5. Atur Anggaran Internal DPM (Tambah transaksi DPM internal):
- * Wewenang: Ketua, Wakil, Komisi Keuangan, DAN Bendahara DPM.
- */
-export function canManageInternalBudget(role) {
-  const r = (role || '').toLowerCase().trim();
-  return ['ketua', 'wakil', 'komisi_keuangan', 'bendahara'].includes(r);
-}
+export const isMobileDevice = () => checkMobileViewport(1024);
 
-/**
- * 6. Kelola Transaksi Anggaran Berdasarkan Target Ormawa:
- */
-export function canAddTransaction(role, targetOrmawaId) {
-  if (targetOrmawaId === 'dpm') {
-    return canManageInternalBudget(role);
-  }
-  return canManageOrmawaBudget(role);
-}
-
-/**
- * 7. Cetak Surat Peringatan (SP):
- * Wewenang Khusus: HANYA Ketua dan Wakil Ketua DPM.
- */
-export function canPrintSP(role, ormawaId) {
-  const r = (role || '').toLowerCase().trim();
-  const isDpm = !ormawaId || ormawaId === 'dpm';
-  return isDpm && ['ketua', 'wakil'].includes(r);
-}
-
-/**
- * 8. Terbitkan & Selesaikan Surat Peringatan (SP):
- * Wewenang Khusus: HANYA Ketua dan Wakil Ketua DPM.
- */
-export function canManageSP(role, ormawaId) {
-  const r = (role || '').toLowerCase().trim();
-  const isDpm = !ormawaId || ormawaId === 'dpm';
-  return isDpm && ['ketua', 'wakil'].includes(r);
-}
-
-/**
- * 8. Kelola Template Dokumen Legislatif:
- * Wewenang: Ketua, Wakil, Sekretaris.
- */
-export function canManageTemplates(role) {
-  const r = (role || '').toLowerCase().trim();
-  return ['ketua', 'wakil', 'sekretaris', 'sekre'].includes(r);
-}
-
-/**
- * 9. Cek apakah role bersifat Viewer / Pelihat (Civitas / Tamu):
- */
-export function isViewerOnly(role) {
-  const r = (role || '').toLowerCase().trim();
-  return !r || r === 'civitas' || r === 'guest';
-}
-
-/**
- * 10. Cek apakah role merupakan Pimpinan Tertinggi DPM (Ketua / Wakil):
- */
-export function isLeaderDPM(role) {
-  const r = (role || '').toLowerCase().trim();
-  return ['ketua', 'wakil'].includes(r);
-}
-
-/**
- * 11. Deteksi apakah sedang membuka web di perangkat HP / Mobile:
- */
-export function isMobileDevice() {
-  if (typeof window === 'undefined') return false;
-  return window.innerWidth < 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-}
-
-/**
- * 12. Hook reaktif deteksi layar mobile / HP:
- */
 export function useIsMobile(breakpoint = 1024) {
   const [isMobile, setIsMobile] = useState(() => isMobileDevice());
 
   useEffect(() => {
-    const handleResize = () => {
-      const match = window.innerWidth < breakpoint || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      setIsMobile(match);
-    };
-
+    const handleResize = () => setIsMobile(checkMobileViewport(breakpoint));
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [breakpoint]);
@@ -238,31 +137,8 @@ export function useIsMobile(breakpoint = 1024) {
   return isMobile;
 }
 
-/**
- * 13. Mendapatkan path navigasi direct khusus per-komisi di HP:
- * KECUALI Ketua dan Wakil Ketua Umum DPM (tetap ke Dashboard).
- */
+/** Path direct khusus per-komisi di HP (Ketua & Wakil tetap ke Dashboard). */
 export function getMobileDirectPathForRole(role) {
-  const r = (role || '').toLowerCase().trim();
-  // Pengecualian mutlak untuk Ketua dan Wakil Ketua Umum
-  if (['ketua', 'wakil'].includes(r)) {
-    return null;
-  }
-  
-  switch (r) {
-    case 'komisi_kominfo':
-    case 'kominfo':
-      return '/komisi/kominfo';
-    case 'komisi_keuangan':
-    case 'keuangan':
-      return '/komisi/keuangan';
-    case 'bendahara':
-    case 'komisi_bendahara':
-      return '/komisi/bendahara';
-    case 'komisi_pengawasan':
-    case 'pengawasan':
-      return '/komisi/pengawasan';
-    default:
-      return null;
-  }
+  const r = normRole(role);
+  return isLeaderDPM(r) ? null : MOBILE_DIRECT_PATHS[r] || null;
 }

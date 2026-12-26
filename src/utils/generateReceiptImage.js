@@ -1,214 +1,146 @@
 /**
  * Helper untuk men-generate gambar kartu tanda terima pendaftaran (PNG)
  * menggunakan HTML5 Canvas beresolusi tinggi (Retina 2x).
- * 
- * Ketentuan Desain:
- * 1. Deskripsi tiket tentang apa (Tanda Terima & Kunci Pemulihan Rahasia).
- * 2. Tepat di bawahnya: Kotak Kode Tiket yang kontras dan jelas.
- * 3. Rincian data pengurus (Nama, NIM, Ormawa, Jabatan, Username, Tanggal, Status).
- * 4. Branding resmi DPM FASILKOM UMB & Watermark keamanan.
  */
+
+const SCALE = 2;
+const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const FONT_MONO = '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace';
+const s = (v) => v * SCALE;
+
+function roundRect(ctx, x, y, w, h, r, { fill, stroke, lineWidth = 1, topOnly = false } = {}) {
+  const br = topOnly ? 0 : r;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - br);
+  if (topOnly) {
+    ctx.lineTo(x, y + h);
+  } else {
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  }
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+}
+
+function drawText(ctx, text, x, y, { size, color, bold = false, font = FONT_SANS, align = 'left' }) {
+  ctx.fillStyle = color;
+  ctx.font = `${bold ? 'bold ' : ''}${s(size)}px ${font}`;
+  ctx.textAlign = align;
+  ctx.fillText(text, x, y);
+  ctx.textAlign = 'left';
+}
 
 export function downloadReceiptAsPng(receipt) {
   if (!receipt) return;
 
-  const scale = 2; // 2x scale for crisp retina export
-  const width = 640 * scale;
-  const height = 800 * scale;
-
+  const width = s(640);
+  const height = s(800);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-
   if (!ctx) return;
 
-  // 1. Background Kanvas
-  ctx.fillStyle = '#f8fafc'; // slate-50
+  // Background & Kartu Utama
+  ctx.fillStyle = '#f8fafc';
   ctx.fillRect(0, 0, width, height);
 
-  // 2. Kartu Utama (Border + Fill)
-  const cardX = 30 * scale;
-  const cardY = 30 * scale;
-  const cardW = width - (60 * scale);
-  const cardH = height - (60 * scale);
-  const radius = 24 * scale;
+  const cardX = s(30);
+  const cardY = s(30);
+  const cardW = width - s(60);
+  const cardH = height - s(60);
+  const headerH = s(95);
+  const boxX = cardX + s(24);
+  const boxW = cardW - s(48);
 
-  // Helper rounded rect
-  const drawRoundRect = (x, y, w, h, r, fillStyle, strokeStyle, lineWidth = 1) => {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
+  roundRect(ctx, cardX, cardY, cardW, cardH, s(24), { fill: '#ffffff', stroke: '#e2e8f0', lineWidth: s(2) });
+  roundRect(ctx, cardX, cardY, cardW, headerH, s(24), { fill: '#0f172a', topOnly: true });
 
-    if (fillStyle) {
-      ctx.fillStyle = fillStyle;
-      ctx.fill();
-    }
-    if (strokeStyle) {
-      ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = lineWidth;
-      ctx.stroke();
-    }
-  };
+  drawText(ctx, 'AUDITMAWA FASILKOM UMB', cardX + s(28), cardY + s(40), { size: 19, color: '#ffffff', bold: true });
+  drawText(ctx, 'TANDA TERIMA RESMI PENDAFTARAN & KUNCI PEMULIHAN AKUN', cardX + s(28), cardY + s(64), { size: 11, color: '#94a3b8' });
 
-  // Draw Card Background
-  drawRoundRect(cardX, cardY, cardW, cardH, radius, '#ffffff', '#e2e8f0', 2 * scale);
-
-  // 3. Header Pita Atas
-  const headerH = 95 * scale;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cardX + radius, cardY);
-  ctx.lineTo(cardX + cardW - radius, cardY);
-  ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + radius);
-  ctx.lineTo(cardX + cardW, cardY + headerH);
-  ctx.lineTo(cardX, cardY + headerH);
-  ctx.lineTo(cardX, cardY + radius);
-  ctx.quadraticCurveTo(cardX, cardY, cardX + radius, cardY);
-  ctx.closePath();
-  ctx.fillStyle = '#0f172a'; // slate-900
-  ctx.fill();
-  ctx.restore();
-
-  // Header Typography
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `bold ${19 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.fillText('AUDITMAWA FASILKOM UMB', cardX + (28 * scale), cardY + (40 * scale));
-
-  ctx.fillStyle = '#94a3b8'; // slate-400
-  ctx.font = `${11 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.fillText('TANDA TERIMA RESMI PENDAFTARAN & KUNCI PEMULIHAN AKUN', cardX + (28 * scale), cardY + (64 * scale));
-
-  // Status Badge di Kanan Atas
+  // Badge Status
   const isApproved = receipt.status === 'approved';
-  const badgeText = isApproved ? 'AKUN AKTIF' : 'MENUNGGU ACC DPM';
-  const badgeW = isApproved ? (110 * scale) : (145 * scale);
-  const badgeH = 28 * scale;
-  const badgeX = cardX + cardW - badgeW - (24 * scale);
-  const badgeY = cardY + (34 * scale);
-
-  drawRoundRect(
-    badgeX, 
-    badgeY, 
-    badgeW, 
-    badgeH, 
-    8 * scale, 
-    isApproved ? '#065f46' : '#854d0e', // emerald-800 or yellow-800
-    isApproved ? '#34d399' : '#fde047', 
-    1.5 * scale
-  );
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `bold ${10 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(badgeText, badgeX + (badgeW / 2), badgeY + (18 * scale));
-  ctx.textAlign = 'left'; // Reset
-
-  let currentY = cardY + headerH + (30 * scale);
-
-  // 4. KETENTUAN 1: DESKRIPSI TIKET TENTANG APA
-  const descBoxX = cardX + (24 * scale);
-  const descBoxW = cardW - (48 * scale);
-  const descBoxH = 68 * scale;
-
-  drawRoundRect(descBoxX, currentY, descBoxW, descBoxH, 12 * scale, '#fef2f2', '#fecaca', 1.5 * scale); // red-50 border red-200
-
-  ctx.fillStyle = '#991b1b'; // red-800
-  ctx.font = `bold ${12 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.fillText('📌 Tentang Nomor Tiket Ini:', descBoxX + (16 * scale), currentY + (24 * scale));
-
-  ctx.fillStyle = '#7f1d1d'; // red-900
-  ctx.font = `${10.5 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  const line1 = 'Nomor Tiket ini merupakan bukti registrasi sah kepengurusan ormawa di FASILKOM UMB,';
-  const line2 = 'sekaligus berfungsi sebagai KUNCI PEMULIHAN RAHASIA jika Anda lupa kata sandi akun.';
-  ctx.fillText(line1, descBoxX + (16 * scale), currentY + (42 * scale));
-  ctx.fillText(line2, descBoxX + (16 * scale), currentY + (56 * scale));
-
-  currentY += descBoxH + (18 * scale);
-
-  // 5. KETENTUAN 2: BAWAHNYA BARU KODENYA
-  const codeBoxH = 82 * scale;
-  drawRoundRect(descBoxX, currentY, descBoxW, codeBoxH, 14 * scale, '#f8fafc', '#cbd5e1', 2 * scale); // slate-50 / slate-300
-
-  ctx.fillStyle = '#64748b'; // slate-500
-  ctx.font = `bold ${10 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.fillText('KODE TIKET & KUNCI PEMULIHAN AKUN', descBoxX + (20 * scale), currentY + (26 * scale));
-
-  // Kode Tiket Besar & Kontras
-  ctx.fillStyle = '#dc2626'; // red-600
-  ctx.font = `bold ${24 * scale}px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace`;
-  ctx.fillText(receipt.ticketNumber || 'REG-ORMAWA-0000', descBoxX + (20 * scale), currentY + (58 * scale));
-
-  currentY += codeBoxH + (26 * scale);
-
-  // 6. RINCIAN DATA IDENTITAS PENGURUS
-  ctx.fillStyle = '#0f172a';
-  ctx.font = `bold ${13 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.fillText('Rincian Data Pendaftaran Pengurus', descBoxX, currentY);
-
-  currentY += 14 * scale;
-
-  // Garis Pembatas
-  ctx.strokeStyle = '#e2e8f0';
-  ctx.lineWidth = 1 * scale;
-  ctx.beginPath();
-  ctx.moveTo(descBoxX, currentY);
-  ctx.lineTo(descBoxX + descBoxW, currentY);
-  ctx.stroke();
-
-  currentY += 20 * scale;
-
-  const rowData = [
-    { label: 'Nama Lengkap', value: receipt.name || '-' },
-    { label: 'NIM Mahasiswa', value: receipt.nim || '-' },
-    { label: 'Lembaga Ormawa', value: receipt.ormawaName || (receipt.ormawaId ? receipt.ormawaId.toUpperCase() : '-') },
-    { label: 'Jabatan Kepengurusan', value: receipt.roleName || receipt.role || '-' },
-    { label: 'Username Akun', value: `@${receipt.username || '-'}` },
-    { label: 'Waktu Pengajuan', value: `${receipt.createdAt || new Date().toLocaleString('id-ID')} WIB` },
-  ];
-
-  rowData.forEach((row) => {
-    // Label
-    ctx.fillStyle = '#64748b'; // slate-500
-    ctx.font = `${11.5 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.fillText(row.label, descBoxX, currentY);
-
-    // Value
-    ctx.fillStyle = '#0f172a'; // slate-900
-    ctx.font = `bold ${12 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.textAlign = 'right';
-    ctx.fillText(row.value, descBoxX + descBoxW, currentY);
-    ctx.textAlign = 'left'; // Reset
-
-    currentY += 28 * scale;
+  const badgeW = s(isApproved ? 110 : 145);
+  const badgeX = cardX + cardW - badgeW - s(24);
+  const badgeY = cardY + s(34);
+  roundRect(ctx, badgeX, badgeY, badgeW, s(28), s(8), {
+    fill: isApproved ? '#065f46' : '#854d0e',
+    stroke: isApproved ? '#34d399' : '#fde047',
+    lineWidth: s(1.5),
+  });
+  drawText(ctx, isApproved ? 'AKUN AKTIF' : 'MENUNGGU ACC DPM', badgeX + badgeW / 2, badgeY + s(18), {
+    size: 10, color: '#ffffff', bold: true, align: 'center',
   });
 
-  currentY += 10 * scale;
+  // Kotak Deskripsi Tiket
+  let y = cardY + headerH + s(30);
+  roundRect(ctx, boxX, y, boxW, s(68), s(12), { fill: '#fef2f2', stroke: '#fecaca', lineWidth: s(1.5) });
+  drawText(ctx, '📌 Tentang Nomor Tiket Ini:', boxX + s(16), y + s(24), { size: 12, color: '#991b1b', bold: true });
+  drawText(ctx, 'Nomor Tiket ini merupakan bukti registrasi sah kepengurusan ormawa di FASILKOM UMB,', boxX + s(16), y + s(42), { size: 10.5, color: '#7f1d1d' });
+  drawText(ctx, 'sekaligus berfungsi sebagai KUNCI PEMULIHAN RAHASIA jika Anda lupa kata sandi akun.', boxX + s(16), y + s(56), { size: 10.5, color: '#7f1d1d' });
 
-  // 7. Footer Catatan & Watermark Keamanan
-  const footerBoxH = 50 * scale;
-  drawRoundRect(descBoxX, currentY, descBoxW, footerBoxH, 10 * scale, '#f1f5f9', '#e2e8f0', 1 * scale);
+  // Kotak Kode Tiket
+  y += s(68 + 18);
+  roundRect(ctx, boxX, y, boxW, s(82), s(14), { fill: '#f8fafc', stroke: '#cbd5e1', lineWidth: s(2) });
+  drawText(ctx, 'KODE TIKET & KUNCI PEMULIHAN AKUN', boxX + s(20), y + s(26), { size: 10, color: '#64748b', bold: true });
+  drawText(ctx, receipt.ticketNumber || 'REG-ORMAWA-0000', boxX + s(20), y + s(58), {
+    size: 24, color: '#dc2626', bold: true, font: FONT_MONO,
+  });
 
-  ctx.fillStyle = '#475569';
-  ctx.font = `${9.5 * scale}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.fillText('🔒 Dokumen ini sah dan diterbitkan secara digital oleh Dewan Perwakilan Mahasiswa (DPM)', descBoxX + (14 * scale), currentY + (20 * scale));
-  ctx.fillText('Fakultas Ilmu Komputer, Universitas Mercu Buana. Simpan gambar ini di galeri perangkat Anda.', descBoxX + (14 * scale), currentY + (36 * scale));
+  // Rincian Data Pengurus
+  y += s(82 + 26);
+  drawText(ctx, 'Rincian Data Pendaftaran Pengurus', boxX, y, { size: 13, color: '#0f172a', bold: true });
+  y += s(14);
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = s(1);
+  ctx.beginPath();
+  ctx.moveTo(boxX, y);
+  ctx.lineTo(boxX + boxW, y);
+  ctx.stroke();
+  y += s(20);
 
-  // 8. Trigger Browser Download
+  const rows = [
+    ['Nama Lengkap', receipt.name || '-'],
+    ['NIM Mahasiswa', receipt.nim || '-'],
+    ['Lembaga Ormawa', receipt.ormawaName || (receipt.ormawaId ? receipt.ormawaId.toUpperCase() : '-')],
+    ['Jabatan Kepengurusan', receipt.roleName || receipt.role || '-'],
+    ['Username Akun', `@${receipt.username || '-'}`],
+    ['Waktu Pengajuan', `${receipt.createdAt || new Date().toLocaleString('id-ID')} WIB`],
+  ];
+  for (const [label, value] of rows) {
+    drawText(ctx, label, boxX, y, { size: 11.5, color: '#64748b' });
+    drawText(ctx, value, boxX + boxW, y, { size: 12, color: '#0f172a', bold: true, align: 'right' });
+    y += s(28);
+  }
+
+  // Footer Keamanan
+  y += s(10);
+  roundRect(ctx, boxX, y, boxW, s(50), s(10), { fill: '#f1f5f9', stroke: '#e2e8f0', lineWidth: s(1) });
+  drawText(ctx, '🔒 Dokumen ini sah dan diterbitkan secara digital oleh Dewan Perwakilan Mahasiswa (DPM)', boxX + s(14), y + s(20), { size: 9.5, color: '#475569' });
+  drawText(ctx, 'Fakultas Ilmu Komputer, Universitas Mercu Buana. Simpan gambar ini di galeri perangkat Anda.', boxX + s(14), y + s(36), { size: 9.5, color: '#475569' });
+
+  // Download PNG
   const cleanNim = (receipt.nim || 'pengurus').replace(/[^a-zA-Z0-9]/g, '');
-  const dataUrl = canvas.toDataURL('image/png');
-  const downloadLink = document.createElement('a');
-  downloadLink.download = `Tanda-Terima-AUDITMAWA-${cleanNim}.png`;
-  downloadLink.href = dataUrl;
-  document.body.appendChild(downloadLink);
-  downloadLink.click();
-  document.body.removeChild(downloadLink);
+  const link = document.createElement('a');
+  link.download = `Tanda-Terima-AUDITMAWA-${cleanNim}.png`;
+  link.href = canvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }

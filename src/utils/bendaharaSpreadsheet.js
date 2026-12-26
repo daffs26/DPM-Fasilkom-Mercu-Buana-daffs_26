@@ -3,16 +3,29 @@
 
 const TYPE_IN_WORDS = new Set(['pemasukan', 'masuk', 'kredit', 'in', 'income', 'debit_in', 'dana masuk']);
 const TYPE_OUT_WORDS = new Set(['pengeluaran', 'keluar', 'belanja', 'out', 'expense', 'kredit_out', 'dana keluar']);
+const DEFAULT_HEADERS = ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Nominal', 'No Kuitansi', 'Dicatat Oleh'];
+const SHORT_DATE_OPTS = { day: '2-digit', month: 'short', year: 'numeric' };
 
-const DEFAULT_HEADERS = [
-  'Tanggal',
-  'Jenis',
-  'Kategori',
-  'Keterangan',
-  'Nominal',
-  'No Kuitansi',
-  'Dicatat Oleh'
-];
+const HEADER_STYLE = {
+  fontWeight: 'bold',
+  backgroundColor: '#0F172A',
+  color: '#FFFFFF',
+  align: 'center',
+};
+
+const COL_KEYWORDS = {
+  date: ['tanggal', 'tgl', 'date'],
+  type: ['jenis', 'tipe', 'type', 'arus'],
+  category: ['kategori', 'pos', 'category'],
+  description: ['keterangan', 'uraian', 'deskripsi', 'description'],
+  nominal: ['nominal', 'jumlah', 'nilai', 'biaya', 'harga', 'amount'],
+  receiptNumber: ['kuitansi', 'kwitansi', 'nota', 'bukti', 'receipt'],
+  recordedBy: ['dicatat', 'pic', 'petugas', 'oleh', 'author'],
+};
+
+const DELIMITER_LABELS = { '\t': 'TAB (Excel/Sheets)', ';': 'Titik Koma (;)', ',': 'Koma (,)' };
+
+const formatShortIndoDate = (date) => date.toLocaleDateString('id-ID', SHORT_DATE_OPTS);
 
 export function validateSpreadsheetUrl(rawUrl) {
   const clean = (rawUrl || '').trim();
@@ -27,11 +40,7 @@ export function validateSpreadsheetUrl(rawUrl) {
     return { valid: false, message: 'Gunakan tautan aman dengan awalan https://.' };
   }
   const isGoogleSheets = parsed.hostname === 'docs.google.com' && parsed.pathname.includes('/spreadsheets/');
-  return {
-    valid: true,
-    url: parsed.toString(),
-    isGoogleSheets
-  };
+  return { valid: true, url: parsed.toString(), isGoogleSheets };
 }
 
 export function toGoogleSheetsCsvUrl(rawUrl) {
@@ -39,15 +48,12 @@ export function toGoogleSheetsCsvUrl(rawUrl) {
   if (!check.valid || !check.isGoogleSheets) return null;
 
   const url = new URL(check.url);
-  if (url.pathname.endsWith('/pub') && url.searchParams.get('output') === 'csv') {
-    return url.toString();
-  }
+  if (url.pathname.endsWith('/pub') && url.searchParams.get('output') === 'csv') return url.toString();
+
   const match = url.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
   if (!match) return null;
-  const sheetId = match[1];
-  const gid = url.searchParams.get('gid') || (url.hash.match(/gid=(\d+)/)?.[1] || '');
-  const gidPart = gid ? `&gid=${encodeURIComponent(gid)}` : '';
-  return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidPart}`;
+  const gid = url.searchParams.get('gid') || url.hash.match(/gid=(\d+)/)?.[1] || '';
+  return `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv${gid ? `&gid=${encodeURIComponent(gid)}` : ''}`;
 }
 
 function parseDelimiterLine(line, delimiter) {
@@ -77,9 +83,10 @@ function parseDelimiterLine(line, delimiter) {
 
 function detectDelimiter(lines) {
   const sample = lines.slice(0, 5).join('\n');
-  const tabs = (sample.match(/\t/g) || []).length;
-  const semis = (sample.match(/;/g) || []).length;
-  const commas = (sample.match(/,/g) || []).length;
+  const count = (re) => (sample.match(re) || []).length;
+  const tabs = count(/\t/g);
+  const semis = count(/;/g);
+  const commas = count(/,/g);
   if (tabs >= semis && tabs >= commas && tabs > 0) return '\t';
   if (semis >= commas && semis > 0) return ';';
   return ',';
@@ -88,33 +95,23 @@ function detectDelimiter(lines) {
 function parseNominal(raw) {
   const text = String(raw || '').trim();
   if (!text) return 0;
-  // Hapus simbol mata uang & spasi
-  let cleaned = text.replace(/rp\.?/gi, '').replace(/\s+/g, '');
-  // Tangani desimal .00 atau ,00 di akhir
-  cleaned = cleaned.replace(/[.,]\d{2}$/, '');
+  const cleaned = text.replace(/rp\.?/gi, '').replace(/\s+/g, '').replace(/[.,]\d{2}$/, '');
   const digits = cleaned.replace(/[^\d]/g, '');
   return digits ? Number(digits) : 0;
 }
 
 function normalizeDate(raw) {
   const text = String(raw || '').trim();
-  if (!text) {
-    return new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
-  // Format ISO YYYY-MM-DD
+  if (!text) return formatShortIndoDate(new Date());
+
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     const d = new Date(`${text}T00:00:00`);
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-    }
+    if (!Number.isNaN(d.getTime())) return formatShortIndoDate(d);
   }
-  // Format DD/MM/YYYY atau DD-MM-YYYY
   const dmy = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (dmy) {
     const d = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-    }
+    if (!Number.isNaN(d.getTime())) return formatShortIndoDate(d);
   }
   return text;
 }
@@ -135,8 +132,8 @@ function isHeaderRow(cells) {
 }
 
 export function parseSpreadsheetText(rawText, fallbackAuthor = 'Bendahara DPM') {
-  const text = String(rawText || '').replace(/^\uFEFF/, '');
-  const lines = text
+  const lines = String(rawText || '')
+    .replace(/^\uFEFF/, '')
     .split(/\r?\n/)
     .map((l) => l.trimEnd())
     .filter((l) => l.trim().length > 0);
@@ -147,55 +144,34 @@ export function parseSpreadsheetText(rawText, fallbackAuthor = 'Bendahara DPM') 
 
   const delimiter = detectDelimiter(lines);
   const parsedLines = lines.map((line) => parseDelimiterLine(line, delimiter));
-
-  let startIndex = 0;
-  let colMap = null;
-  if (isHeaderRow(parsedLines[0])) {
-    const h = parsedLines[0].map((c) => c.toLowerCase());
-    const find = (...keywords) => h.findIndex((cell) => keywords.some((k) => cell.includes(k)));
-    colMap = {
-      date: find('tanggal', 'tgl', 'date'),
-      type: find('jenis', 'tipe', 'type', 'arus'),
-      category: find('kategori', 'pos', 'category'),
-      description: find('keterangan', 'uraian', 'deskripsi', 'description'),
-      nominal: find('nominal', 'jumlah', 'nilai', 'biaya', 'harga', 'amount'),
-      receiptNumber: find('kuitansi', 'kwitansi', 'nota', 'bukti', 'receipt'),
-      recordedBy: find('dicatat', 'pic', 'petugas', 'oleh', 'author')
-    };
-    startIndex = 1;
-  }
+  const hasHeader = isHeaderRow(parsedLines[0]);
+  const colMap = hasHeader
+    ? Object.fromEntries(
+        Object.entries(COL_KEYWORDS).map(([key, words]) => [
+          key,
+          parsedLines[0].findIndex((cell) => words.some((k) => cell.toLowerCase().includes(k))),
+        ])
+      )
+    : null;
 
   const rows = [];
   const errors = [];
   let skipped = 0;
   const nowStamp = Date.now();
+  const stampSuffix = String(nowStamp).slice(-4);
 
-  for (let i = startIndex; i < parsedLines.length; i += 1) {
+  for (let i = hasHeader ? 1 : 0; i < parsedLines.length; i += 1) {
     const cells = parsedLines[i];
     if (cells.every((c) => !c)) {
       skipped += 1;
       continue;
     }
 
-    const pick = (key, defaultIdx) => {
-      if (colMap) {
-        const idx = colMap[key];
-        return idx >= 0 ? (cells[idx] ?? '') : '';
-      }
-      return cells[defaultIdx] ?? '';
-    };
+    const pick = (key, defaultIdx) =>
+      colMap ? (colMap[key] >= 0 ? (cells[colMap[key]] ?? '') : '') : (cells[defaultIdx] ?? '');
 
-    const rawDate = pick('date', 0);
-    const rawType = pick('type', 1);
-    const rawCategory = pick('category', 2);
-    const rawDesc = pick('description', 3);
-    const rawNominal = pick('nominal', 4);
-    const rawReceipt = pick('receiptNumber', 5);
-    const rawAuthor = pick('recordedBy', 6);
-
-    const nominal = parseNominal(rawNominal);
-    const description = rawDesc.trim();
-
+    const nominal = parseNominal(pick('nominal', 4));
+    const description = pick('description', 3).trim();
     if (!nominal || !description) {
       skipped += 1;
       errors.push(`Baris ${i + 1}: keterangan atau nominal kosong/tidak valid.`);
@@ -204,15 +180,15 @@ export function parseSpreadsheetText(rawText, fallbackAuthor = 'Bendahara DPM') 
 
     rows.push({
       id: `tx-imp-${nowStamp}-${i}`,
-      date: normalizeDate(rawDate),
-      type: normalizeType(rawType),
-      category: rawCategory.trim() || 'Operasional & Kesekretariatan',
+      date: normalizeDate(pick('date', 0)),
+      type: normalizeType(pick('type', 1)),
+      category: pick('category', 2).trim() || 'Operasional & Kesekretariatan',
       nominal,
-      receiptNumber: rawReceipt.trim() || `IMP-${String(nowStamp).slice(-4)}-${i}`,
+      receiptNumber: pick('receiptNumber', 5).trim() || `IMP-${stampSuffix}-${i}`,
       receiptPhoto: null,
       receiptPhotoName: '',
       description,
-      recordedBy: rawAuthor.trim() || fallbackAuthor
+      recordedBy: pick('recordedBy', 6).trim() || fallbackAuthor,
     });
   }
 
@@ -221,7 +197,7 @@ export function parseSpreadsheetText(rawText, fallbackAuthor = 'Bendahara DPM') 
     skipped,
     errors: errors.slice(0, 6),
     totalErrors: errors.length,
-    delimiter: delimiter === '\t' ? 'TAB (Excel/Sheets)' : delimiter === ';' ? 'Titik Koma (;)' : 'Koma (,)'
+    delimiter: DELIMITER_LABELS[delimiter],
   };
 }
 
@@ -229,105 +205,76 @@ export function downloadBendaharaCsvTemplate() {
   const sampleRows = [
     DEFAULT_HEADERS,
     ['2026-12-22', 'pemasukan', 'Alokasi Dana Fakultas', 'Pencairan dana operasional termin 1', '1000000', 'KW-001', 'Bendahara DPM'],
-    ['2026-12-23', 'pengeluaran', 'Konsumsi & Logistik Makanan', 'Konsumsi rapat pleno anggota', '250000', 'KW-002', 'Bendahara DPM']
+    ['2026-12-23', 'pengeluaran', 'Konsumsi & Logistik Makanan', 'Konsumsi rapat pleno anggota', '250000', 'KW-002', 'Bendahara DPM'],
   ];
   const csv = sampleRows
     .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
     .join('\r\n');
 
-  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'Template_Buku_Kas_Bendahara_DPM.csv';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Template_Buku_Kas_Bendahara_DPM.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+const makeHeaderRow = (labels) => labels.map((value) => ({ value, ...HEADER_STYLE }));
+const numCell = (value, format = '#,##0') => ({ type: Number, value: Number(value) || 0, format });
+const strCell = (value) => ({ value: String(value || '-') });
 
 export async function exportBendaharaWorkbook({ prokers = [], activeProker = null, scope = 'all' }) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const list = scope === 'active' && activeProker ? [activeProker] : prokers;
 
-  const headerStyle = {
-    fontWeight: 'bold',
-    backgroundColor: '#0F172A',
-    color: '#FFFFFF',
-    align: 'center'
-  };
-
   const summarySheet = [
-    [
-      { value: 'Program Kerja', ...headerStyle },
-      { value: 'Periode', ...headerStyle },
-      { value: 'PIC', ...headerStyle },
-      { value: 'Status', ...headerStyle },
-      { value: 'Target RAB', ...headerStyle },
-      { value: 'Total Pemasukan', ...headerStyle },
-      { value: 'Total Pengeluaran', ...headerStyle },
-      { value: 'Sisa Kas', ...headerStyle },
-      { value: 'Serapan (%)', ...headerStyle }
-    ],
+    makeHeaderRow(['Program Kerja', 'Periode', 'PIC', 'Status', 'Target RAB', 'Total Pemasukan', 'Total Pengeluaran', 'Sisa Kas', 'Serapan (%)']),
     ...list.map((p) => [
-      { value: String(p.title || '-') },
-      { value: String(p.period || '-') },
-      { value: String(p.pic || '-') },
-      { value: String(p.status || '-') },
-      { type: Number, value: Number(p.rabTarget) || 0, format: '#,##0' },
-      { type: Number, value: Number(p.totalPemasukan) || 0, format: '#,##0' },
-      { type: Number, value: Number(p.totalPengeluaran) || 0, format: '#,##0' },
-      { type: Number, value: Number(p.saldo) || 0, format: '#,##0' },
-      { type: Number, value: (Number(p.serapanPersen) || 0) / 100, format: '0%' }
-    ])
+      strCell(p.title),
+      strCell(p.period),
+      strCell(p.pic),
+      strCell(p.status),
+      numCell(p.rabTarget),
+      numCell(p.totalPemasukan),
+      numCell(p.totalPengeluaran),
+      numCell(p.saldo),
+      numCell((Number(p.serapanPersen) || 0) / 100, '0%'),
+    ]),
   ];
 
-  const txRows = [];
-  list.forEach((p) => {
-    (p.transactions || []).forEach((tx) => {
-      txRows.push([
-        { value: String(p.title || '-') },
-        { value: String(tx.date || '-') },
-        { value: tx.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran' },
-        { value: String(tx.category || '-') },
-        { value: String(tx.description || '-') },
-        { type: Number, value: Number(tx.nominal) || 0, format: '#,##0' },
-        { value: String(tx.receiptNumber || '-') },
-        { value: String(tx.recordedBy || '-') }
-      ]);
-    });
-  });
+  const txRows = list.flatMap((p) =>
+    (p.transactions || []).map((tx) => [
+      strCell(p.title),
+      strCell(tx.date),
+      { value: tx.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran' },
+      strCell(tx.category),
+      strCell(tx.description),
+      numCell(tx.nominal),
+      strCell(tx.receiptNumber),
+      strCell(tx.recordedBy),
+    ])
+  );
 
   const mutasiSheet = [
-    [
-      { value: 'Program Kerja', ...headerStyle },
-      { value: 'Tanggal', ...headerStyle },
-      { value: 'Jenis', ...headerStyle },
-      { value: 'Kategori', ...headerStyle },
-      { value: 'Keterangan', ...headerStyle },
-      { value: 'Nominal (Rp)', ...headerStyle },
-      { value: 'No Kuitansi', ...headerStyle },
-      { value: 'Dicatat Oleh', ...headerStyle }
-    ],
+    makeHeaderRow(['Program Kerja', 'Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Nominal (Rp)', 'No Kuitansi', 'Dicatat Oleh']),
     ...(txRows.length > 0
       ? txRows
-      : [[
-          { value: 'Belum ada transaksi mutasi kas.' },
-          { value: '' }, { value: '' }, { value: '' }, { value: '' },
-          { type: Number, value: 0 }, { value: '' }, { value: '' }
-        ]])
+      : [[{ value: 'Belum ada transaksi mutasi kas.' }, { value: '' }, { value: '' }, { value: '' }, { value: '' }, { type: Number, value: 0 }, { value: '' }, { value: '' }]]),
   ];
 
-  const safeName = (scope === 'active' && activeProker?.title
-    ? activeProker.title.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32)
-    : 'Semua_Proker');
+  const safeName =
+    scope === 'active' && activeProker?.title
+      ? activeProker.title.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32)
+      : 'Semua_Proker';
 
   await writeXlsxFile([summarySheet, mutasiSheet], {
     sheets: ['Ringkasan Proker', 'Mutasi Kas'],
     columns: [
-      [{ width: 32 }, { width: 20 }, { width: 22 }, { width: 16 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 16 }, { width: 12 }],
-      [{ width: 28 }, { width: 16 }, { width: 14 }, { width: 26 }, { width: 34 }, { width: 16 }, { width: 16 }, { width: 22 }]
+      [32, 20, 22, 16, 16, 18, 18, 16, 12].map((width) => ({ width })),
+      [28, 16, 14, 26, 34, 16, 16, 22].map((width) => ({ width })),
     ],
-    fileName: `Buku_Kas_Bendahara_${safeName}_${new Date().toISOString().split('T')[0]}.xlsx`
+    fileName: `Buku_Kas_Bendahara_${safeName}_${new Date().toISOString().split('T')[0]}.xlsx`,
   });
 }
