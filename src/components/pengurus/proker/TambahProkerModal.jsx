@@ -24,6 +24,7 @@ import {
   ChevronUp,
   Calendar,
   ListPlus,
+  X,
 } from 'lucide-react';
 
 const ROLE_SUGGESTIONS = [
