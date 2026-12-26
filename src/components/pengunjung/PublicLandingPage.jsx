@@ -12,7 +12,7 @@ import { formatRupiah } from '@/utils/formatters';
 import { getAuditPercent } from '@/utils/auditScoring';
 import { useSeo } from '@/hooks/useSeo';
 
-const HERO_VIDEO_MP4 = 'https://portal.mercubuana.ac.id/themes/static/videos/campus.mp4';
+const HERO_VIDEO_MP4 = '/videos/campus.mp4';
 
 export default function PublicLandingPage() {
   useSeo({
@@ -180,7 +180,7 @@ export default function PublicLandingPage() {
                 to="/publik/proker"
                 className="whitespace-nowrap min-h-[44px] sm:min-h-[48px] px-3 sm:px-7 py-2.5 sm:py-3 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/50 text-white font-semibold text-xs sm:text-sm transition-all flex items-center justify-center cursor-pointer active:scale-[0.98]"
               >
-                <span className="sm:hidden">Program Kerja Ormawa</span>
+                <span className="sm:hidden">Program Kerja Ormawa  </span>
                 <span className="hidden sm:inline">Program Kerja Ormawa Fasilkom</span>
               </Link>
             </div>

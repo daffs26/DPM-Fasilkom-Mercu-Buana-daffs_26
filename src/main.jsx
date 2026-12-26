@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
+import RouteErrorBoundary from '@/components/shared/RouteErrorBoundary'
 
 // Otomatis reload saat deployment baru memperbarui hash chunk file
 window.addEventListener('vite:preloadError', (event) => {
@@ -14,7 +15,9 @@ window.addEventListener('vite:preloadError', (event) => {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <RouteErrorBoundary fallbackHref="/" fallbackLabel="Kembali ke Awal">
+        <App />
+      </RouteErrorBoundary>
     </BrowserRouter>
   </StrictMode>,
 )
