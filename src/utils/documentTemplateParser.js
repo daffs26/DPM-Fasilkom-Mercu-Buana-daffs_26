@@ -27,11 +27,14 @@ const NOISE_PATTERNS = [
   /BAN[\s-]*PT/i,
   /KAMPUS\s+MENARA\s+BHAKTI/i,
   /Jl\.?\s*Raya\s+Meruya\s+Selatan/i,
-  /Sekretariat\s+Gedung\s+D\s+Lantai\s*4/i,
+  /Sekretariat\s*:?\s*Gedung\s+[A-Z]\s+[Ll]antai\s*\d+/i,
   /mercubuana\.ac\.id/i,
   /umb@mercubuana\.ac\.id/i,
+  /himsisfo\.mercubuana@gmail\.com/i,
   /Telp\.?\s*021\s*584/i,
   /Fax\.?\s*021\s*584/i,
+  /\b0899\s*8675\s*881\b/i,
+  /\(Bagus\s+Budi\s+Darmawan\)/i,
 ];
 
 export function isNoiseLine(text) {
@@ -51,7 +54,7 @@ export function normalizeWhitespace(text) {
 
 export function parseRupiahValue(raw) {
   if (raw === null || raw === undefined) return null;
-  const cleaned = String(raw)
+  let cleaned = String(raw)
     .replace(/[\r\n]+/g, ' ')
     .replace(/\u00a0/g, ' ')
     .replace(/Rp\.?\s*/gi, 'Rp ')
@@ -59,6 +62,29 @@ export function parseRupiahValue(raw) {
     .trim();
 
   if (!cleaned) return null;
+
+  // Satukan spasi akibat pemecahan text-run PDF di dalam nominal Rupiah:
+  // "Rp3 .900.000" -> "Rp3.900.000", "Rp6 30.000" -> "Rp630.000", "Rp75 .000" -> "Rp75.000"
+  let prevCleaned = '';
+  while (cleaned !== prevCleaned) {
+    prevCleaned = cleaned;
+    cleaned = cleaned.replace(/(Rp\s*[\d.,]+)\s*([.,]\s*\d+)/gi, (m, p1, p2) => {
+      const compact = `${p1}${p2.replace(/\s+/g, '')}`;
+      return compact === m ? m : compact;
+    });
+    cleaned = cleaned.replace(/(Rp\s*[\d.,]+)\s+(\d{1,3}(?:\.\d{3})+)/gi, '$1$2');
+    cleaned = cleaned.replace(/(Rp\s*[\d.]+)\s+(\d{2,3})(?=[.,\s)]|$)/gi, (m, p1, p2) => {
+      // Hindari menggabung tahun 4 digit; gabung hanya jika membentuk grup ribuan valid
+      const digitsOnly = p1.replace(/[^\d]/g, '');
+      if (p2.length === 3 && digitsOnly.length <= 3) return `${p1}${p2}`;
+      return m;
+    });
+  }
+
+  // Jika seluruh sel hanya berisi angka + titik/koma + spasi (tanpa Rp), rapatkan spasinya
+  if (/^[\d\s.,]+$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\s+/g, '');
+  }
 
   const rpMatch = cleaned.match(/Rp\s*([\d.,]+)/i);
   const numCandidate = rpMatch ? rpMatch[1] : cleaned.match(/^([\d]{1,3}(?:\.\d{3})+|\d{4,})(?:,\d{1,2})?$/)?.[1];
@@ -90,6 +116,14 @@ export function parseDayHeader(line) {
   const dayEngMatch = clean.match(/^Day\s+(\d+)\b(?:\s*\(([^)]+)\))?/i);
   if (dayEngMatch) {
     return { day: Number(dayEngMatch[1]), dateLabel: dayEngMatch[2] ? dayEngMatch[2].trim() : '' };
+  }
+
+  // Contoh format HIMSISFO/umum: "Rabu, 16 Desember 2026" atau "16 Desember 2026"
+  const idDateHeaderMatch = clean.match(
+    /^(?:(?:Senin|Selasa|Rabu|Kamis|Jum'?at|Sabtu|Minggu),?\s+)?(\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4})$/i
+  );
+  if (idDateHeaderMatch) {
+    return { day: null, dateLabel: clean };
   }
 
   return null;
@@ -158,15 +192,49 @@ export function parseHeaderSummaryTotals(fullText) {
 function isSectionBoundaryHeading(line) {
   const clean = normalizeWhitespace(line).toUpperCase();
   if (!clean) return false;
-  return /^(SUSUNAN\s+(?:JADWAL\s+)?ACARA|SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+BIAYA|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|LAMPIRAN\s+[IVX\d]+)/.test(
+  return /^(SUSUNAN\s+(?:JADWAL\s+)?ACARA|SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+BIAYA|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|LAMPIRAN\s+[IVX\d]+)/.test(
     clean
   );
 }
 
-function isTotalRowLabel(text) {
-  return /^(TOTAL\s+(?:BIAYA|PENGELUARAN|PEMASUKAN|PENERIMAAN|ANGGARAN)|JUMLAH\s+TOTAL|GRAND\s+TOTAL)/i.test(
+function isGrandTotalRowLabel(text) {
+  return /^(TOTAL\s+(?:BIAYA|PENGELUARAN|PEMASUKAN|PENERIMAAN|ANGGARAN|KESELURUHAN|AKHIR)|JUMLAH\s+TOTAL|GRAND\s+TOTAL)\b/i.test(
     normalizeWhitespace(text)
   );
+}
+
+function isTotalRowLabel(text) {
+  const clean = normalizeWhitespace(text);
+  return /^(?:SUB\s*TOTAL|TOTAL|GRAND\s+TOTAL|JUMLAH\s+TOTAL)(?:\s+(?:BIAYA|PENGELUARAN|PEMASUKAN|PENERIMAAN|ANGGARAN|KESELURUHAN|AKHIR|DANA))?(?:\s*[:|-]?\s*Rp\.?|\s*$|\s+[\d.]+)/i.test(
+    clean
+  );
+}
+
+function isRabJunkFragment(text) {
+  const clean = normalizeWhitespace(text);
+  if (!clean || clean.length < 3) return true;
+  if (/^[-–—.,:/()]+$/.test(clean)) return true;
+  if (/^Rp\.?$/i.test(clean)) return true;
+  if (/^(?:\(?\s*pajak\b|\d{1,2}\s*%\s*\)?$)/i.test(clean)) return true;
+  if (/^[\d.,]+\s*(?:%|persen)?\)?$/i.test(clean)) return true;
+  return false;
+}
+
+function isRabCategoryCandidate(text) {
+  const clean = normalizeWhitespace(text);
+  if (isRabJunkFragment(clean)) return false;
+  if (isTotalRowLabel(clean) || /^Terbilang\s*:/i.test(clean)) return false;
+  if (parseRupiahValue(clean) !== null || /^Rp\.?\s*\d/i.test(clean) || /\bpajak\b/i.test(clean)) {
+    return false;
+  }
+  if (clean.length > 80) return false;
+  if (/^\d+\.?$/.test(clean)) return false;
+  if (!/^[A-Z]/.test(clean)) return false;
+  if (/^(mengetahui|kepala|bendahara|dewan|himpunan|fakultas|universitas|ketua|sekretaris|wakil|nim\.?|nip\.?|jakarta\b)/i.test(clean)) {
+    return false;
+  }
+  if (/[.:;]\s*$/.test(clean) && clean.split(/\s+/).length > 5) return false;
+  return true;
 }
 
 function isTableHeaderRow(cells) {
@@ -190,17 +258,54 @@ export function parseRundownFromBlocks(blocks) {
   let inSection = false;
   let currentDay = 1;
   let currentDateLabel = '';
+  const seenDateLabels = [];
+
+  const applyDayHeader = (dayHeader) => {
+    if (dayHeader.day) {
+      currentDay = dayHeader.day;
+      currentDateLabel = dayHeader.dateLabel;
+      const key = (dayHeader.dateLabel || '').toLowerCase();
+      if (key && !seenDateLabels.includes(key)) seenDateLabels.push(key);
+      return;
+    }
+    const key = (dayHeader.dateLabel || '').toLowerCase();
+    const existingIdx = seenDateLabels.indexOf(key);
+    if (existingIdx !== -1) {
+      currentDay = existingIdx + 1;
+    } else {
+      seenDateLabels.push(key);
+      currentDay = seenDateLabels.length;
+    }
+    currentDateLabel = dayHeader.dateLabel;
+  };
+
+  const isRundownContinuation = (text) => {
+    const clean = normalizeWhitespace(text);
+    if (!clean || clean.length < 2 || clean.length > 180) return false;
+    if (isNoiseLine(clean) || isSectionBoundaryHeading(clean)) return false;
+    if (parseDayHeader(clean) !== null) return false;
+    if (/^\d{1,3}\.?$/.test(clean)) return false;
+    if (/^(NO\.?|WAKTU|JAM|PUKUL|KEGIATAN|AGENDA|ACARA|PIC|SUSUNAN|LAMPIRAN|HALAMAN|MENGETAHUI|TABEL)\b/i.test(clean)) {
+      return false;
+    }
+    return true;
+  };
+
+  const appendContinuation = (text) => {
+    if (items.length === 0) return;
+    if (!isRundownContinuation(text)) return;
+    items[items.length - 1].session = `${items[items.length - 1].session} ${normalizeWhitespace(text)}`.trim();
+  };
 
   const processRow = (cells) => {
     const cleanCells = cells.map((c) => normalizeWhitespace(c)).filter(Boolean);
     if (cleanCells.length === 0) return;
 
-    // Baris header hari tergabung (misal: "Hari Pertama (Senin, 9 November 2026)")
+    // Baris header hari tergabung (misal: "Hari Pertama (Senin, 9 November 2026)" atau "Rabu, 16 Desember 2026")
     const joined = cleanCells.join(' ');
     const dayHeader = parseDayHeader(joined);
     if (dayHeader && cleanCells.length <= 2) {
-      currentDay = dayHeader.day;
-      currentDateLabel = dayHeader.dateLabel;
+      applyDayHeader(dayHeader);
       return;
     }
 
@@ -240,6 +345,12 @@ export function parseRundownFromBlocks(blocks) {
         pic: '',
         note: '',
       });
+      return;
+    }
+
+    // Baris lanjutan nama sesi yang terpotong ke baris berikutnya di PDF
+    if (cleanCells.length === 1) {
+      appendContinuation(cleanCells[0]);
     }
   };
 
@@ -257,13 +368,12 @@ export function parseRundownFromBlocks(blocks) {
         // Berhenti saat masuk seksi besar lain (bukan judul hari)
         const dayHeader = parseDayHeader(text);
         if (dayHeader) {
-          currentDay = dayHeader.day;
-          currentDateLabel = dayHeader.dateLabel;
+          applyDayHeader(dayHeader);
           continue;
         }
 
         if (
-          /^(SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+BIAYA|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|LAMPIRAN\s+[IVX\d]+)/i.test(
+          /^(SUSUNAN\s+KEPANITIAAN|SUSUNAN\s+PANITIA|ANGGARAN\s+BIAYA|LAPORAN\s+KEUANGAN|LEMBAR\s+PENGESAHAN|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|LAMPIRAN\s+[IVX\d]+)/i.test(
             text
           )
         ) {
@@ -281,6 +391,8 @@ export function parseRundownFromBlocks(blocks) {
             pic: '',
             note: '',
           });
+        } else {
+          appendContinuation(text);
         }
       }
     } else if (block.type === 'table' && inSection) {
@@ -299,12 +411,28 @@ export function parseRundownFromBlocks(blocks) {
 export function parseRabFromBlocks(blocks) {
   const pemasukan = [];
   const pengeluaran = [];
+  const categorySubtotals = [];
   let totalPemasukanDetected = null;
   let totalPengeluaranDetected = null;
 
   let inFinanceSection = false;
   let mode = null; // 'pemasukan' | 'pengeluaran' | null
   let currentCategory = '';
+  let currentCategoryStartIdx = 0;
+
+  const recordCategorySubtotal = (expectedAmount) => {
+    if (!currentCategory || expectedAmount === null) return;
+    const catItems = pengeluaran.slice(currentCategoryStartIdx);
+    if (catItems.length === 0) return;
+    const actual = catItems.reduce((acc, it) => acc + (Number(it.subtotal) || 0), 0);
+    categorySubtotals.push({
+      category: currentCategory,
+      expected: expectedAmount,
+      actual,
+      diff: actual - expectedAmount,
+      ok: actual === expectedAmount,
+    });
+  };
 
   const processPemasukanRow = (rawCells) => {
     const cells = rawCells.map((c) => normalizeWhitespace(c));
@@ -317,7 +445,9 @@ export function parseRabFromBlocks(blocks) {
 
     if (isTotalRowLabel(joined)) {
       const amounts = nonEmpty.map((c) => parseRupiahValue(c)).filter((v) => v !== null);
-      if (amounts.length > 0) totalPemasukanDetected = amounts[amounts.length - 1];
+      if (amounts.length > 0 && (isGrandTotalRowLabel(joined) || totalPemasukanDetected === null)) {
+        totalPemasukanDetected = amounts[amounts.length - 1];
+      }
       return;
     }
 
@@ -341,9 +471,10 @@ export function parseRabFromBlocks(blocks) {
       if (!cell) continue;
       if (i === 0 && /^\d{1,4}\.?$/.test(cell)) continue; // Lewati kolom No
       if (isDateToken(cell)) continue;
+      if (/^Rp\.?$/i.test(cell)) continue;
       textParts.push(cell);
     }
-    const label = textParts.join(' ').trim();
+    const label = textParts.join(' ').replace(/\s+Rp\.?$/i, '').trim();
     if (!label || isTotalRowLabel(label) || /^sub\s*total$/i.test(label)) return;
 
     pemasukan.push({
@@ -360,10 +491,28 @@ export function parseRabFromBlocks(blocks) {
     const joined = nonEmpty.join(' ');
     if (isTableHeaderRow(nonEmpty)) return;
     if (/^Terbilang\s*:/i.test(joined)) return;
+    if (isRabJunkFragment(joined)) return;
+
+    // Baris judul sub-seksi bila menempel di dalam tabel
+    if (nonEmpty.length === 1 && /^(?:[AB]\.\s*)?(PEMASUKAN|PENERIMAAN)\b/i.test(nonEmpty[0])) {
+      mode = 'pemasukan';
+      return;
+    }
+    if (nonEmpty.length === 1 && /^(?:[AB]\.\s*)?PENGELUARAN\b/i.test(nonEmpty[0])) {
+      mode = 'pengeluaran';
+      currentCategory = '';
+      return;
+    }
 
     if (isTotalRowLabel(joined)) {
       const amounts = nonEmpty.map((c) => parseRupiahValue(c)).filter((v) => v !== null);
-      if (amounts.length > 0) totalPengeluaranDetected = amounts[amounts.length - 1];
+      if (amounts.length > 0) {
+        if (isGrandTotalRowLabel(joined)) {
+          totalPengeluaranDetected = amounts[amounts.length - 1];
+        } else {
+          recordCategorySubtotal(amounts[amounts.length - 1]);
+        }
+      }
       return;
     }
 
@@ -374,13 +523,11 @@ export function parseRabFromBlocks(blocks) {
       if (val !== null) numericCols.push({ idx: i, val });
     }
 
-    // Baris sub-kategori (misal: "PERLENGKAPAN", "Kesekretariatan & Pengarsipan", "Konsumsi Panitia dan Peserta (50 org)")
+    // Baris sub-kategori (misal: "PERLENGKAPAN", "KONSUMSI", "Kesekretariatan & Pengarsipan")
     if (numericCols.length === 0) {
-      if (nonEmpty.length === 1 && !/^\d+\.?$/.test(nonEmpty[0])) {
-        const candidate = nonEmpty[0];
-        if (candidate.length <= 80 && !/^(mengetahui|kepala|bendahara|dewan|nim\.?)/i.test(candidate)) {
-          currentCategory = candidate;
-        }
+      if (nonEmpty.length === 1 && isRabCategoryCandidate(nonEmpty[0])) {
+        currentCategory = nonEmpty[0];
+        currentCategoryStartIdx = pengeluaran.length;
       }
       return;
     }
@@ -400,10 +547,18 @@ export function parseRabFromBlocks(blocks) {
         date = cell;
         continue;
       }
+      if (/^Rp\.?$/i.test(cell)) continue;
       textParts.push(cell);
     }
 
-    const itemName = textParts.join(' ').trim();
+    let itemName = textParts.join(' ').replace(/\s+Rp\.?$/i, '').trim();
+    if (!date) {
+      const leadingDate = itemName.match(/^(\d{1,2}(?:\s*-\s*\d{1,2})?[\/.-]\d{1,2}[\/.-]\d{2,4})\s+(.+)$/);
+      if (leadingDate) {
+        date = leadingDate[1];
+        itemName = leadingDate[2].trim();
+      }
+    }
     if (!itemName || isTotalRowLabel(itemName) || /^sub\s*total$/i.test(itemName)) return;
 
     pengeluaran.push({
@@ -440,27 +595,49 @@ export function parseRabFromBlocks(blocks) {
           currentCategory = '';
           continue;
         }
-        if (/^(MENGETAHUI|LAMPIRAN\s+[IVX\d]+|DOKUMENTASI|BUKTI\s*-\s*BUKTI|BAB\s+[IVX]+)/i.test(text)) {
+        if (/^(MENGETAHUI|LAMPIRAN\s+[IVX\d]+|DOKUMENTASI|BUKTI\s*-\s*BUKTI|DETAIL\s+PRODUK|CAPTURE\s+JARAK|BAB\s+[IVX]+)/i.test(text)) {
           inFinanceSection = false;
           mode = null;
           continue;
         }
         if (mode === 'pemasukan' && isTotalRowLabel(text)) {
           const val = parseRupiahValue(text);
-          if (val !== null) totalPemasukanDetected = val;
+          if (val !== null && (isGrandTotalRowLabel(text) || totalPemasukanDetected === null)) {
+            totalPemasukanDetected = val;
+          }
+          continue;
         }
         if (mode === 'pengeluaran' && isTotalRowLabel(text)) {
           const val = parseRupiahValue(text);
-          if (val !== null) totalPengeluaranDetected = val;
+          if (val !== null) {
+            if (isGrandTotalRowLabel(text)) {
+              totalPengeluaranDetected = val;
+            } else {
+              recordCategorySubtotal(val);
+            }
+          }
+          continue;
+        }
+        // Tangkap sub-kategori yang dipisahkan sebagai paragraf oleh ekstraksi PDF
+        if (mode === 'pengeluaran' && isRabCategoryCandidate(text)) {
+          currentCategory = text;
+          currentCategoryStartIdx = pengeluaran.length;
         }
       }
     } else if (block.type === 'table' && inFinanceSection) {
-      // Auto-detect tabel jika paragraf judul PEMASUKAN/PENGELUARAN menempel di dalam baris pertama
-      const firstRowJoined = (block.rows[0] || []).map((c) => normalizeWhitespace(c)).join(' ');
-      if (/SUMBER|PENERIMAAN|PEMASUKAN/i.test(firstRowJoined) && !/PENGELUARAN|ITEM/i.test(firstRowJoined)) {
+      // Auto-detect mode HANYA dari baris header kolom / judul sub-seksi eksplisit (gunakan \bSUMBER\b agar "Narasumber" tidak salah terdeteksi!)
+      const firstRowCells = block.rows[0] || [];
+      const firstRowJoined = firstRowCells.map((c) => normalizeWhitespace(c)).join(' ');
+      if (/^(?:[AB]\.\s*)?(PEMASUKAN|PENERIMAAN)\b/i.test(firstRowJoined) && firstRowCells.length <= 2) {
         mode = 'pemasukan';
-      } else if (/ITEM|PENGELUARAN/i.test(firstRowJoined)) {
+      } else if (/^(?:[AB]\.\s*)?PENGELUARAN\b/i.test(firstRowJoined) && firstRowCells.length <= 2) {
         mode = 'pengeluaran';
+      } else if (isTableHeaderRow(firstRowCells)) {
+        if (/\b(SUMBER|PENERIMAAN|PEMASUKAN)\b/i.test(firstRowJoined) && !/\b(PENGELUARAN|ITEM)\b/i.test(firstRowJoined)) {
+          mode = 'pemasukan';
+        } else if (/\b(ITEM|PENGELUARAN)\b/i.test(firstRowJoined)) {
+          mode = 'pengeluaran';
+        }
       }
 
       for (const row of block.rows) {
@@ -476,6 +653,7 @@ export function parseRabFromBlocks(blocks) {
   return {
     pemasukan,
     pengeluaran,
+    categorySubtotals,
     totalPemasukanDetected,
     totalPengeluaranDetected,
   };
@@ -498,28 +676,39 @@ function splitNameLines(nameBlock) {
   return splitNames;
 }
 
-function makePanitiaEntry(role, name) {
-  const cleanRole = normalizeWhitespace(role);
-  const cleanName = normalizeWhitespace(name);
+function makePanitiaEntry(role, name, { nim = '', division = '' } = {}) {
+  const cleanRole = normalizeWhitespace(role).replace(/^\d{1,3}\.\s*/, '').trim();
+  let cleanName = normalizeWhitespace(name);
+  let extractedNim = normalizeWhitespace(nim);
+
+  if (!extractedNim) {
+    const nimMatch = cleanName.match(/\(\s*(?:NIP\s*:\s*|NIM\s*:\s*)?(\d{6,15})\s*\)\s*$/i);
+    if (nimMatch) {
+      extractedNim = nimMatch[1];
+      cleanName = cleanName.slice(0, nimMatch.index).trim();
+    }
+  }
+
   return {
     role: cleanRole,
     name: cleanName,
-    division: /^Sie\.?/i.test(cleanRole) ? cleanRole : 'Panitia Pelaksana',
+    division: division || (/^(?:Sie\.?|DIVISI)\b/i.test(cleanRole) ? cleanRole : 'Panitia Pelaksana'),
     contact: '-',
-    nim: '',
+    nim: extractedNim,
   };
 }
 
 /**
  * Parse Susunan Kepanitiaan dari array blocks terurut (DOCX maupun PDF).
- * Mendukung multi-nama bernomor ("1. A\n2. B"), dipisah newline saja ("A\nB"),
- * header NO terpotong ("N"/"O"), serta baris lanjutan hasil ekstraksi PDF.
+ * Mendukung format tabel 3 kolom DPM ("[No, Jabatan, Nama]") dan format HIMSISFO
+ * ("Jabatan : Nama (NIM)" serta heading "DIVISI ..." diikuti "1. Nama (NIM)").
  */
 export function parsePanitiaFromBlocks(blocks) {
   const items = [];
   let inSection = false;
   let pendingSusunan = false;
   let lastRole = '';
+  let currentDivision = '';
 
   const isPanitiaHeaderToken = (text) => {
     const compact = normalizeWhitespace(text).replace(/\s+/g, '').toUpperCase();
@@ -529,10 +718,35 @@ export function parsePanitiaFromBlocks(blocks) {
   const isIgnorablePanitiaLine = (text) => {
     if (!text) return true;
     if (isNoiseLine(text)) return true;
-    if (/^(SIDANG|KELUARGA\s+BESAR|UNIVERSITAS\s+MERCU|FAKULTAS\s+ILMU|PERIODE|\(?SU\)?$)/i.test(text)) {
+    if (/^(SIDANG|KELUARGA\s+BESAR|UNIVERSITAS\s+MERCU|FAKULTAS\s+ILMU|PERIODE|\(?SU\)?$|ORGANIZING\s+(?:OF\s+)?COMMITTEE)/i.test(text)) {
       return true;
     }
     return isPanitiaHeaderToken(text);
+  };
+
+  const parseKeyValuePanitia = (roleRaw, valRaw) => {
+    const role = normalizeWhitespace(roleRaw).replace(/:\s*$/, '').trim();
+    let val = normalizeWhitespace(valRaw).replace(/^:\s*/, '').trim();
+    if (!role || !val || isIgnorablePanitiaLine(role)) return false;
+    if (!/^(Pelindung|Penasehat|Penasihat|Pembina|Penanggung\s+Jawab|Ketua\s+Pelaksana|Wakil\s+Ketua(?:\s+Pelaksana)?|Sekretaris|Bendahara|Koordinator\b|Anggota\b|Sie\.?\b)/i.test(role)) {
+      return false;
+    }
+    let nim = '';
+    const idMatch = val.match(/\(\s*(?:NIP\s*:\s*|NIM\s*:\s*)?(\d{6,15})\s*\)\s*$/i);
+    if (idMatch) {
+      nim = idMatch[1];
+      val = val.slice(0, idMatch.index).trim();
+    }
+    const parenNameMatch = val.match(/\(([^()]{4,})\)\s*$/);
+    if (parenNameMatch && /(Dekan|Pembina|Kepala|Ketua\s+Divisi|Wakil\s+Dekan)/i.test(val)) {
+      val = parenNameMatch[1].trim();
+    }
+    if (val.length >= 2) {
+      lastRole = role;
+      items.push(makePanitiaEntry(role, val, { nim, division: currentDivision }));
+      return true;
+    }
+    return false;
   };
 
   for (const block of blocks) {
@@ -544,6 +758,7 @@ export function parsePanitiaFromBlocks(blocks) {
         inSection = true;
         pendingSusunan = false;
         lastRole = '';
+        currentDivision = '';
         continue;
       }
 
@@ -557,6 +772,7 @@ export function parsePanitiaFromBlocks(blocks) {
         if (/^(?:KE)?PANITIA(?:AN)?\b/i.test(text)) {
           inSection = true;
           lastRole = '';
+          currentDivision = '';
           continue;
         }
       }
@@ -568,44 +784,86 @@ export function parsePanitiaFromBlocks(blocks) {
         ) {
           inSection = false;
           lastRole = '';
+          currentDivision = '';
           continue;
         }
 
         if (isIgnorablePanitiaLine(text) || /^NIM\.?/i.test(text)) continue;
 
-        // Baris lanjutan dari sel PDF yang terpecah ke bawah
-        if (lastRole && items.length > 0) {
+        if (/^DIVISI\s+[A-Z]/i.test(text) && text.length <= 60 && !text.includes(':')) {
+          currentDivision = text;
+          lastRole = `Anggota ${text}`;
+          continue;
+        }
+
+        const kvMatch = text.match(/^([^:]{2,40})\s*:\s*(.+)$/);
+        if (kvMatch && parseKeyValuePanitia(kvMatch[1], kvMatch[2])) {
+          continue;
+        }
+
+        // Baris pejabat multi-baris HIMSISFO: "(Dr. Bambang Jokonowo, S.Si., MTI)" lalu "(NIP : 105700268)" atau "(41824010060)"
+        if (items.length > 0 && /^\([^()]+\)$/.test(text)) {
+          const inner = text.slice(1, -1).trim();
+          const lastItem = items[items.length - 1];
+          const idOnlyMatch = inner.match(/^(?:NIP|NIM)\s*:\s*(\d{6,15})$|^(\d{6,15})$/i);
+          if (idOnlyMatch) {
+            if (!lastItem.nim) lastItem.nim = idOnlyMatch[1] || idOnlyMatch[2];
+            continue;
+          }
+          if (
+            /^(Pelindung|Penasehat|Penasihat|Pembina|Penanggung\s+Jawab)/i.test(lastItem.role) &&
+            /(Dekan|Pembina|Kepala|Ketua\s+Divisi|Wakil\s+Dekan)/i.test(lastItem.name) &&
+            inner.length >= 4
+          ) {
+            lastItem.name = inner;
+            continue;
+          }
+        }
+
+        // Baris 1-baris bernomor yang tergabung di PDF: "3. Penanggung Jawab Fakultas Saruni Dwiasnati, ST,MM.,M.Kom"
+        const mergedNumRoleMatch = text.match(
+          /^\d{1,2}\.\s*(Pelindung|Penasihat|Penasehat|Pembina|Penanggung\s+Jawab(?:\s+(?:Fakultas|DPM|BEM|HIMSISFO|HiMTI|Ormawa))?|Ketua\s+Pelaksana|Ketua\s+Sidang|Wakil\s+Ketua(?:\s+Pelaksana)?|Sekretaris|Bendahara|Dewan\s+Presidium|Notulensi|Sie\.\s+\S+)\s+(.+)$/i
+        );
+        if (mergedNumRoleMatch) {
+          const r = normalizeWhitespace(mergedNumRoleMatch[1]);
+          const n = normalizeWhitespace(mergedNumRoleMatch[2]);
+          if (n.length >= 2) {
+            lastRole = r;
+            items.push(makePanitiaEntry(r, n, { division: currentDivision }));
+            continue;
+          }
+        }
+
+        // Baris lanjutan dari sel PDF atau daftar bernomor di bawah heading DIVISI
+        if (lastRole && (items.length > 0 || currentDivision)) {
           const numberedMatch = text.match(/^\d+[.)]\s*(.+)$/);
           if (numberedMatch) {
             const candidateName = numberedMatch[1].trim();
             if (candidateName.length >= 2) {
-              items.push(makePanitiaEntry(lastRole, candidateName));
+              items.push(makePanitiaEntry(lastRole, candidateName, { division: currentDivision }));
             }
             continue;
           }
 
-          if (ROLE_CONTINUATION_RE.test(text) && text.split(/\s+/).length <= 3) {
+          if (items.length > 0 && ROLE_CONTINUATION_RE.test(text) && text.split(/\s+/).length <= 3) {
             const updatedRole = `${lastRole} ${text}`.trim();
             lastRole = updatedRole;
-            // Perbarui role pada item terakhir yang memakai role sebelumnya
             const prevRole = items[items.length - 1].role;
             for (let i = items.length - 1; i >= 0 && items[i].role === prevRole; i--) {
               items[i].role = updatedRole;
-              items[i].division = /^Sie\.?/i.test(updatedRole) ? updatedRole : 'Panitia Pelaksana';
+              items[i].division = currentDivision || (/^(?:Sie\.?|DIVISI)\b/i.test(updatedRole) ? updatedRole : 'Panitia Pelaksana');
             }
             continue;
           }
 
           const wordCount = text.split(/\s+/).filter(Boolean).length;
-          if (wordCount === 1 && /^[A-Z][a-zA-Z.'-]+$/.test(text)) {
-            // Sambungan nama yang terpotong (misal: "Muhammad Daffa Aulia" + "Syahrul")
+          if (items.length > 0 && wordCount === 1 && /^[A-Z][a-zA-Z.'-]+$/.test(text)) {
             items[items.length - 1].name = `${items[items.length - 1].name} ${text}`.trim();
             continue;
           }
 
           if (wordCount >= 2 && wordCount <= 5 && /^[A-Za-z.,'\s-]+$/.test(text) && !/\d{5,}/.test(text)) {
-            // Nama anggota tambahan tanpa nomor urut (contoh LPJ: "Farah Wulandari")
-            items.push(makePanitiaEntry(lastRole, text));
+            items.push(makePanitiaEntry(lastRole, text, { division: currentDivision }));
           }
         }
       }
@@ -622,20 +880,34 @@ export function parsePanitiaFromBlocks(blocks) {
           }
         }
 
+        if (
+          nonEmpty.length >= 2 &&
+          (nonEmpty[1].startsWith(':') || nonEmpty[0].endsWith(':')) &&
+          parseKeyValuePanitia(nonEmpty[0], nonEmpty.slice(1).join(' '))
+        ) {
+          continue;
+        }
+
+        if (currentDivision && /^\d{1,3}\.?$/.test(nonEmpty[0]) && nonEmpty.length >= 2) {
+          const joinedRest = nonEmpty.slice(1).join(' ').trim();
+          if (joinedRest.length >= 2) {
+            items.push(makePanitiaEntry(lastRole || `Anggota ${currentDivision}`, joinedRest, { division: currentDivision }));
+            continue;
+          }
+        }
+
         if (nonEmpty.length < 2) {
-          // Baris 1 sel di dalam tabel kepanitiaan -> perlakukan sebagai lanjutan nama/role
           const solo = normalizeWhitespace(nonEmpty[0]);
           if (!solo || isIgnorablePanitiaLine(solo) || !lastRole) continue;
           const numbered = solo.match(/^\d+[.)]\s*(.+)$/);
           if (numbered) {
-            items.push(makePanitiaEntry(lastRole, numbered[1]));
+            items.push(makePanitiaEntry(lastRole, numbered[1], { division: currentDivision }));
           } else if (solo.split(/\s+/).length >= 2) {
-            items.push(makePanitiaEntry(lastRole, solo));
+            items.push(makePanitiaEntry(lastRole, solo, { division: currentDivision }));
           }
           continue;
         }
 
-        // Tentukan indeks kolom Jabatan dan Nama
         let roleIdx = 0;
         if (/^\d{1,3}\.?$/.test(nonEmpty[0]) && nonEmpty.length >= 3) {
           roleIdx = 1;
@@ -647,7 +919,7 @@ export function parsePanitiaFromBlocks(blocks) {
         lastRole = role;
         const finalNames = splitNameLines(nameBlock);
         for (const name of finalNames) {
-          items.push(makePanitiaEntry(role, name));
+          items.push(makePanitiaEntry(role, name, { division: currentDivision }));
         }
       }
     }
@@ -698,6 +970,18 @@ export function buildCrossValidation(rabResult, summaryTotals) {
     });
   }
 
+  const categorySubtotals = rabResult.categorySubtotals || [];
+  const failedCategoryChecks = categorySubtotals.filter((c) => !c.ok);
+  for (const cat of failedCategoryChecks) {
+    checks.push({
+      label: `Subtotal Kategori ${cat.category}`,
+      expected: cat.expected,
+      actual: cat.actual,
+      diff: cat.diff,
+      ok: false,
+    });
+  }
+
   let status = 'none';
   if (checks.length > 0) {
     status = checks.every((c) => c.ok) ? 'match' : 'mismatch';
@@ -709,6 +993,7 @@ export function buildCrossValidation(rabResult, summaryTotals) {
     status,
     sumPengeluaran,
     sumPemasukan,
+    categorySubtotals,
     checks,
   };
 }
@@ -777,19 +1062,40 @@ function isTemplatePlaceholder(text) {
  */
 export function parseMetadataFromBlocks(blocks, { rundown = [], rab = null, kepanitiaan = [] } = {}) {
   const lines = [];
+  const kvLines = [];
   for (const b of blocks) {
     if (b.type === 'paragraph') {
       const clean = normalizeWhitespace(b.text);
-      if (clean && !isNoiseLine(clean)) lines.push(clean);
+      if (clean && !isNoiseLine(clean)) {
+        lines.push(clean);
+        kvLines.push(clean);
+      }
+    } else if (b.type === 'table') {
+      for (const row of b.rows) {
+        const joined = normalizeWhitespace(row.filter(Boolean).join(' ')).replace(/\s+:\s*/g, ' : ');
+        if (joined && !isNoiseLine(joined)) {
+          kvLines.push(joined);
+        }
+      }
     }
   }
-  const fullText = lines.join('\n');
+  const fullText = kvLines.join('\n');
 
   // 1. Judul Kegiatan
   let title = '';
+  const namaInlineMatch = fullText.match(/Kegiatan\s+ini\s+memiliki\s+nama\s*["'\u201c]([^"'\u201d\n]+)["'\u201d]/i);
   const namaKegiatanMatch = fullText.match(/Nama\s+(?:Usulan\s+)?Kegiatan\s*:\s*([^\n]+)/i);
   if (namaKegiatanMatch && !isTemplatePlaceholder(namaKegiatanMatch[1])) {
-    title = stripOuterQuotes(namaKegiatanMatch[1]);
+    const rawTitle = stripOuterQuotes(namaKegiatanMatch[1]);
+    // Jika Nama Usulan Kegiatan terpotong di titik dua (misal "... Smart AI:"), pakai nama resmi dari B. Nama dan Tema bila tersedia
+    if (/:\s*$/.test(rawTitle) && namaInlineMatch && !isTemplatePlaceholder(namaInlineMatch[1])) {
+      title = stripOuterQuotes(namaInlineMatch[1]);
+    } else {
+      title = rawTitle.replace(/\s*[:|-]\s*$/, '').trim();
+    }
+  }
+  if (!title && namaInlineMatch && !isTemplatePlaceholder(namaInlineMatch[1])) {
+    title = stripOuterQuotes(namaInlineMatch[1]);
   }
   if (!title) {
     const namaIniIdx = lines.findIndex((l) => /Nama\s+Kegiatan\s+ini\s+adalah/i.test(l));
@@ -860,19 +1166,20 @@ export function parseMetadataFromBlocks(blocks, { rundown = [], rab = null, kepa
         break;
       }
       if (isTemplatePlaceholder(line)) continue;
-      const cleaned = line.replace(/^(?:\d+[.)]|[-•*])\s*/, '').trim();
+      if (/^(?:Adapun\s+)?Tujuan\s+.*:\s*$/i.test(line)) continue;
+      const cleaned = line.replace(/^(?:\d+[.)]|[a-z][.)]|[-•*])\s*/i, '').trim();
       if (cleaned.length >= 5) {
         tujuan.push(cleaned);
       }
     }
   }
 
-  // 6. Target Peserta (angka & teks asli)
+  // 6. Target Peserta (angka & teks asli — scan kvLines agar baris pertama yang terindentasi tidak terlewat)
   let targetPeserta = null;
   let targetAudience = '';
   let inTarget = false;
   const targetLines = [];
-  for (const line of lines) {
+  for (const line of kvLines) {
     if (/^(?:[A-Z]\.\s*)?Target\s+Kegiatan\b/i.test(line)) {
       inTarget = true;
       continue;
@@ -909,21 +1216,35 @@ export function parseMetadataFromBlocks(blocks, { rundown = [], rab = null, kepa
   }
 
   if (dateSet.size === 0) {
-    const rangeMatch = fullText.match(
-      /(?:Tanggal|Waktu\s+Pelaksanaan|Waktu)\s*:[^\n]*?(\d{1,2})\s*(?:s\/?d\.?|-)\s*(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})/i
+    // Cek pola multi-tanggal dalam 1 bulan: beruntun ("16 - 18 Desember 2026") maupun non-beruntun ("9, 10, dan 14 November 2026")
+    const tanggalLineMatch = fullText.match(
+      /(?:Tanggal|Waktu\s+Pelaksanaan|Waktu)\s*:\s*([^\n]+?)\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})/i
     );
-    if (rangeMatch) {
-      const d1 = Number(rangeMatch[1]);
-      const d2 = Number(rangeMatch[2]);
-      const month = ID_MONTHS[rangeMatch[3].toLowerCase()];
-      const year = Number(rangeMatch[4]);
-      if (d2 >= d1 && d2 - d1 <= 14) {
-        for (let d = d1; d <= d2; d++) {
-          const ymd = toYmd(year, month, d);
-          if (ymd) dateSet.add(ymd);
+    if (tanggalLineMatch) {
+      const dayExpr = tanggalLineMatch[1];
+      const month = ID_MONTHS[tanggalLineMatch[2].toLowerCase()];
+      const year = Number(tanggalLineMatch[3]);
+      const rangeTokenRe = /(\d{1,2})\s*(?:s\/?d\.?|-)\s*(\d{1,2})/gi;
+      let remainder = dayExpr;
+      let rm;
+      while ((rm = rangeTokenRe.exec(dayExpr)) !== null) {
+        const d1 = Number(rm[1]);
+        const d2 = Number(rm[2]);
+        if (d2 >= d1 && d2 - d1 <= 14) {
+          for (let d = d1; d <= d2; d++) {
+            const ymd = toYmd(year, month, d);
+            if (ymd) dateSet.add(ymd);
+          }
         }
+        remainder = remainder.replace(rm[0], ' ');
       }
-    } else {
+      const singleDays = remainder.match(/\b(\d{1,2})\b/g) || [];
+      for (const sd of singleDays) {
+        const ymd = toYmd(year, month, Number(sd));
+        if (ymd) dateSet.add(ymd);
+      }
+    }
+    if (dateSet.size === 0) {
       const singleMatch = fullText.match(
         /(?:Tanggal|Waktu\s+Pelaksanaan)\s*:[^\n]*?(\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4})/i
       );
@@ -959,21 +1280,64 @@ export function parseMetadataFromBlocks(blocks, { rundown = [], rab = null, kepa
  * Pipeline utama dari blocks terurut -> hasil terstruktur.
  */
 export function parseDocumentBlocks(blocks, meta = {}) {
-  const fullText = blocks
+  const summaryFullText = blocks
     .map((b) =>
       b.type === 'paragraph'
         ? b.text
-        : b.rows.map((r) => r.join(' | ')).join('\n')
+        : b.rows.map((r) => r.filter(Boolean).join(' ')).join('\n')
     )
-    .join('\n');
+    .join('\n')
+    .replace(/\s+:\s*/g, ' : ');
 
-  const docType = detectDocumentType(fullText);
-  const summaryTotals = parseHeaderSummaryTotals(fullText);
+  const docType = detectDocumentType(summaryFullText);
+  const summaryTotals = parseHeaderSummaryTotals(summaryFullText);
   const rundown = parseRundownFromBlocks(blocks);
   const rab = parseRabFromBlocks(blocks);
   const kepanitiaan = parsePanitiaFromBlocks(blocks);
   const metadata = parseMetadataFromBlocks(blocks, { rundown, rab, kepanitiaan });
   const validation = buildCrossValidation(rab, summaryTotals);
+
+  const categorySubtotals = validation.categorySubtotals || [];
+  const rabStatus =
+    rab.pengeluaran.length === 0
+      ? 'empty'
+      : validation.status === 'match'
+        ? 'verified'
+        : 'review';
+  const distinctDays = new Set(rundown.map((r) => r.day)).size;
+  const missingTimeCount = rundown.filter((r) => !r.time || !r.session).length;
+  const rundownStatus =
+    rundown.length === 0 ? 'empty' : missingTimeCount === 0 ? 'verified' : 'review';
+  const hasKetuaPelaksana = kepanitiaan.some((p) => /^ketua\s+pelaksana$/i.test((p.role || '').trim()));
+  const panitiaStatus =
+    kepanitiaan.length === 0
+      ? 'empty'
+      : kepanitiaan.every((p) => p.name && p.role)
+        ? 'verified'
+        : 'review';
+
+  const quality = {
+    rab: {
+      status: rabStatus,
+      count: rab.pengeluaran.length,
+      total: validation.sumPengeluaran,
+      categoryChecksPassed: categorySubtotals.filter((c) => c.ok).length,
+      categoryChecksTotal: categorySubtotals.length,
+    },
+    rundown: {
+      status: rundownStatus,
+      count: rundown.length,
+      daysCount: distinctDays,
+      missingTimeCount,
+    },
+    kepanitiaan: {
+      status: panitiaStatus,
+      count: kepanitiaan.length,
+      hasKetuaPelaksana,
+    },
+    readyWithoutManualCheck:
+      rabStatus === 'verified' && rundownStatus === 'verified' && panitiaStatus !== 'review',
+  };
 
   return {
     docType,
@@ -993,6 +1357,7 @@ export function parseDocumentBlocks(blocks, meta = {}) {
     kepanitiaan,
     summaryTotals,
     validation,
+    quality,
     fileName: meta.fileName || '',
     warnings: [],
   };
@@ -1073,14 +1438,10 @@ async function extractBlocksFromDocx(file) {
 /**
  * Ekstraksi blocks dari PDF teks asli menggunakan pdfjs-dist (koordinat X/Y).
  */
-async function extractBlocksFromPdf(file) {
-  const pdfjsLib = await import('pdfjs-dist');
-  const workerModule = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-  pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
-
-  const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-
+/**
+ * Ekstraksi blocks dari objek PDFDocumentProxy (dipakai di browser maupun pengujian Node).
+ */
+export async function extractBlocksFromPdfDocument(pdf) {
   const blocks = [];
   let totalMeaningfulChars = 0;
 
@@ -1101,7 +1462,7 @@ async function extractBlocksFromPdf(file) {
         bucket = { y, items: [] };
         rowBuckets.push(bucket);
       }
-      bucket.items.push({ x, w: item.width || 0, str });
+      bucket.items.push({ x, w: item.width || 0, h: item.height || 10, str });
     }
 
     // Urut dari atas ke bawah (Y besar -> kecil)
@@ -1110,16 +1471,24 @@ async function extractBlocksFromPdf(file) {
     const pageLines = [];
     for (const bucket of rowBuckets) {
       bucket.items.sort((a, b) => a.x - b.x);
-      // Pisah jadi cell bila ada jarak horizontal signifikan (>= 16pt)
+      // Pisah jadi cell bila ada jarak horizontal signifikan (>= 16pt).
+      // Tambah spasi antar text-run HANYA bila gap >= ambang spasi font (agar "Rp3"+".900.000" tidak jadi "Rp3 .900.000").
       const cells = [];
       let current = '';
       let lastEnd = null;
       for (const it of bucket.items) {
-        if (lastEnd !== null && it.x - lastEnd >= 16) {
+        const gap = lastEnd !== null ? it.x - lastEnd : 0;
+        if (lastEnd !== null && gap >= 16) {
           if (current.trim()) cells.push(current.trim());
           current = it.str;
         } else {
-          current += (current && !current.endsWith(' ') && !it.str.startsWith(' ') ? ' ' : '') + it.str;
+          const minSpaceGap = Math.max(1.0, (it.h || 10) * 0.14);
+          const needsSpace =
+            current &&
+            !current.endsWith(' ') &&
+            !it.str.startsWith(' ') &&
+            gap >= minSpaceGap;
+          current += (needsSpace ? ' ' : '') + it.str;
         }
         lastEnd = it.x + it.w;
       }
@@ -1128,7 +1497,29 @@ async function extractBlocksFromPdf(file) {
       const joinedLine = normalizeWhitespace(cells.join(' '));
       if (!joinedLine || isNoiseLine(joinedLine)) continue;
       totalMeaningfulChars += joinedLine.length;
-      pageLines.push(cells);
+
+      // Gabungkan cell nominal Rupiah yang terpisah jarak >= 16pt:
+      // ["Rp", "250.000"], ["Rp3", ".900.000"], ["Rp6", "30.000"], ["Rp75", ".000"]
+      const compactCells = [];
+      for (let cIdx = 0; cIdx < cells.length; cIdx++) {
+        let cur = cells[cIdx].trim();
+        while (cIdx + 1 < cells.length) {
+          const next = (cells[cIdx + 1] || '').trim();
+          const isRpPrefix = /^Rp\.?\s*[\d.,]*$/i.test(cur);
+          const isNumTail =
+            /^(?:[.,]\d{3})+$/.test(next) ||
+            /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(next) ||
+            (/^Rp\.?$/i.test(cur) && /^\d[\d.,]*$/.test(next));
+          if (isRpPrefix && isNumTail) {
+            cur = /^Rp\.?$/i.test(cur) ? `${cur} ${next}` : `${cur}${next}`;
+            cIdx++;
+          } else {
+            break;
+          }
+        }
+        compactCells.push(cur);
+      }
+      pageLines.push(compactCells);
     }
 
     // Satukan baris "Rp." yang terpotong ke baris berikutnya (contoh: "Rp." -> "1.500.000")
@@ -1190,6 +1581,19 @@ async function extractBlocksFromPdf(file) {
   }
 
   return { isScanned: false, blocks };
+}
+
+/**
+ * Ekstraksi blocks dari file PDF teks asli menggunakan pdfjs-dist (koordinat X/Y).
+ */
+async function extractBlocksFromPdf(file) {
+  const pdfjsLib = await import('pdfjs-dist');
+  const workerModule = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
+
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  return extractBlocksFromPdfDocument(pdf);
 }
 
 /**

@@ -116,12 +116,17 @@ export default function DetectedDocumentPreview({
             {pengeluaran.length} Pos RAB • {rundown.length} Sesi Rundown
             {kepanitiaan.length > 0 ? ` • ${kepanitiaan.length} Panitia` : ''}
           </span>
-          {validation.status === 'match' && (
+          {detected.quality?.readyWithoutManualCheck ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <CheckCircle2 className="w-3 h-3" />
+              Siap Simpan
+            </span>
+          ) : validation.status === 'match' ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               <CheckCircle2 className="w-3 h-3" />
               Total Cocok
             </span>
-          )}
+          ) : null}
           {validation.status === 'mismatch' && (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
               <AlertTriangle className="w-3 h-3" />
