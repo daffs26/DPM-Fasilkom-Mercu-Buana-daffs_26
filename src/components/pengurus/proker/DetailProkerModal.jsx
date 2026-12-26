@@ -439,7 +439,9 @@ export default function DetailProkerModal({
 
   // --- Handlers: Dokumentasi (Foto & Video) ---
   const handleAddMedia = (newMedia) => {
-    const updated = [newMedia, ...mediaItems];
+    const incoming = Array.isArray(newMedia) ? newMedia : [newMedia];
+    if (incoming.length === 0) return;
+    const updated = [...incoming, ...mediaItems];
     setMediaItems(updated);
     updateProkerDetails(proker.id, { documentation: updated });
   };

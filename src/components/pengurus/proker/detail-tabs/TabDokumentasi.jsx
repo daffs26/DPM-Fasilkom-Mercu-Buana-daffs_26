@@ -75,11 +75,10 @@ export default function DetailDokumentasiTab({
   const [mediaCaption, setMediaCaption] = useState('');
   const [mediaCategory, setMediaCategory] = useState('Acara Utama');
   const [mediaUrlInput, setMediaUrlInput] = useState('');
-  const [uploadedDataUrl, setUploadedDataUrl] = useState(null);
-  const [rawFile, setRawFile] = useState(null);
-  const [uploadedFileName, setUploadedFileName] = useState('');
-  const [uploadedFileSize, setUploadedFileSize] = useState('');
+  const [selectedFiles, setSelectedFiles] = useState([]); // [{ id, file, dataUrl, name, sizeStr }]
+  const [isDragging, setIsDragging] = useState(false);
   const [isUploadingDrive, setIsUploadingDrive] = useState(false);
+  const [uploadProgressText, setUploadProgressText] = useState('');
   const [formError, setFormError] = useState('');
 
   // Filter gallery
@@ -112,70 +111,101 @@ export default function DetailDokumentasiTab({
     return true;
   });
 
-  // Handler upload berkas lokal
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const maxCountForType = mediaType === 'image' ? MAX_PHOTOS_PER_PROKER : MAX_VIDEOS_PER_PROKER;
+  const currentCountForType = mediaType === 'image' ? photoCount : videoCount;
+  const remainingSlots = Math.max(0, maxCountForType - currentCountForType);
+
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (event) => resolve(event.target.result);
+      reader.onerror = () => reject(new Error(`Gagal membaca ${file.name}`));
+      reader.readAsDataURL(file);
+    });
+
+  // Tambah banyak file sekaligus ke antrean (dengan validasi tipe, ukuran, dan sisa kuota)
+  const addFilesToQueue = async (fileList) => {
+    const incoming = Array.from(fileList || []);
+    if (incoming.length === 0) return;
     setFormError('');
 
-    if (mediaType === 'image' && isPhotoLimitReached) {
-      setFormError(`Batas tercapai: maksimal ${MAX_PHOTOS_PER_PROKER} foto per program kerja.`);
-      e.target.value = '';
+    if (remainingSlots <= 0) {
+      setFormError(`Batas tercapai: maksimal ${maxCountForType} ${mediaType === 'image' ? 'foto' : 'video'} per program kerja.`);
       return;
     }
 
-    if (mediaType === 'video' && isVideoLimitReached) {
-      setFormError(`Batas tercapai: maksimal ${MAX_VIDEOS_PER_PROKER} video per program kerja.`);
-      e.target.value = '';
+    const availableInQueue = Math.max(0, remainingSlots - selectedFiles.length);
+    if (availableInQueue <= 0) {
+      setFormError(`Antrean sudah memenuhi sisa kuota (${remainingSlots} ${mediaType === 'image' ? 'foto' : 'video'}).`);
       return;
     }
 
     const maxImageSize = driveStorageService.isConfigured ? MAX_DRIVE_IMAGE_BYTES : 5 * 1024 * 1024;
     const maxVideoSize = driveStorageService.isConfigured ? MAX_DRIVE_VIDEO_BYTES : 25 * 1024 * 1024;
+    const rejected = [];
+    const valid = [];
 
-    if (mediaType === 'image' && !file.type.startsWith('image/')) {
-      setFormError('Format berkas tidak sesuai. Pilih file foto (JPG, PNG, WebP).');
-      return;
-    }
-
-    if (mediaType === 'video' && !file.type.startsWith('video/')) {
-      setFormError('Format berkas tidak sesuai. Pilih file video (MP4, WebM, MOV).');
-      return;
-    }
-
-    if (mediaType === 'image' && file.size > maxImageSize) {
-      setFormError(
-        driveStorageService.isConfigured
-          ? 'Ukuran foto terlalu besar. Maksimal 10 MB untuk upload langsung ke Google Drive.'
-          : 'Ukuran foto terlalu besar. Maksimal 5 MB.'
-      );
-      return;
-    }
-
-    if (mediaType === 'video' && file.size > maxVideoSize) {
-      setFormError(
-        driveStorageService.isConfigured
-          ? 'Ukuran video melebihi 30 MB. Upload langsung ke folder Google Drive lalu tempel tautannya di mode Link URL.'
-          : 'Ukuran video terlalu besar untuk penyimpanan lokal. Maksimal 25 MB atau gunakan tautan URL video.'
-      );
-      return;
-    }
-
-    const sizeInKb = Math.round(file.size / 1024);
-    const sizeStr = sizeInKb > 1024 ? `${(sizeInKb / 1024).toFixed(1)} MB` : `${sizeInKb} KB`;
-
-    setRawFile(file);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setUploadedDataUrl(event.target.result);
-      setUploadedFileName(file.name);
-      setUploadedFileSize(sizeStr);
-      if (!mediaTitle.trim()) {
-        const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-        setMediaTitle(cleanName);
+    for (const file of incoming) {
+      if (mediaType === 'image' && !file.type.startsWith('image/')) {
+        rejected.push(`${file.name} (bukan foto)`);
+        continue;
       }
-    };
-    reader.readAsDataURL(file);
+      if (mediaType === 'video' && !file.type.startsWith('video/')) {
+        rejected.push(`${file.name} (bukan video)`);
+        continue;
+      }
+      if (mediaType === 'image' && file.size > maxImageSize) {
+        rejected.push(`${file.name} (> ${driveStorageService.isConfigured ? '10 MB' : '5 MB'})`);
+        continue;
+      }
+      if (mediaType === 'video' && file.size > maxVideoSize) {
+        rejected.push(`${file.name} (> ${driveStorageService.isConfigured ? '30 MB' : '25 MB'})`);
+        continue;
+      }
+      valid.push(file);
+    }
+
+    const trimmed = valid.slice(0, availableInQueue);
+    if (valid.length > availableInQueue) {
+      rejected.push(`${valid.length - availableInQueue} file dilewati (melebihi sisa kuota ${remainingSlots})`);
+    }
+
+    try {
+      const prepared = await Promise.all(
+        trimmed.map(async (file, i) => {
+          const dataUrl = await readFileAsDataUrl(file);
+          const sizeInKb = Math.round(file.size / 1024);
+          const sizeStr = sizeInKb > 1024 ? `${(sizeInKb / 1024).toFixed(1)} MB` : `${sizeInKb} KB`;
+          return {
+            id: `queued-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            file,
+            dataUrl,
+            name: file.name,
+            sizeStr,
+          };
+        })
+      );
+      if (prepared.length > 0) {
+        setSelectedFiles((prev) => [...prev, ...prepared]);
+      }
+    } catch (err) {
+      rejected.push(err?.message || 'Gagal membaca salah satu berkas.');
+    }
+
+    if (rejected.length > 0) {
+      setFormError(`Sebagian file tidak dimasukkan: ${rejected.join(', ')}`);
+    }
+  };
+
+  // Handler upload multi-berkas lokal
+  const handleFileChange = async (e) => {
+    await addFilesToQueue(e.target.files);
+    e.target.value = '';
+  };
+
+  const handleRemoveQueuedFile = (id) => {
+    setSelectedFiles((prev) => prev.filter((item) => item.id !== id));
+    setFormError('');
   };
 
   const handleResetForm = () => {
@@ -183,11 +213,10 @@ export default function DetailDokumentasiTab({
     setMediaCaption('');
     setMediaCategory('Acara Utama');
     setMediaUrlInput('');
-    setUploadedDataUrl(null);
-    setRawFile(null);
-    setUploadedFileName('');
-    setUploadedFileSize('');
+    setSelectedFiles([]);
+    setIsDragging(false);
     setIsUploadingDrive(false);
+    setUploadProgressText('');
     setFormError('');
     if (fileInputRef.current) fileInputRef.current.value = '';
     setIsAddingMedia(false);
@@ -198,70 +227,9 @@ export default function DetailDokumentasiTab({
     if (isUploadingDrive) return;
     setFormError('');
 
-    if (mediaType === 'image' && isPhotoLimitReached) {
-      setFormError(`Batas tercapai: maksimal ${MAX_PHOTOS_PER_PROKER} foto per program kerja. Hapus salah satu foto terlebih dahulu.`);
+    if (isCurrentLimitReached) {
+      setFormError(`Batas tercapai: maksimal ${maxCountForType} ${mediaType === 'image' ? 'foto' : 'video'} per program kerja. Hapus salah satu terlebih dahulu.`);
       return;
-    }
-    if (mediaType === 'video' && isVideoLimitReached) {
-      setFormError(`Batas tercapai: maksimal ${MAX_VIDEOS_PER_PROKER} video per program kerja. Hapus salah satu video terlebih dahulu.`);
-      return;
-    }
-
-    const derivedTitle =
-      mediaTitle.trim() ||
-      (uploadedFileName
-        ? uploadedFileName.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim()
-        : `${mediaType === 'video' ? 'Video' : 'Foto'} Dokumentasi`);
-
-    let finalUrl = '';
-    let driveMeta = {};
-
-    if (sourceType === 'upload') {
-      if (!rawFile && !uploadedDataUrl) {
-        setFormError('Harap pilih berkas foto atau video yang ingin diunggah.');
-        return;
-      }
-
-      if (driveStorageService.isConfigured && rawFile) {
-        setIsUploadingDrive(true);
-        const uploadRes = await driveStorageService.uploadFile({
-          file: rawFile,
-          type: mediaType,
-          prokerTitle: _proker?.title || '',
-        });
-        setIsUploadingDrive(false);
-
-        if (!uploadRes.success) {
-          setFormError(uploadRes.error || 'Gagal mengunggah berkas ke Google Drive.');
-          return;
-        }
-
-        finalUrl = uploadRes.url;
-        driveMeta = {
-          storage: 'google_drive',
-          driveFileId: uploadRes.fileId,
-          driveFolder: uploadRes.folderName,
-          viewUrl: uploadRes.viewUrl,
-          previewUrl: uploadRes.previewUrl,
-        };
-      } else {
-        finalUrl = uploadedDataUrl;
-      }
-    } else {
-      if (!mediaUrlInput.trim()) {
-        setFormError('Tautan URL media wajib diisi.');
-        return;
-      }
-      const rawUrl = mediaUrlInput.trim();
-      const driveImage = mediaType === 'image' ? getGoogleDriveImageUrl(rawUrl) : null;
-      finalUrl = driveImage || rawUrl;
-      if (driveImage || getGoogleDriveEmbedUrl(rawUrl)) {
-        driveMeta = {
-          storage: 'google_drive',
-          viewUrl: rawUrl,
-          previewUrl: getGoogleDriveEmbedUrl(rawUrl),
-        };
-      }
     }
 
     const today = new Date();
@@ -271,22 +239,123 @@ export default function DetailDokumentasiTab({
       year: 'numeric'
     });
 
-    const newMedia = {
-      id: `media-${Date.now()}`,
-      type: mediaType,
-      sourceType,
-      url: finalUrl,
-      title: derivedTitle,
-      caption: mediaCaption.trim(),
-      category: mediaCategory,
-      fileName: uploadedFileName || null,
-      fileSize: uploadedFileSize || null,
-      uploadedAt: formattedDate,
-      uploader: currentUser?.name || 'Panitia',
-      ...driveMeta,
-    };
+    const newEntries = [];
 
-    onAddMedia(newMedia);
+    if (sourceType === 'upload') {
+      if (selectedFiles.length === 0) {
+        setFormError(`Pilih minimal 1 ${mediaType === 'image' ? 'foto' : 'video'} untuk diunggah.`);
+        return;
+      }
+
+      const toUpload = selectedFiles.slice(0, remainingSlots);
+      setIsUploadingDrive(true);
+      const errors = [];
+
+      for (let idx = 0; idx < toUpload.length; idx++) {
+        const entry = toUpload[idx];
+        let finalUrl = entry.dataUrl;
+        let driveMeta = {};
+
+        if (driveStorageService.isConfigured) {
+          setUploadProgressText(`Mengunggah ${idx + 1}/${toUpload.length}...`);
+          const uploadRes = await driveStorageService.uploadFile({
+            file: entry.file,
+            type: mediaType,
+            prokerTitle: _proker?.title || '',
+          });
+          if (!uploadRes.success) {
+            errors.push(`${entry.name}: ${uploadRes.error || 'gagal'}`);
+            continue;
+          }
+          finalUrl = uploadRes.url;
+          driveMeta = {
+            storage: 'google_drive',
+            driveFileId: uploadRes.fileId,
+            driveFolder: uploadRes.folderName,
+            viewUrl: uploadRes.viewUrl,
+            previewUrl: uploadRes.previewUrl,
+          };
+        }
+
+        const cleanTitle =
+          entry.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() ||
+          `${mediaType === 'video' ? 'Video' : 'Foto'} Dokumentasi`;
+
+        newEntries.push({
+          id: `media-${Date.now()}-${idx}`,
+          type: mediaType,
+          sourceType: 'upload',
+          url: finalUrl,
+          title: cleanTitle,
+          caption: '',
+          category: mediaCategory,
+          fileName: entry.name,
+          fileSize: entry.sizeStr,
+          uploadedAt: formattedDate,
+          uploader: currentUser?.name || 'Panitia',
+          ...driveMeta,
+        });
+      }
+
+      setIsUploadingDrive(false);
+      setUploadProgressText('');
+
+      if (newEntries.length > 0) {
+        onAddMedia(newEntries);
+      }
+
+      if (errors.length > 0) {
+        setFormError(`Sebagian file gagal diunggah: ${errors.join(' · ')}`);
+        if (newEntries.length > 0) {
+          setSelectedFiles((prev) => prev.filter((p) => errors.some((er) => er.startsWith(`${p.name}:`))));
+        }
+        return;
+      }
+
+      handleResetForm();
+      return;
+    }
+
+    // Mode Link URL (mendukung banyak link, 1 link per baris)
+    const rawLinks = mediaUrlInput
+      .split(/\r?\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (rawLinks.length === 0) {
+      setFormError('Masukkan minimal 1 tautan URL media.');
+      return;
+    }
+
+    const trimmedLinks = rawLinks.slice(0, remainingSlots);
+    trimmedLinks.forEach((rawUrl, idx) => {
+      const driveImage = mediaType === 'image' ? getGoogleDriveImageUrl(rawUrl) : null;
+      const driveMeta =
+        driveImage || getGoogleDriveEmbedUrl(rawUrl)
+          ? {
+              storage: 'google_drive',
+              viewUrl: rawUrl,
+              previewUrl: getGoogleDriveEmbedUrl(rawUrl),
+            }
+          : {};
+
+      newEntries.push({
+        id: `media-${Date.now()}-${idx}`,
+        type: mediaType,
+        sourceType: 'url',
+        url: driveImage || rawUrl,
+        title: `${mediaType === 'video' ? 'Video' : 'Foto'} Dokumentasi`,
+        caption: '',
+        category: mediaCategory,
+        fileName: null,
+        fileSize: null,
+        uploadedAt: formattedDate,
+        uploader: currentUser?.name || 'Panitia',
+        ...driveMeta,
+      });
+    });
+
+    onAddMedia(newEntries);
     handleResetForm();
   };
 
@@ -356,9 +425,7 @@ export default function DetailDokumentasiTab({
                 type="button"
                 onClick={() => {
                   setMediaType('image');
-                  setUploadedDataUrl(null);
-                  setRawFile(null);
-                  setUploadedFileName('');
+                  setSelectedFiles([]);
                   setFormError('');
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
@@ -374,9 +441,7 @@ export default function DetailDokumentasiTab({
                 type="button"
                 onClick={() => {
                   setMediaType('video');
-                  setUploadedDataUrl(null);
-                  setRawFile(null);
-                  setUploadedFileName('');
+                  setSelectedFiles([]);
                   setFormError('');
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
@@ -433,39 +498,95 @@ export default function DetailDokumentasiTab({
               </span>
             </div>
           ) : sourceType === 'upload' ? (
-            <div className="space-y-1.5">
-              <label className="group flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 hover:bg-slate-50 hover:border-slate-400 transition cursor-pointer text-center">
+            <div className="space-y-2.5">
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  setIsDragging(false);
+                  await addFilesToQueue(e.dataTransfer.files);
+                }}
+                className={`group flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-xl border border-dashed transition cursor-pointer text-center ${
+                  isDragging
+                    ? 'border-slate-900 bg-slate-100'
+                    : 'border-slate-300 bg-slate-50/60 hover:bg-slate-50 hover:border-slate-400'
+                }`}
+              >
                 <input
                   ref={fileInputRef}
                   type="file"
+                  multiple
                   accept={mediaType === 'image' ? 'image/*' : 'video/mp4,video/webm,video/quicktime'}
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                {uploadedFileName ? (
-                  <>
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                    <span className="text-xs font-semibold text-slate-900 truncate max-w-full px-2">
-                      {uploadedFileName}
-                    </span>
-                    <span className="text-[11px] text-slate-500 tabular-nums">
-                      {uploadedFileSize} · Klik untuk ganti file
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <UploadCloud className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition" />
-                    <span className="text-xs font-semibold text-slate-700">
-                      Pilih {mediaType === 'image' ? 'foto' : 'video'} untuk diunggah
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {mediaType === 'image'
-                        ? `JPG, PNG, WebP · maks. ${driveStorageService.isConfigured ? '10 MB' : '5 MB'}`
-                        : `MP4, WebM, MOV · maks. ${driveStorageService.isConfigured ? '30 MB' : '25 MB'}`}
-                    </span>
-                  </>
-                )}
+                <UploadCloud className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition" />
+                <span className="text-xs font-semibold text-slate-700">
+                  Pilih atau seret beberapa {mediaType === 'image' ? 'foto' : 'video'} sekaligus
+                </span>
+                <span className="text-[11px] text-slate-400 tabular-nums">
+                  {mediaType === 'image'
+                    ? `JPG, PNG, WebP · maks. ${driveStorageService.isConfigured ? '10 MB' : '5 MB'}/file`
+                    : `MP4, WebM, MOV · maks. ${driveStorageService.isConfigured ? '30 MB' : '25 MB'}/file`}
+                  {' · '}sisa kuota {remainingSlots}
+                </span>
               </label>
+
+              {/* Antrean file yang sudah dipilih (bisa hapus satu-satu) */}
+              {selectedFiles.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-slate-700 tabular-nums">
+                      {selectedFiles.length} {mediaType === 'image' ? 'foto' : 'video'} siap diunggah
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFiles([])}
+                      className="text-slate-500 hover:text-rose-600 font-semibold cursor-pointer"
+                    >
+                      Hapus semua
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                    {selectedFiles.map((item) => (
+                      <div
+                        key={item.id}
+                        className="relative group rounded-xl border border-slate-200 bg-slate-50 overflow-hidden"
+                      >
+                        <div className="aspect-square bg-slate-900/5 flex items-center justify-center overflow-hidden">
+                          {mediaType === 'image' ? (
+                            <img
+                              src={item.dataUrl}
+                              alt={item.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Film className="w-6 h-6 text-slate-500" />
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveQueuedFile(item.id)}
+                          className="absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer transition"
+                          aria-label={`Hapus ${item.name}`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                        <div className="px-1.5 py-1 bg-white border-t border-slate-100">
+                          <p className="text-[10px] font-medium text-slate-700 truncate" title={item.name}>
+                            {item.name}
+                          </p>
+                          <p className="text-[9px] text-slate-400 tabular-nums">{item.sizeStr}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <p className="text-[11px] text-slate-500 flex items-center justify-between gap-2 flex-wrap px-0.5">
                 {driveStorageService.isConfigured ? (
@@ -492,48 +613,15 @@ export default function DetailDokumentasiTab({
           ) : (
             <div className="space-y-1.5">
               <label className="block text-[11px] font-semibold text-slate-600">
-                {mediaType === 'video' ? 'Tautan Video (YouTube / Google Drive)' : 'Tautan Gambar / Google Drive'}
+                {mediaType === 'video' ? 'Tautan Video (1 link per baris)' : 'Tautan Gambar / Drive (1 link per baris)'}
               </label>
-              <input
-                type="url"
+              <textarea
+                rows={3}
                 value={mediaUrlInput}
                 onChange={(e) => setMediaUrlInput(e.target.value)}
-                placeholder={
-                  mediaType === 'video'
-                    ? 'https://drive.google.com/... atau youtube.com/...'
-                    : 'https://drive.google.com/...'
-                }
-                className="w-full h-10 bg-slate-50/70 border border-slate-200 rounded-xl px-3.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+                placeholder={`Tempel hingga ${remainingSlots} tautan (1 link per baris)`}
+                className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition resize-none"
               />
-            </div>
-          )}
-
-          {/* Pratinjau ringkas */}
-          {(uploadedDataUrl || mediaUrlInput) && (
-            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 aspect-video max-h-48 flex items-center justify-center">
-              {mediaType === 'image' ? (
-                <img
-                  src={uploadedDataUrl || getGoogleDriveImageUrl(mediaUrlInput) || mediaUrlInput}
-                  alt="Pratinjau"
-                  className="w-full h-full object-contain"
-                  onError={(e) => {
-                    e.target.style.display = 'none';
-                  }}
-                />
-              ) : sourceType === 'url' && (getYouTubeEmbedUrl(mediaUrlInput) || getGoogleDriveEmbedUrl(mediaUrlInput)) ? (
-                <iframe
-                  src={getYouTubeEmbedUrl(mediaUrlInput) || getGoogleDriveEmbedUrl(mediaUrlInput)}
-                  title="Pratinjau Video"
-                  className="w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                />
-              ) : (
-                <video
-                  src={uploadedDataUrl || mediaUrlInput}
-                  controls
-                  className="w-full h-full object-contain"
-                />
-              )}
             </div>
           )}
 
@@ -563,9 +651,11 @@ export default function DetailDokumentasiTab({
               {isUploadingDrive && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>
                 {isUploadingDrive
-                  ? 'Mengunggah...'
-                  : driveStorageService.isConfigured && sourceType === 'upload'
-                    ? `Unggah ke Drive (${mediaType === 'image' ? 'Foto' : 'Video'})`
+                  ? uploadProgressText || 'Mengunggah...'
+                  : sourceType === 'upload' && selectedFiles.length > 0
+                    ? driveStorageService.isConfigured
+                      ? `Unggah ${selectedFiles.length} ${mediaType === 'image' ? 'Foto' : 'Video'} ke Drive`
+                      : `Simpan (${selectedFiles.length} ${mediaType === 'image' ? 'Foto' : 'Video'})`
                     : 'Simpan'}
               </span>
             </button>
