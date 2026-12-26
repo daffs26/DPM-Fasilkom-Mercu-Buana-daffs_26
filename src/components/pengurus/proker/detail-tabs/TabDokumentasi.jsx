@@ -33,7 +33,9 @@ import {
   DialogDescription, 
   DialogFooter 
 } from '@/components/ui/dialog';
-import DropdownSelect from '@/components/ui/dropdown-select';
+
+const MAX_PHOTOS_PER_PROKER = 5;
+const MAX_VIDEOS_PER_PROKER = 5;
 
 // Helper mengekstrak embed URL YouTube
 function getYouTubeEmbedUrl(url) {
@@ -99,6 +101,10 @@ export default function DetailDokumentasiTab({
 
   const photoCount = mediaItems.filter(m => m.type === 'image').length;
   const videoCount = mediaItems.filter(m => m.type === 'video').length;
+  const isPhotoLimitReached = photoCount >= MAX_PHOTOS_PER_PROKER;
+  const isVideoLimitReached = videoCount >= MAX_VIDEOS_PER_PROKER;
+  const isCurrentLimitReached = mediaType === 'image' ? isPhotoLimitReached : isVideoLimitReached;
+  const isAllLimitReached = isPhotoLimitReached && isVideoLimitReached;
 
   const filteredMedia = mediaItems.filter(item => {
     if (typeFilter === 'image') return item.type === 'image';
@@ -111,6 +117,18 @@ export default function DetailDokumentasiTab({
     const file = e.target.files?.[0];
     if (!file) return;
     setFormError('');
+
+    if (mediaType === 'image' && isPhotoLimitReached) {
+      setFormError(`Batas tercapai: maksimal ${MAX_PHOTOS_PER_PROKER} foto per program kerja.`);
+      e.target.value = '';
+      return;
+    }
+
+    if (mediaType === 'video' && isVideoLimitReached) {
+      setFormError(`Batas tercapai: maksimal ${MAX_VIDEOS_PER_PROKER} video per program kerja.`);
+      e.target.value = '';
+      return;
+    }
 
     const maxImageSize = driveStorageService.isConfigured ? MAX_DRIVE_IMAGE_BYTES : 5 * 1024 * 1024;
     const maxVideoSize = driveStorageService.isConfigured ? MAX_DRIVE_VIDEO_BYTES : 25 * 1024 * 1024;
@@ -180,10 +198,20 @@ export default function DetailDokumentasiTab({
     if (isUploadingDrive) return;
     setFormError('');
 
-    if (!mediaTitle.trim()) {
-      setFormError('Judul dokumentasi wajib diisi.');
+    if (mediaType === 'image' && isPhotoLimitReached) {
+      setFormError(`Batas tercapai: maksimal ${MAX_PHOTOS_PER_PROKER} foto per program kerja. Hapus salah satu foto terlebih dahulu.`);
       return;
     }
+    if (mediaType === 'video' && isVideoLimitReached) {
+      setFormError(`Batas tercapai: maksimal ${MAX_VIDEOS_PER_PROKER} video per program kerja. Hapus salah satu video terlebih dahulu.`);
+      return;
+    }
+
+    const derivedTitle =
+      mediaTitle.trim() ||
+      (uploadedFileName
+        ? uploadedFileName.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim()
+        : `${mediaType === 'video' ? 'Video' : 'Foto'} Dokumentasi`);
 
     let finalUrl = '';
     let driveMeta = {};
@@ -248,7 +276,7 @@ export default function DetailDokumentasiTab({
       type: mediaType,
       sourceType,
       url: finalUrl,
-      title: mediaTitle.trim(),
+      title: derivedTitle,
       caption: mediaCaption.trim(),
       category: mediaCategory,
       fileName: uploadedFileName || null,
@@ -286,11 +314,13 @@ export default function DetailDokumentasiTab({
           {!isGuest && (
             <button
               type="button"
+              disabled={!isAddingMedia && isAllLimitReached}
               onClick={() => {
                 setIsAddingMedia(!isAddingMedia);
                 setFormError('');
               }}
-              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition cursor-pointer whitespace-nowrap active:scale-95"
+              title={isAllLimitReached ? `Maksimal ${MAX_PHOTOS_PER_PROKER} foto dan ${MAX_VIDEOS_PER_PROKER} video tercapai` : undefined}
+              className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white font-bold text-xs transition cursor-pointer disabled:cursor-not-allowed whitespace-nowrap active:scale-95"
             >
               {isAddingMedia ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               <span>{isAddingMedia ? 'Tutup' : 'Tambah Media'}</span>
@@ -299,77 +329,82 @@ export default function DetailDokumentasiTab({
         </div>
       </div>
 
-      {/* Form Tambah Media Baru */}
+      {/* Form Tambah Media Baru (minimalis & tenang) */}
       {isAddingMedia && !isGuest && (
-        <form ref={formRef} onSubmit={handleSubmitMedia} className="scroll-mt-2 p-4 sm:p-5 rounded-2xl border border-red-200 bg-red-50/50 space-y-4 animate-in fade-in-50">
-          <div className="flex items-center justify-between border-b border-red-100 pb-2.5">
-            <span className="font-extrabold text-xs text-red-900 flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-red-600" />
-              <span>Tambah Dokumentasi Baru</span>
-            </span>
+        <form
+          ref={formRef}
+          onSubmit={handleSubmitMedia}
+          className="scroll-mt-2 p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white space-y-4 shadow-2xs animate-in fade-in-50"
+        >
+          {/* Header ringkas */}
+          <div className="flex items-center justify-between gap-2">
+            <h5 className="font-bold text-sm text-slate-900 tracking-tight">Tambah Media</h5>
             <button
               type="button"
               onClick={() => setIsAddingMedia(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
               aria-label="Tutup form dokumentasi"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Pemilih Tipe Media (Foto vs Video) */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setMediaType('image');
-                setUploadedDataUrl(null);
-                setFormError('');
-              }}
-              className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition border cursor-pointer ${
-                mediaType === 'image'
-                  ? 'bg-red-600 text-white border-red-600 shadow-2xs'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>Foto Kegiatan</span>
-            </button>
+          {/* 1 baris kontrol terpadu: Format (Foto/Video) + Sumber (Upload/Link) */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/70">
+              <button
+                type="button"
+                onClick={() => {
+                  setMediaType('image');
+                  setUploadedDataUrl(null);
+                  setRawFile(null);
+                  setUploadedFileName('');
+                  setFormError('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  mediaType === 'image'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Foto ({photoCount}/{MAX_PHOTOS_PER_PROKER})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMediaType('video');
+                  setUploadedDataUrl(null);
+                  setRawFile(null);
+                  setUploadedFileName('');
+                  setFormError('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  mediaType === 'video'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Video className="w-3.5 h-3.5" />
+                <span>Video ({videoCount}/{MAX_VIDEOS_PER_PROKER})</span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setMediaType('video');
-                setUploadedDataUrl(null);
-                setFormError('');
-              }}
-              className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition border cursor-pointer ${
-                mediaType === 'video'
-                  ? 'bg-red-600 text-white border-red-600 shadow-2xs'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <Video className="w-3.5 h-3.5" />
-              <span>Video / Aftermovie</span>
-            </button>
-          </div>
-
-          {/* Pemilih Metode Input (Unggah Berkas vs Link URL) */}
-          <div className="flex items-center gap-2 pt-0.5">
-            <span className="text-[11px] font-bold text-slate-600">Metode Sumber:</span>
-            <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5">
+            <div className="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/70">
               <button
                 type="button"
                 onClick={() => {
                   setSourceType('upload');
                   setFormError('');
                 }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                  sourceType === 'upload' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  sourceType === 'upload'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <UploadCloud className="w-3 h-3" />
-                <span>Unggah Berkas</span>
+                <UploadCloud className="w-3.5 h-3.5" />
+                <span>Upload</span>
               </button>
               <button
                 type="button"
@@ -377,194 +412,161 @@ export default function DetailDokumentasiTab({
                   setSourceType('url');
                   setFormError('');
                 }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                  sourceType === 'url' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  sourceType === 'url'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <LinkIcon className="w-3 h-3" />
-                <span>Tautan URL</span>
+                <LinkIcon className="w-3.5 h-3.5" />
+                <span>Link URL</span>
               </button>
             </div>
           </div>
 
-          {/* Input Sumber Berkas / URL */}
-          {sourceType === 'upload' ? (
+          {/* Dropzone Upload Bersih / Input Link URL */}
+          {isCurrentLimitReached ? (
+            <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-900 text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                Batas maksimal <strong>{mediaType === 'image' ? `${MAX_PHOTOS_PER_PROKER} foto` : `${MAX_VIDEOS_PER_PROKER} video`}</strong> untuk proker ini sudah tercapai. Hapus salah satu untuk mengganti.
+              </span>
+            </div>
+          ) : sourceType === 'upload' ? (
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <label className="block text-[11px] font-bold text-slate-700">
-                  Pilih Berkas {mediaType === 'image' ? 'Foto (JPG, PNG, WebP)' : 'Video (MP4, WebM, MOV)'}:
-                </label>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                  driveStorageService.isConfigured
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                }`}>
-                  {driveStorageService.isConfigured
-                    ? `Google Drive · Folder ${mediaType === 'image' ? 'Foto' : 'Video'}`
-                    : 'Drive belum dihubungkan (lokal)'}
-                </span>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={mediaType === 'image' ? 'image/*' : 'video/mp4,video/webm,video/quicktime'}
-                onChange={handleFileChange}
-                className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700 file:cursor-pointer border border-slate-200 rounded-xl bg-white p-1"
-              />
-              {uploadedFileName && (
-                <p className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 mt-1">
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>Berkas dipilih: {uploadedFileName} ({uploadedFileSize})</span>
-                </p>
-              )}
-              {!driveStorageService.isConfigured && (
-                <p className="text-[10px] text-slate-600">
-                  Untuk menyimpan permanen di Drive 5 TB sebelum Apps Script aktif, unggah ke{' '}
-                  <a
-                    href={DPM_DRIVE_ROOT_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold text-slate-900 underline"
-                  >
-                    Folder Drive DPM
-                  </a>{' '}
-                  lalu tempel tautannya di mode <strong>Link URL</strong>.
-                </p>
-              )}
+              <label className="group flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 hover:bg-slate-50 hover:border-slate-400 transition cursor-pointer text-center">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={mediaType === 'image' ? 'image/*' : 'video/mp4,video/webm,video/quicktime'}
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                {uploadedFileName ? (
+                  <>
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                    <span className="text-xs font-semibold text-slate-900 truncate max-w-full px-2">
+                      {uploadedFileName}
+                    </span>
+                    <span className="text-[11px] text-slate-500 tabular-nums">
+                      {uploadedFileSize} · Klik untuk ganti file
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <UploadCloud className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition" />
+                    <span className="text-xs font-semibold text-slate-700">
+                      Pilih {mediaType === 'image' ? 'foto' : 'video'} untuk diunggah
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {mediaType === 'image'
+                        ? `JPG, PNG, WebP · maks. ${driveStorageService.isConfigured ? '10 MB' : '5 MB'}`
+                        : `MP4, WebM, MOV · maks. ${driveStorageService.isConfigured ? '30 MB' : '25 MB'}`}
+                    </span>
+                  </>
+                )}
+              </label>
+
+              <p className="text-[11px] text-slate-500 flex items-center justify-between gap-2 flex-wrap px-0.5">
+                {driveStorageService.isConfigured ? (
+                  <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Tersimpan otomatis di Drive · Folder {mediaType === 'image' ? 'Foto' : 'Video'}
+                  </span>
+                ) : (
+                  <span>
+                    Untuk arsip Drive 5 TB, unggah ke{' '}
+                    <a
+                      href={DPM_DRIVE_ROOT_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-slate-800 underline underline-offset-2"
+                    >
+                      Folder Drive
+                    </a>{' '}
+                    lalu tempel tautan di tab Link URL.
+                  </span>
+                )}
+              </p>
             </div>
           ) : (
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-slate-700">
-                {mediaType === 'video' ? 'Tautan Video (YouTube, Google Drive, atau MP4 direct):' : 'Tautan URL Gambar:'}
+              <label className="block text-[11px] font-semibold text-slate-600">
+                {mediaType === 'video' ? 'Tautan Video (YouTube / Google Drive)' : 'Tautan Gambar / Google Drive'}
               </label>
               <input
                 type="url"
                 value={mediaUrlInput}
                 onChange={(e) => setMediaUrlInput(e.target.value)}
-                placeholder={mediaType === 'video' ? 'https://www.youtube.com/watch?v=... atau link video' : 'https://images.unsplash.com/...'}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder={
+                  mediaType === 'video'
+                    ? 'https://drive.google.com/... atau youtube.com/...'
+                    : 'https://drive.google.com/...'
+                }
+                className="w-full h-10 bg-slate-50/70 border border-slate-200 rounded-xl px-3.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
               />
             </div>
           )}
 
-          {/* Form Metadata: Judul, Kategori & Deskripsi */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Judul Dokumentasi <span className="text-rose-500">*</span>:
-              </label>
-              <input
-                type="text"
-                value={mediaTitle}
-                onChange={(e) => setMediaTitle(e.target.value)}
-                placeholder="Contoh: Foto Bersama Dekanat dan Narasumber"
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Kategori Dokumentasi:
-              </label>
-              <DropdownSelect
-                value={mediaCategory}
-                onChange={setMediaCategory}
-                options={[
-                  { value: 'Acara Utama', label: 'Acara Utama' },
-                  { value: 'Pembukaan', label: 'Pembukaan & Sambutan' },
-                  { value: 'Sesi Materi', label: 'Sesi Materi & Diskusi' },
-                  { value: 'Foto Bersama', label: 'Foto Bersama' },
-                  { value: 'Dokumentasi Panitia', label: 'Dokumentasi Panitia' },
-                  { value: 'Penutupan', label: 'Penutupan & Penyerahan Plakat' }
-                ]}
-                placeholder="Pilih Kategori"
-                triggerClassName="min-h-[38px] py-2 px-3 rounded-xl text-xs bg-white border-slate-200"
-                contentClassName="w-full z-50 shadow-xl"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="block text-[11px] font-bold text-slate-700">
-              Keterangan / Catatan Singkat (Opsional):
-            </label>
-            <input
-              type="text"
-              value={mediaCaption}
-              onChange={(e) => setMediaCaption(e.target.value)}
-              placeholder="Contoh: Diambil di Aula Gedung B lantai 4 saat sesi pembukaan."
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-          </div>
-
-          {/* Kotak Pratinjau Cepat */}
+          {/* Pratinjau ringkas */}
           {(uploadedDataUrl || mediaUrlInput) && (
-            <div className="p-3 bg-white rounded-xl border border-red-200 space-y-2">
-              <span className="text-[10px] font-bold text-slate-500 block uppercase">
-                Pratinjau Media Sebelum Simpan:
-              </span>
-              <div className="aspect-video max-h-48 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center">
-                {mediaType === 'image' ? (
-                  <img
-                    src={uploadedDataUrl || mediaUrlInput}
-                    alt="Pratinjau"
-                    className="w-full h-full object-contain"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <>
-                    {sourceType === 'url' && getYouTubeEmbedUrl(mediaUrlInput) ? (
-                      <iframe
-                        src={getYouTubeEmbedUrl(mediaUrlInput)}
-                        title="Pratinjau YouTube"
-                        className="w-full h-full border-0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      />
-                    ) : (
-                      <video
-                        src={uploadedDataUrl || mediaUrlInput}
-                        controls
-                        className="w-full h-full object-contain"
-                      />
-                    )}
-                  </>
-                )}
-              </div>
+            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 aspect-video max-h-48 flex items-center justify-center">
+              {mediaType === 'image' ? (
+                <img
+                  src={uploadedDataUrl || getGoogleDriveImageUrl(mediaUrlInput) || mediaUrlInput}
+                  alt="Pratinjau"
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                  }}
+                />
+              ) : sourceType === 'url' && (getYouTubeEmbedUrl(mediaUrlInput) || getGoogleDriveEmbedUrl(mediaUrlInput)) ? (
+                <iframe
+                  src={getYouTubeEmbedUrl(mediaUrlInput) || getGoogleDriveEmbedUrl(mediaUrlInput)}
+                  title="Pratinjau Video"
+                  className="w-full h-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                />
+              ) : (
+                <video
+                  src={uploadedDataUrl || mediaUrlInput}
+                  controls
+                  className="w-full h-full object-contain"
+                />
+              )}
             </div>
           )}
 
-          {/* Error Message */}
+          {/* Error Inline */}
           {formError && (
-            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-1.5">
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-1.5">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
 
-          {/* Tombol Aksi Form */}
-          <div className="flex items-center justify-end gap-2 pt-1">
+          {/* Footer Aksi Tenang */}
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <button
               type="button"
               disabled={isUploadingDrive}
               onClick={handleResetForm}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+              className="min-h-[38px] px-4 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold text-xs transition cursor-pointer disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              disabled={isUploadingDrive}
-              className="px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-slate-400 text-white font-bold text-xs shadow-xs transition cursor-pointer inline-flex items-center gap-1.5"
+              disabled={isUploadingDrive || isCurrentLimitReached}
+              className="min-h-[38px] px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-600 text-white font-semibold text-xs transition cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1.5"
             >
               {isUploadingDrive && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>
                 {isUploadingDrive
-                  ? `Mengunggah ke Drive (${mediaType === 'image' ? 'Foto' : 'Video'})...`
+                  ? 'Mengunggah...'
                   : driveStorageService.isConfigured && sourceType === 'upload'
                     ? `Unggah ke Drive (${mediaType === 'image' ? 'Foto' : 'Video'})`
-                    : 'Simpan Dokumentasi'}
+                    : 'Simpan'}
               </span>
             </button>
           </div>
@@ -601,7 +603,7 @@ export default function DetailDokumentasiTab({
             <Camera className="w-3.5 h-3.5" />
             <span className="tracking-tight">Foto</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-200 text-slate-700 font-bold tabular-nums">
-              {photoCount}
+              {photoCount}/{MAX_PHOTOS_PER_PROKER}
             </span>
           </button>
 
@@ -617,7 +619,7 @@ export default function DetailDokumentasiTab({
             <Video className="w-3.5 h-3.5" />
             <span className="tracking-tight">Video</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-slate-200 text-slate-700 font-bold tabular-nums">
-              {videoCount}
+              {videoCount}/{MAX_VIDEOS_PER_PROKER}
             </span>
           </button>
         </div>
