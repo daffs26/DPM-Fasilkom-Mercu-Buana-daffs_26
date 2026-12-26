@@ -295,7 +295,7 @@ export default function Header({ onOpenAddProker, onOpenIssueSP, onToggleSidebar
         template: isGuestUser ? '/dashboard' : '/transparansi?tab=template',
         berkas: isGuestUser ? '/dashboard' : '/transparansi?tab=berkas',
         transparansi: isGuestUser ? '/dashboard' : '/transparansi?tab=berkas',
-        sp: '/komisi/pengawasan?tab=sp',
+        sp: '/komisi/pengawasan?tab=audit',
         audit: '/komisi/pengawasan?tab=audit'
       };
       const activeTabTarget = ['proker'].includes(tab) ? 'proker'

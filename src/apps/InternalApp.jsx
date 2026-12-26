@@ -150,7 +150,7 @@ export default function InternalApp() {
     if (!targetPath) return;
 
     const curPath = location.pathname;
-    if (curPath === '/dashboard' || curPath === '/login' || curPath === '/') {
+    if (curPath === '/login' || curPath === '/') {
       navigate(targetPath, { replace: true });
     }
   }, [currentUser, isDpm, isMobile, location.pathname, navigate]);
@@ -382,15 +382,11 @@ export default function InternalApp() {
                   <Route
                     path="/dashboard"
                     element={
-                      directPath ? (
-                        <Navigate to={directPath} replace />
-                      ) : (
-                        <DashboardView
-                          onOpenAddProker={() => handleOpenAddProker('')}
-                          onReviewProposal={(proker) => setSelectedProkerForReview(proker)}
-                          onAuditLPJ={(proker) => setSelectedProkerForAudit(proker)}
-                        />
-                      )
+                      <DashboardView
+                        onOpenAddProker={() => handleOpenAddProker('')}
+                        onReviewProposal={(proker) => setSelectedProkerForReview(proker)}
+                        onAuditLPJ={(proker) => setSelectedProkerForAudit(proker)}
+                      />
                     }
                   />
 
@@ -463,7 +459,7 @@ export default function InternalApp() {
                     path="/sp"
                     element={
                       isDpm ? (
-                        <Navigate to="/komisi/pengawasan?tab=sp" replace />
+                        <Navigate to="/komisi/pengawasan?tab=audit" replace />
                       ) : (
                         <Navigate to="/audit?tab=sp" replace />
                       )

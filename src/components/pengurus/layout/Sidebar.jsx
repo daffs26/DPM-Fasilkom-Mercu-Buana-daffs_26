@@ -20,7 +20,6 @@ import {
 import { 
   isViewerOnly, 
   getRoleConfig, 
-  useIsMobile, 
   getMobileDirectPathForRole 
 } from '@/utils/permissions';
 import LastLoginWidget from './LastLoginWidget';
@@ -57,11 +56,7 @@ function SidebarNavList({
     { id: 'komisi/pengawasan', label: 'Pengawasan', path: '/komisi/pengawasan' }
   ];
 
-  // Pada HP untuk anggota komisi tertentu, langsung tampilkan sub-menu komisinya sendiri
-  // Untuk Ketua, Wakil, atau tampilan Desktop, tampilkan seluruh daftar komisi
-  const komisiItems = (isMobileDrawer && directPath)
-    ? allKomisiItems.filter(sub => sub.path === directPath)
-    : allKomisiItems;
+  const komisiItems = allKomisiItems;
 
   return (
     <div className="p-3.5 space-y-1">
@@ -257,20 +252,14 @@ export default function Sidebar({ isOpen, onClose }) {
     }
   }, [activeTab, currentPathTab, unreadProkerLogsCount, markHistoryAsRead, hasSeenTemplateTab, markTemplateTabAsSeen]);
 
-  const isMobile = useIsMobile();
   const isGuest = currentUser?.role === 'guest' || currentUser?.role === 'civitas';
   const isDpm = currentUser?.ormawaId === 'dpm' && !isGuest;
-  const directPath = (isMobile && isDpm) ? getMobileDirectPathForRole(currentUser?.role) : null;
 
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId);
     if (tabId === 'proker' && unreadProkerLogsCount > 0) markHistoryAsRead?.();
     if (tabId === 'transparansi' && !hasSeenTemplateTab) markTemplateTabAsSeen?.();
-    if (tabId === 'dashboard' && directPath) {
-      navigate(directPath);
-    } else {
-      navigate(`/${tabId}`);
-    }
+    navigate(`/${tabId}`);
     onClose?.();
   };
 
