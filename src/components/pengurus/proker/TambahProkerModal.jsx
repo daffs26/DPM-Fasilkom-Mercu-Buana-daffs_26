@@ -25,7 +25,10 @@ import {
   Calendar,
   ListPlus,
   X,
+  Loader2,
 } from 'lucide-react';
+import { parseProposalOrLpjFile } from '@/utils/documentTemplateParser';
+import DetectedDocumentPreview from '@/components/shared/DetectedDocumentPreview';
 
 const ROLE_SUGGESTIONS = [
   'Wakil Ketua Pelaksana',
@@ -131,6 +134,9 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
   const [tujuanText, setTujuanText] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [fileError, setFileError] = useState('');
+  const [isScanningDoc, setIsScanningDoc] = useState(false);
+  const [detectedDoc, setDetectedDoc] = useState(null);
+  const [includeDetectedPanitia, setIncludeDetectedPanitia] = useState(true);
 
   // Anggota Panitia (mendukung Input Satuan & Input Massal)
   const [showPanitiaDetails, setShowPanitiaDetails] = useState(false);
@@ -163,6 +169,9 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       setTujuanText('');
       setSelectedFile(null);
       setFileError('');
+      setIsScanningDoc(false);
+      setDetectedDoc(null);
+      setIncludeDetectedPanitia(true);
       setPanitiaList([]);
       setBulkPanitiaText('');
       setBulkFeedback('');
@@ -281,7 +290,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
     setEndDate(addDaysYMD(startDate, Math.max(0, totalDays - 1)));
   };
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       if (file.size > 8 * 1024 * 1024) {
@@ -290,6 +299,7 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
           `Ukuran proposal (${mb} MB) melebihi batas maksimal 8 MB. Kompres dokumen PDF terlebih dahulu.`
         );
         setSelectedFile(null);
+        setDetectedDoc(null);
         return;
       }
       setFileError('');
@@ -297,6 +307,26 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
         name: file.name,
         size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
       });
+      setDetectedDoc(null);
+      setIsScanningDoc(true);
+      try {
+        const parsed = await parseProposalOrLpjFile(file);
+        setDetectedDoc(parsed);
+      } catch (err) {
+        setDetectedDoc({
+          docType: 'unknown',
+          isScanned: false,
+          unsupportedFormat: true,
+          rundown: [],
+          pemasukan: [],
+          pengeluaran: [],
+          kepanitiaan: [],
+          validation: { status: 'none', checks: [] },
+          warnings: [err?.message || 'Gagal membaca isi dokumen secara otomatis.'],
+        });
+      } finally {
+        setIsScanningDoc(false);
+      }
     }
   };
 
@@ -431,6 +461,34 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       }
     });
 
+    if (includeDetectedPanitia && detectedDoc?.kepanitiaan?.length > 0) {
+      const seenPanitia = new Set(
+        customPanitia.map((p) => `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`)
+      );
+      detectedDoc.kepanitiaan.forEach((p) => {
+        const key = `${(p.role || '').toLowerCase()}|${(p.name || '').toLowerCase()}`;
+        if (!seenPanitia.has(key)) {
+          seenPanitia.add(key);
+          customPanitia.push(p);
+        }
+      });
+    }
+
+    const detectedRundown = detectedDoc?.rundown?.length > 0 ? detectedDoc.rundown : null;
+    const detectedRabBreakdown =
+      detectedDoc?.pengeluaran?.length > 0
+        ? detectedDoc.pengeluaran.map((item) => ({
+            pos: item.pos,
+            desc: item.desc || '',
+            date: item.date || '',
+            category: item.category || '',
+            subtotal: Number(item.subtotal) || 0,
+          }))
+        : null;
+    const detectedTotalRab = detectedRabBreakdown
+      ? detectedRabBreakdown.reduce((acc, item) => acc + (Number(item.subtotal) || 0), 0)
+      : Number(detectedDoc?.totalAnggaran) || 0;
+
     addProker({
       ormawaId,
       title: title.trim(),
@@ -442,10 +500,12 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
       eventDates: scheduleMode === 'custom' ? selectedDates : null,
       location: location.trim(),
       targetPeserta: Number(targetPeserta) || 100,
-      rab: 0,
+      rab: detectedTotalRab,
       description: description.trim(),
       tujuan: tujuanArray.length > 0 ? tujuanArray : null,
       kepanitiaan: customPanitia,
+      rundown: detectedRundown,
+      rabBreakdown: detectedRabBreakdown,
       proposal: selectedFile
         ? {
             fileName: selectedFile.name,
@@ -828,6 +888,29 @@ export default function AddProkerModal({ isOpen, onClose, initialDate = '' }) {
                     Kurang dari 14 hari ({daysDiff} hari lagi), akan ditandai pengajuan mendesak.
                   </span>
                 </div>
+              )}
+
+              {isScanningDoc && (
+                <div className="mt-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-slate-500 shrink-0" />
+                  <span>Mendeteksi Rundown &amp; RAB dari dokumen...</span>
+                </div>
+              )}
+
+              {!isScanningDoc && detectedDoc && (
+                <DetectedDocumentPreview
+                  detected={detectedDoc}
+                  onUpdateRundown={(nextRundown) =>
+                    setDetectedDoc((prev) => (prev ? { ...prev, rundown: nextRundown } : prev))
+                  }
+                  onUpdatePengeluaran={(nextPengeluaran) =>
+                    setDetectedDoc((prev) =>
+                      prev ? { ...prev, pengeluaran: nextPengeluaran } : prev
+                    )
+                  }
+                  includePanitia={includeDetectedPanitia}
+                  onToggleIncludePanitia={setIncludeDetectedPanitia}
+                />
               )}
             </div>
 

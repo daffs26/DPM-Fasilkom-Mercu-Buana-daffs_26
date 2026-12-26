@@ -26,12 +26,15 @@ import {
   calculateAuditSummary,
 } from '@/utils/auditScoring';
 import { storageService } from '@/services/storageService';
+import { parseProposalOrLpjFile } from '@/utils/documentTemplateParser';
+import DetectedDocumentPreview from '@/components/shared/DetectedDocumentPreview';
 import WeightedPillarAccordion from './WeightedPillarAccordion';
 
 export default function AuditLPJModal({ isOpen, onClose, proker }) {
-  const { auditLPJ, uploadLPJ, ormawas, currentUser } = useStore(useShallow(state => ({ 
+  const { auditLPJ, uploadLPJ, updateProkerDetails, ormawas, currentUser } = useStore(useShallow(state => ({ 
     auditLPJ: state.auditLPJ, 
     uploadLPJ: state.uploadLPJ,
+    updateProkerDetails: state.updateProkerDetails,
     ormawas: state.ormawas,
     currentUser: state.currentUser
   })));
@@ -77,6 +80,8 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
   const [questionAnswers, setQuestionAnswers] = useState(() => buildInitialQuestionAnswers(existingAudit, defaultRatio));
   const [catatanDPM, setCatatanDPM] = useState(existingAudit?.catatanDPM || '');
   const [isUploadingLPJ, setIsUploadingLPJ] = useState(false);
+  const [isScanningLPJ, setIsScanningLPJ] = useState(false);
+  const [detectedLpjDoc, setDetectedLpjDoc] = useState(null);
   const [actionError, setActionError] = useState('');
 
   useEffect(() => {
@@ -85,6 +90,8 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
     const ratioFallback = proker.status === 'lpj_overdue' ? 0.5 : 0.75;
     setQuestionAnswers(buildInitialQuestionAnswers(audit, ratioFallback));
     setCatatanDPM(audit?.catatanDPM || '');
+    setDetectedLpjDoc(null);
+    setIsScanningLPJ(false);
     setActionError('');
   }, [proker?.id]);
 
@@ -130,6 +137,32 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
 
       setActionError('');
       setIsUploadingLPJ(true);
+      setIsScanningLPJ(true);
+      setDetectedLpjDoc(null);
+
+      // Deteksi otomatis Rundown & Laporan Keuangan LPJ di browser
+      parseProposalOrLpjFile(file)
+        .then((parsed) => {
+          setDetectedLpjDoc(parsed);
+          if (parsed?.totalAnggaran > 0) {
+            setRealisasiDana(Number(parsed.totalAnggaran).toLocaleString('id-ID'));
+          }
+        })
+        .catch((err) => {
+          setDetectedLpjDoc({
+            docType: 'unknown',
+            isScanned: false,
+            unsupportedFormat: true,
+            rundown: [],
+            pemasukan: [],
+            pengeluaran: [],
+            kepanitiaan: [],
+            validation: { status: 'none', checks: [] },
+            warnings: [err?.message || 'Gagal membaca isi dokumen LPJ secara otomatis.'],
+          });
+        })
+        .finally(() => setIsScanningLPJ(false));
+
       let fileInfo = {
         name: file.name,
         size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
@@ -196,6 +229,26 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
       setActionError(result.error || 'Anda tidak memiliki akses untuk menyimpan penilaian.');
       return;
     }
+
+    if (detectedLpjDoc && (detectedLpjDoc.pengeluaran?.length > 0 || detectedLpjDoc.rundown?.length > 0)) {
+      const detailUpdates = {};
+      if (detectedLpjDoc.pengeluaran?.length > 0) {
+        detailUpdates.rabBreakdown = detectedLpjDoc.pengeluaran.map((item) => ({
+          pos: item.pos,
+          desc: item.desc || '',
+          date: item.date || '',
+          category: item.category || '',
+          subtotal: Number(item.subtotal) || 0,
+        }));
+      }
+      if (detectedLpjDoc.rundown?.length > 0 && (!proker.rundown || proker.rundown.length === 0)) {
+        detailUpdates.rundown = detectedLpjDoc.rundown;
+      }
+      if (Object.keys(detailUpdates).length > 0) {
+        updateProkerDetails(proker.id, detailUpdates);
+      }
+    }
+
     onClose();
   };
 
@@ -354,7 +407,7 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                       <span>{isUploadingLPJ ? 'Mengunggah...' : (lpj?.fileName ? 'Ganti LPJ' : 'Unggah LPJ')}</span>
                       <input 
                         type="file" 
-                        accept=".pdf" 
+                        accept=".pdf,.docx" 
                         disabled={isUploadingLPJ} 
                         onChange={handleUploadNewLPJ} 
                         className="hidden" 
@@ -378,6 +431,30 @@ export default function AuditLPJModal({ isOpen, onClose, proker }) {
                     </span>
                   )}
                 </div>
+
+                {isScanningLPJ && (
+                  <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-medium flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500 shrink-0" />
+                    <span>Mendeteksi Realisasi Keuangan &amp; Rundown LPJ...</span>
+                  </div>
+                )}
+
+                {!isScanningLPJ && detectedLpjDoc && (
+                  <DetectedDocumentPreview
+                    detected={detectedLpjDoc}
+                    comparisonBudget={rabAwal}
+                    onUpdateRundown={(nextRundown) =>
+                      setDetectedLpjDoc((prev) => (prev ? { ...prev, rundown: nextRundown } : prev))
+                    }
+                    onUpdatePengeluaran={(nextPengeluaran) => {
+                      setDetectedLpjDoc((prev) =>
+                        prev ? { ...prev, pengeluaran: nextPengeluaran } : prev
+                      );
+                      const sum = nextPengeluaran.reduce((acc, item) => acc + (Number(item.subtotal) || 0), 0);
+                      setRealisasiDana(sum.toLocaleString('id-ID'));
+                    }}
+                  />
+                )}
               </div>
 
               {/* Card 2: Akuntabilitas Keuangan vs RAB */}

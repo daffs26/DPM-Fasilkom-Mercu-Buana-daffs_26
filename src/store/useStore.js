@@ -651,7 +651,31 @@ export const useStore = create(
         try {
           const cloudProkers = await prokerService.getProkers();
           if (Array.isArray(cloudProkers)) {
-            set({ prokers: cloudProkers });
+            const validIds = new Set(cloudProkers.map(p => p.id));
+            set((state) => {
+              const filteredLogs = (state.activityLogs || []).filter((log) => {
+                const isProkerLog =
+                  log?.type &&
+                  (log.type.startsWith('proker_') ||
+                    log.type.startsWith('proposal_') ||
+                    log.type.startsWith('lpj_'));
+                if (!isProkerLog) return true;
+                if (!log.prokerId) return true;
+                return validIds.has(log.prokerId);
+              });
+              const count = filteredLogs.filter(
+                (l) =>
+                  l.type &&
+                  (l.type.startsWith('proker_') ||
+                    l.type.startsWith('proposal_') ||
+                    l.type.startsWith('lpj_'))
+              ).length;
+              return {
+                prokers: cloudProkers,
+                activityLogs: filteredLogs,
+                lastReadHistoryCount: Math.min(state.lastReadHistoryCount || 0, count),
+              };
+            });
           }
         } catch (err) {
           console.warn('[useStore] syncProkers error:', err);
@@ -825,23 +849,20 @@ export const useStore = create(
       // HAPUS PROGRAM KERJA (LANGSUNG OLEH DPM)
       deleteProker: (prokerId) => {
         set((state) => {
-          const target = state.prokers.find(p => p.id === prokerId);
-          const ormawaName = state.ormawas.find(o => o.id === target?.ormawaId)?.name || 'Ormawa';
-          const newLog = target ? createLogEntry({
-            ormawaId: target.ormawaId,
-            type: 'proker_deleted',
-            title: `Program Kerja Dihapus: ${target.title}`,
-            description: `Program kerja "${target.title}" dari ${ormawaName} (${target.divisi}) telah dihapus dari sistem pengawasan oleh ${(get().currentUser?.name || 'Sistem')}.`,
-            actor: (get().currentUser?.name || 'Sistem'),
-            prokerTitle: target.title,
-            prokerId: target.id,
-            formattedDate: get().getFormattedDate()
-          }) : null;
+          const filteredLogs = (state.activityLogs || []).filter(l => l.prokerId !== prokerId);
+          const count = filteredLogs.filter(
+            (l) =>
+              l.type &&
+              (l.type.startsWith('proker_') ||
+                l.type.startsWith('proposal_') ||
+                l.type.startsWith('lpj_'))
+          ).length;
 
           return {
             prokers: state.prokers.filter(p => p.id !== prokerId),
             deletionRequests: state.deletionRequests.filter(r => r.prokerId !== prokerId),
-            activityLogs: newLog ? [newLog, ...state.activityLogs] : state.activityLogs
+            activityLogs: filteredLogs,
+            lastReadHistoryCount: Math.min(state.lastReadHistoryCount || 0, count)
           };
         });
 
